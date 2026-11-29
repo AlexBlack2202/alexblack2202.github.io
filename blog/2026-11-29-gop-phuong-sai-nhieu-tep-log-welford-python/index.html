@@ -1,0 +1,727 @@
+<!doctype html><html lang="vi" data-palette="brown"
+   data-mode="light">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gộp phương sai từ nhiều tệp log bằng Welford và Python - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Tính phương sai chung từ số dòng, trung bình và M2 của từng tệp log. Ví dụ Python kiểm tra phần chênh giữa các máy và sai số khi dữ liệu có nền lớn." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Gộp phương sai từ nhiều tệp log bằng Welford và Python">
+<meta property="og:description" content="Tính phương sai chung từ số dòng, trung bình và M2 của từng tệp log. Ví dụ Python kiểm tra phần chênh giữa các máy và sai số khi dữ liệu có nền lớn.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/cover-v1-1200_hu_5138654972735df0.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Gộp phương sai từ nhiều tệp log bằng Welford và Python">
+<meta name="twitter:description" content="Tính phương sai chung từ số dòng, trung bình và M2 của từng tệp log. Ví dụ Python kiểm tra phần chênh giữa các máy và sai số khi dữ liệu có nền lớn.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/cover-v1-1200_hu_5138654972735df0.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-11-29T09:52:00&#43;07:00"><meta property="article:modified_time" content="2026-11-29T09:52:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.cc4e62a0c69a20fd27e360e318006f61a0c23d67dd4bb0ed0454b707fddf1182.css" integrity="sha256-zE5ioMaaIP0n42DjGABvYaDCPWfdS7DtBFS3B/3fEYI=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link rel="canonical" href="https://www.phamduytung.com/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/">
+<meta name="theme-color" content="#f7f5ff"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-11-29T09:52:00+07:00","datePublished":"2026-11-29T09:52:00+07:00","description":"Tính phương sai chung từ số dòng, trung bình và M2 của từng tệp log. Ví dụ Python kiểm tra phần chênh giữa các máy và sai số khi dữ liệu có nền lớn.","headline":"Gộp phương sai từ nhiều tệp log bằng Welford và Python","image":["https://www.phamduytung.com/site-images/posts/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/cover-v1-1200_hu_5138654972735df0.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/","wordCount":4811},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/","name":"Gộp phương sai từ nhiều tệp log bằng Welford và Python","position":3}]}]}</script></head>
+  <body><script>const items=["mode","palette"];items.forEach(function(e){const t=localStorage.getItem("hbs-"+e);t&&document.body.parentElement.setAttribute("data-"+e,t)});try{const t=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),e=t.get(localStorage.getItem("hbs-font-size"));e&&document.body.classList.add("font-size-"+e)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=G%e1%bb%99p%20ph%c6%b0%c6%a1ng%20sai%20t%e1%bb%ab%20nhi%e1%bb%81u%20t%e1%bb%87p%20log%20b%e1%ba%b1ng%20Welford%20v%c3%a0%20Python&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column">
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Gộp phương sai từ nhiều tệp log bằng Welford và Python</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/cover-v1-1200_hu_5138654972735df0.webp" alt="Gộp phương sai từ nhiều tệp log bằng Welford và Python" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/cover-v1-1200_hu_e4d3bfa8e1cfedab.webp 480w, /site-images/posts/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/cover-v1-1200_hu_6514536f81b392ff.webp 768w, /site-images/posts/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/cover-v1-1200_hu_5138654972735df0.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Gộp phương sai từ nhiều tệp log bằng Welford và Python
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-11-29 09:52:00 &#43;0700 &#43;07.">
+    29/11/2026
+  </span><span class="post-reading-time">
+    23 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data-engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Cuối ca, bạn mở bảng theo dõi độ trễ. Máy A ghi ba thời gian xử lý là 10, 12 và 14 mili giây. Máy B ghi hai lần là 29 và 31 mili giây. Cuối ca, hai máy xóa log chi tiết, chỉ gửi thống kê về máy chủ. Nếu máy chủ lấy trung bình phương sai của từng máy theo số bản ghi, nó nhận được <strong>2 ms²</strong>. Nếu còn đủ năm bản ghi để tính trực tiếp, kết quả là <strong>79,76 ms²</strong>. Phần chênh lệch lớn như vậy đến từ đâu?</p>
+<p>Trong mỗi máy, thời gian xử lý khá ổn định. Điều làm năm phép đo phân tán mạnh là máy B thường chậm hơn máy A. Muốn dựng lại phương sai cho toàn bộ lượt gọi, mỗi máy chỉ cần gửi ba đại lượng: số phép đo, trung bình và tổng bình phương độ lệch quanh trung bình của chính nó. Mình sẽ cùng bạn dựng phép gộp từ năm con số trên, rồi chạy Python với 7.000 phép đo để kiểm tra một vấn đề thứ hai: ngay cả công thức đúng về đại số cũng có thể trả về 0 hoặc 134.217.728 khi phương sai thật bằng 4.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#chọn-đại-lượng-cần-bàn-giao-giữa-hai-máy">Chọn đại lượng cần bàn giao giữa hai máy</a></li>
+        <li><a href="#tính-thử-bằng-tay-để-tìm-phần-chênh-lệch">Tính thử bằng tay để tìm phần chênh lệch</a></li>
+        <li><a href="#công-thức-gộp-hai-phân-vùng">Công thức gộp hai phân vùng</a></li>
+        <li><a href="#cập-nhật-welford-khi-đọc-từng-dòng">Cập nhật Welford khi đọc từng dòng</a></li>
+        <li><a href="#tại-sao-tổng-bình-phương-trừ-bình-phương-trung-bình-mất-chữ-số">Tại sao tổng bình phương trừ bình phương trung bình mất chữ số?</a></li>
+        <li><a href="#chạy-thí-nghiệm-với-bốn-mức-nền">Chạy thí nghiệm với bốn mức nền</a></li>
+        <li><a href="#cùng-một-tập-số-đổi-cách-chia-tệp">Cùng một tập số, đổi cách chia tệp</a></li>
+        <li><a href="#đọc-và-gộp-thống-kê-trong-đường-xử-lý-log">Đọc và gộp thống kê trong đường xử lý log</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="chọn-đại-lượng-cần-bàn-giao-giữa-hai-máy">Chọn đại lượng cần bàn giao giữa hai máy<a class="anchor ms-1" href="#chọn-đại-lượng-cần-bàn-giao-giữa-hai-máy"><i class="fas fa-link"></i></a></h2>
+<p>Trước khi viết hàm, hãy xác định một dòng có ý nghĩa gì. Trong ví dụ, một dòng là thời gian xử lý của <strong>một lượt gọi đã hoàn thành</strong>. Một máy nhiều lượt gọi sẽ đóng góp nhiều phép đo hơn. Nếu đội vận hành hỏi “một máy điển hình có độ trễ dao động bao nhiêu?”, đơn vị phân tích có thể là máy và cách cân trọng số sẽ khác. Ở đây ta hỏi về độ phân tán của <strong>toàn bộ lượt gọi trong ca</strong>, nên mỗi lượt có trọng số bằng nhau.</p>
+<p>Ký hiệu <em>n</em> là số phép đo, <em>m</em> là trung bình của chúng. Đại lượng thứ ba, thường viết là <em>M2</em>, bằng tổng các giá trị <code>(x − m)²</code> trên tất cả phép đo. M2 có đơn vị bình phương của đại lượng gốc. Khi dữ liệu tính bằng mili giây thì trung bình vẫn tính bằng ms, còn M2 và phương sai tính bằng ms². Tách M2 ra giúp ta có thể trì hoãn phép chia tới sau bước gộp, khi đã biết chính xác có bao nhiêu lượt gọi.</p>
+<p>Có hai mẫu số thường gặp. Khi mô tả toàn bộ năm lượt đã quan sát, ta dùng <strong>M2/n</strong>. Nếu xem chúng như mẫu độc lập cùng phân phối để ước lượng phương sai tổng thể chưa biết, ước lượng mẫu quen thuộc dùng <strong>M2/(n − 1)</strong>. Một máy có đúng một phép đo có M2 bằng 0 và có thể tham gia gộp bình thường. Phương sai mẫu của riêng máy ấy chưa xác định vì mẫu số bằng 0. Nếu dịch vụ ép trường này thành 0 rồi không lưu số dòng, phía nhận rất khó phân biệt “chỉ có một lượt” với “một nghìn lượt đều bằng nhau”. <a href="https://docs.python.org/3/library/statistics.html" target="_blank" rel="noopener noreferrer">Tài liệu Python về pvariance và variance</a></p>
+<p>Hai tập rỗng cùng không đưa thêm bằng chứng về độ phân tán. Trong mã, trạng thái rỗng có bộ số <code>(0, 0, 0)</code> để dùng làm phần tử khởi tạo của phép gộp. Số 0 ở vị trí trung bình của bộ này là giá trị quy ước nội bộ. Khi xuất kết quả cho người dùng, cả phương sai tổng thể lẫn phương sai mẫu của tập rỗng đều cần một trạng thái “thiếu dữ liệu”. Dùng quy ước ấy giúp báo cáo cho một giờ hệ thống ngừng ghi log khác với báo cáo cho một giờ mà tất cả thời gian xử lý thực sự giống hệt nhau.</p>
+<h2 id="tính-thử-bằng-tay-để-tìm-phần-chênh-lệch">Tính thử bằng tay để tìm phần chênh lệch<a class="anchor ms-1" href="#tính-thử-bằng-tay-để-tìm-phần-chênh-lệch"><i class="fas fa-link"></i></a></h2>
+<p>Máy A có trung bình 12. Ba độ lệch quanh 12 là −2, 0 và 2 nên M2 của A bằng 8. Máy B có trung bình 30. Hai độ lệch là −1 và 1 nên M2 của B bằng 2. Nếu cộng hai M2 rồi chia cho tổng số lượt, ta nhận được (8 + 2)/5 = 2. Con số này chỉ mô tả phần biến động <strong>bên trong từng máy</strong>, vì trước khi bình phương ta đã trừ một mốc khác nhau cho mỗi nhóm.</p>
+<p>Trung bình chung là (3 × 12 + 2 × 30)/5 = 19,2. Thử nhìn lại máy A từ mốc mới này: ngay cả lượt đúng bằng 12, vốn có độ lệch 0 ở bên trong A, cũng cách trung bình chung tới 7,2 ms. Tương tự, trung bình của máy B cách mốc chung 10,8 ms. Mỗi phép đo của một máy đều mang phần chênh trung bình đó. Ta phải cộng thêm ba lần 7,2² và hai lần 10,8² vào tổng ban đầu.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Thành phần</th>
+					<th>Cách tính</th>
+					<th style="text-align: right">Đóng góp vào M2 chung</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Dao động trong A</td>
+					<td>(10 − 12)² + (12 − 12)² + (14 − 12)²</td>
+					<td style="text-align: right">8</td>
+			</tr>
+			<tr>
+					<td>Dao động trong B</td>
+					<td>(29 − 30)² + (31 − 30)²</td>
+					<td style="text-align: right">2</td>
+			</tr>
+			<tr>
+					<td>Trung bình A lệch khỏi mốc chung</td>
+					<td>3 × (12 − 19,2)²</td>
+					<td style="text-align: right">155,52</td>
+			</tr>
+			<tr>
+					<td>Trung bình B lệch khỏi mốc chung</td>
+					<td>2 × (30 − 19,2)²</td>
+					<td style="text-align: right">233,28</td>
+			</tr>
+			<tr>
+					<td>Tổng</td>
+					<td>Năm lượt, cùng mốc 19,2</td>
+					<td style="text-align: right"><strong>398,8</strong></td>
+			</tr>
+	</tbody>
+</table>
+<p>Tại sao không còn hạng tích giữa độ lệch trong máy và độ lệch giữa hai trung bình? Xét một giá trị <em>x</em> trong A. Ta viết độ lệch của nó quanh mốc chung bằng <code>(x − mA) + (mA − m)</code>. Khi khai triển bình phương và cộng trên A, hạng chéo chứa <code>2 × (mA − m) × tổng(x − mA)</code>. Tổng độ lệch quanh chính trung bình A bằng 0. Phần còn lại đúng bằng M2 của A cộng với số dòng A nhân bình phương khoảng cách giữa hai trung bình. Lập luận cho B giống hệt.</p>
+<p>Phương sai mô tả cả ca là 398,8/5 = <strong>79,76 ms²</strong>. Nếu cần phương sai mẫu thì kết quả là 398,8/4 = <strong>99,7 ms²</strong>. Để kiểm tra đơn vị trên dashboard, có thể lấy căn bậc hai của 79,76 và nhận độ lệch chuẩn khoảng 8,93 ms. Biến đổi căn nên thực hiện ở bước cuối. Trung bình của hai độ lệch chuẩn cục bộ sẽ bỏ mất chênh giữa hai máy và còn thực hiện phép căn trước phép gộp.</p>
+<h2 id="công-thức-gộp-hai-phân-vùng">Công thức gộp hai phân vùng<a class="anchor ms-1" href="#công-thức-gộp-hai-phân-vùng"><i class="fas fa-link"></i></a></h2>
+<p>Gọi hai bộ thống kê là <code>(nA, mA, M2A)</code> và <code>(nB, mB, M2B)</code>. Đặt <code>delta = mB − mA</code>, <code>n = nA + nB</code>. Ta có thể tính trung bình mới bằng cách dịch từ mA về phía mB một đoạn <code>delta × nB/n</code>. Khoảng dịch này nhỏ khi B chỉ có ít bản ghi so với A. Với ví dụ ban đầu, delta bằng 18, phần dịch là 18 × 2/5 = 7,2, đưa 12 lên đúng 19,2.</p>
+<p>Thay hai khoảng cách từ trung bình nhóm tới trung bình chung vào phép khai triển ở trên, phần chênh giữa hai nhóm rút gọn thành <strong>delta² × nA × nB / n</strong>. Công thức cho M2 mới vì thế là <code>M2A + M2B + delta² × nA × nB / n</code>. Máy chủ không cần truy lại từng phép đo. Với A và B trong ví dụ, phần bổ sung là 18² × 3 × 2 / 5 = 388,8. Hai tệp có cùng trung bình sẽ làm phần này bằng 0 cho dù kích thước tệp rất khác nhau. <a href="https://www.sandia.gov/research/publications/details/formulas-for-robust-one-pass-parallel-computation-of-covariances-and-arbitr-2008-09-01/" target="_blank" rel="noopener noreferrer">Báo cáo của Philippe Pébay tại Sandia về gộp các mômen trung tâm</a></p>
+<img class="img-fluid" src="/images/posts/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/nam-luot-goi.svg" width="640" height="320" loading="lazy" alt="Năm lần đo 10, 12, 14, 29 và 31 ms, trung bình mỗi máy cách trung bình chung 7,2 và 10,8 ms.">
+<p><em>Lấy đường đứt ở 19,2 ms làm mốc. Ba lượt của A cùng dịch 7,2 ms, hai lượt của B cùng dịch 10,8 ms. Chính số lần dịch tạo ra trọng số trong phần chênh.</em></p>
+<p>Viết gọn phép tính vừa làm, với $n_A,n_B$ là hai số đếm, $m_A,m_B$ là hai trung bình và $M_{2,A},M_{2,B}$ là hai tổng bình phương độ lệch nội bộ:</p>
+$$
+M_2=M_{2,A}+M_{2,B}+(m_B-m_A)^2\frac{n_A n_B}{n_A+n_B}.
+$$<p>Hãy thử đổi vai hai máy. Delta đổi dấu nên bình phương giữ nguyên. Kích thước xuất hiện qua tích nA × nB và tổng nA + nB. M2 chung vì thế có tính đối xứng trong số học chính xác. Ta cũng có thể gộp A với B trước, sau đó gộp C, hoặc gộp B với C trước. Cả hai đều mô tả cùng tập quan sát khi các phân vùng rời nhau và mỗi phân vùng được dùng đúng một lần. Tính chất này là cơ sở cho việc tổng hợp ở nhiều tầng, từ tiến trình sang máy, từ máy sang cụm và từ cụm sang báo cáo ngày.</p>
+<p>Một phép kiểm tra nhỏ giúp phát hiện dữ liệu bị gộp trùng. Nếu gửi lại toàn bộ bộ thống kê A rồi gộp A với chính nó, kết quả có số dòng gấp đôi, trung bình giữ nguyên và M2 gấp đôi. Phương sai mô tả vẫn bằng cũ nên nếu chỉ nhìn đường phương sai trên biểu đồ, việc đếm lặp có thể hoàn toàn vô hình. Trong hệ thống cho phép xử lý lại một tệp, hãy gắn kết quả với định danh và phiên bản phân vùng. Lần xử lý lại cùng phiên bản cần thay thế hoặc được nhận diện trước khi cộng vào kết quả chung.</p>
+<h2 id="cập-nhật-welford-khi-đọc-từng-dòng">Cập nhật Welford khi đọc từng dòng<a class="anchor ms-1" href="#cập-nhật-welford-khi-đọc-từng-dòng"><i class="fas fa-link"></i></a></h2>
+<p>Coi một phép đo mới <em>x</em> như một nhóm chỉ có một phần tử. Nhóm ấy có số đếm 1, trung bình <em>x</em> và M2 bằng 0. Gộp nó vào nhóm hiện tại cho công thức cập nhật từng dòng. Trước hết tính <code>delta = x − mean_old</code>, sau đó <code>mean_new = mean_old + delta / n_new</code>. Phần cần cộng vào M2 có thể viết gọn thành <code>delta × (x − mean_new)</code>. Hai hiệu trong tích lấy quanh hai mốc khác nhau. Đây là chi tiết dễ gõ nhầm nhất khi viết phiên bản cập nhật tại chỗ.</p>
+<p>Thử cho máy A nhận hai số đầu tiên. Sau số 10, trung bình là 10 và M2 bằng 0. Khi nhận 12, delta bằng 2, trung bình mới là 11, phần bổ sung cho M2 bằng 2 × (12 − 11) = 2. Kiểm bằng cách tính lại quanh 11 cho kết quả 1 + 1 = 2. Nếu dùng delta², kết quả thành 4. Nếu ghi đè trung bình cũ rồi mới tính cả hai hiệu, kết quả thành 1. Bộ kiểm thử chỉ dùng dãy hằng sẽ bỏ qua cả hai lỗi vì mọi hiệu đều bằng 0.</p>
+<img class="img-fluid" src="/images/posts/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/hai-moc-welford.svg" width="640" height="320" loading="lazy" alt="Trên trục thời gian, lượt mới 12 ms cách trung bình cũ 10 ms hai đơn vị và cách trung bình mới 11 ms một đơn vị.">
+<p><em>Bạn hãy đọc hai đoạn màu từ cùng điểm 12. Tích độ dài của chúng bằng đúng phần tăng của M2 khi nhận lượt thứ hai.</em></p>
+<p>Gọi $x$ là giá trị vừa đọc và $k$ là số lượt trước khi nhận nó. Chỉ số $k+1$ đánh dấu trạng thái sau khi nhận. Với cách đánh số này, mình có thể viết bước cập nhật thành</p>
+$$
+M_{2,k+1}=M_{2,k}+(x-m_k)(x-m_{k+1}).
+$$<p>Mã dưới đây tách việc nhận một dòng, gộp hai trạng thái và chọn mẫu số cuối. Để dễ theo dõi, mỗi bước trả về một trạng thái mới. Tại thời điểm xử lý một dòng, số trường phải giữ là hằng số. Đoạn minh họa không đo chi phí tạo đối tượng Python. Một hệ thống cần cập nhật hàng triệu lần mỗi giây có thể giữ các trường trong bộ nhớ có thể sửa hoặc dùng thư viện mảng, miễn là thứ tự tính hai độ lệch vẫn đúng.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">dataclasses</span> <span class="kn">import</span> <span class="n">dataclass</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">fractions</span> <span class="kn">import</span> <span class="n">Fraction</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="kn">from</span> <span class="nn">math</span> <span class="kn">import</span> <span class="n">fsum</span><span class="p">,</span> <span class="n">isfinite</span><span class="p">,</span> <span class="n">ulp</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="kn">from</span> <span class="nn">statistics</span> <span class="kn">import</span> <span class="n">pvariance</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="nd">@dataclass</span><span class="p">(</span><span class="n">frozen</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="k">class</span> <span class="nc">Moments</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">    <span class="n">n</span><span class="p">:</span> <span class="nb">int</span> <span class="o">=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">    <span class="n">mean</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">    <span class="n">m2</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.0</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">
+</span></span><span class="line"><span class="ln">13</span><span class="cl">    <span class="k">def</span> <span class="nf">add</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">x</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">        <span class="k">if</span> <span class="ow">not</span> <span class="n">isfinite</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&#34;expected a finite measurement&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">        <span class="n">count</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">n</span> <span class="o">+</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">        <span class="n">delta</span> <span class="o">=</span> <span class="n">x</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">mean</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">        <span class="n">mean</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mean</span> <span class="o">+</span> <span class="n">delta</span> <span class="o">/</span> <span class="n">count</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">        <span class="k">return</span> <span class="n">Moments</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="n">mean</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">m2</span> <span class="o">+</span> <span class="n">delta</span> <span class="o">*</span> <span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">mean</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">
+</span></span><span class="line"><span class="ln">21</span><span class="cl">    <span class="k">def</span> <span class="nf">merge</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">other</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">        <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">n</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">            <span class="k">return</span> <span class="n">other</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">        <span class="k">if</span> <span class="n">other</span><span class="o">.</span><span class="n">n</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">            <span class="k">return</span> <span class="bp">self</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">        <span class="n">count</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">n</span> <span class="o">+</span> <span class="n">other</span><span class="o">.</span><span class="n">n</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">        <span class="n">delta</span> <span class="o">=</span> <span class="n">other</span><span class="o">.</span><span class="n">mean</span> <span class="o">-</span> <span class="bp">self</span><span class="o">.</span><span class="n">mean</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">        <span class="n">mean</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">mean</span> <span class="o">+</span> <span class="n">delta</span> <span class="o">*</span> <span class="p">(</span><span class="n">other</span><span class="o">.</span><span class="n">n</span> <span class="o">/</span> <span class="n">count</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">        <span class="n">between</span> <span class="o">=</span> <span class="n">delta</span> <span class="o">*</span> <span class="n">delta</span> <span class="o">*</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n</span> <span class="o">*</span> <span class="n">other</span><span class="o">.</span><span class="n">n</span> <span class="o">/</span> <span class="n">count</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl">        <span class="k">return</span> <span class="n">Moments</span><span class="p">(</span><span class="n">count</span><span class="p">,</span> <span class="n">mean</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">m2</span> <span class="o">+</span> <span class="n">other</span><span class="o">.</span><span class="n">m2</span> <span class="o">+</span> <span class="n">between</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl">
+</span></span><span class="line"><span class="ln">32</span><span class="cl">    <span class="k">def</span> <span class="nf">variance</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ddof</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">33</span><span class="cl">        <span class="k">if</span> <span class="n">ddof</span> <span class="ow">not</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span> <span class="ow">or</span> <span class="bp">self</span><span class="o">.</span><span class="n">n</span> <span class="o">&lt;=</span> <span class="n">ddof</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">34</span><span class="cl">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&#34;invalid denominator&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">35</span><span class="cl">        <span class="k">return</span> <span class="bp">self</span><span class="o">.</span><span class="n">m2</span> <span class="o">/</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">n</span> <span class="o">-</span> <span class="n">ddof</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">36</span><span class="cl">
+</span></span><span class="line"><span class="ln">37</span><span class="cl">
+</span></span><span class="line"><span class="ln">38</span><span class="cl"><span class="k">def</span> <span class="nf">summarize</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">39</span><span class="cl">    <span class="n">result</span> <span class="o">=</span> <span class="n">Moments</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">40</span><span class="cl">    <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">values</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">41</span><span class="cl">        <span class="n">result</span> <span class="o">=</span> <span class="n">result</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">42</span><span class="cl">    <span class="k">return</span> <span class="n">result</span>
+</span></span><span class="line"><span class="ln">43</span><span class="cl">
+</span></span><span class="line"><span class="ln">44</span><span class="cl">
+</span></span><span class="line"><span class="ln">45</span><span class="cl"><span class="n">a</span> <span class="o">=</span> <span class="n">summarize</span><span class="p">([</span><span class="mi">10</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">14</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">46</span><span class="cl"><span class="n">b</span> <span class="o">=</span> <span class="n">summarize</span><span class="p">([</span><span class="mi">29</span><span class="p">,</span> <span class="mi">31</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">47</span><span class="cl"><span class="n">both</span> <span class="o">=</span> <span class="n">a</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">48</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;A, B, merged:&#34;</span><span class="p">,</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">both</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">49</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;variances:&#34;</span><span class="p">,</span> <span class="n">both</span><span class="o">.</span><span class="n">variance</span><span class="p">(),</span> <span class="n">both</span><span class="o">.</span><span class="n">variance</span><span class="p">(</span><span class="mi">1</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">50</span><span class="cl"><span class="k">assert</span> <span class="n">both</span> <span class="o">==</span> <span class="n">both</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span><span class="n">Moments</span><span class="p">())</span> <span class="o">==</span> <span class="n">Moments</span><span class="p">()</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span><span class="n">both</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">51</span><span class="cl"><span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">both</span><span class="o">.</span><span class="n">variance</span><span class="p">()</span> <span class="o">-</span> <span class="n">pvariance</span><span class="p">([</span><span class="mi">10</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="mi">14</span><span class="p">,</span> <span class="mi">29</span><span class="p">,</span> <span class="mi">31</span><span class="p">]))</span> <span class="o">&lt;</span> <span class="mf">1e-12</span>
+</span></span></code></pre></div><p>Lần chạy với Python 3.12.13 cho <code>Moments(n=5, mean=19.2, m2=398.8)</code>. Hai phép chia cuối lần lượt trả 79,76 và 99,7. Hàm chủ động từ chối mẫu đầu vào NaN hoặc vô cực. Nếu quy ước nghiệp vụ cho phép bỏ qua một phép đo lỗi thì có thể lọc nó trước bước này, đồng thời giữ riêng bộ đếm số dòng đã loại. Đưa NaN vào bộ ba rồi mới tìm cách xử lý ở cuối có thể làm mất thống kê của cả phân vùng lành lặn còn lại.</p>
+<h2 id="tại-sao-tổng-bình-phương-trừ-bình-phương-trung-bình-mất-chữ-số">Tại sao tổng bình phương trừ bình phương trung bình mất chữ số?<a class="anchor ms-1" href="#tại-sao-tổng-bình-phương-trừ-bình-phương-trung-bình-mất-chữ-số"><i class="fas fa-link"></i></a></h2>
+<p>Trong số học chính xác, phương sai mô tả cũng bằng trung bình các bình phương trừ bình phương của trung bình. Theo công thức này, mỗi máy chỉ cần giữ số dòng, tổng các giá trị và tổng bình phương. Phép gộp rất tiện vì cả ba trường đều cộng trực tiếp được. Vấn đề xảy ra khi hai đại lượng cần trừ cùng ở cỡ rất lớn mà phần chênh ta muốn lấy lại rất nhỏ.</p>
+<p>Giả sử cảm biến ghi bảy giá trị từ <em>B − 3</em> đến <em>B + 3</em>, lặp lại cùng tần suất. Trung bình là B. Tổng bình phương các độ lệch của một chu kỳ bằng 9 + 4 + 1 + 0 + 1 + 4 + 9 = 28. Phương sai mô tả bằng 28/7 = <strong>4</strong>, độc lập với B. Nếu B bằng một tỷ, hai đại lượng ở công thức trực tiếp sẽ gần 10¹⁸. Chênh lệch 4 quá nhỏ so với khoảng cách giữa các số dấu phẩy động biểu diễn được ở vùng đó. Việc cộng cẩn thận hơn chỉ giúp giữ các số hạng đã có, không phục hồi phần lẻ mất trong lúc bình phương hay khi biểu diễn hai kết quả trung gian.</p>
+<img class="img-fluid" src="/images/posts/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/bay-do-lech.svg" width="640" height="320" loading="lazy" alt="Bảy độ lệch quanh B từ âm 3 đến dương 3, bên dưới mỗi điểm là bình phương tương ứng 9, 4, 1, 0, 1, 4 và 9.">
+<p><em>Bạn có thể che hàng trên rồi cộng hàng dưới. Giữ nguyên bảy độ lệch và dịch cả dãy thêm một tỷ ms vẫn cho tổng 28 ms² trong số học chính xác.</em></p>
+<p>Để tách các nguồn sai số, thí nghiệm dùng ba mốc đối chiếu. Thứ nhất là dữ liệu <strong>số nguyên gốc</strong>, có phương sai chính xác tính bằng phân số trong Python. Thứ hai là dãy sau khi chuyển từng phần tử sang <code>float</code>; hàm <code>statistics.pvariance</code> cung cấp số đối chiếu trên chính dãy này. Thứ ba là kết quả của cách cập nhật trực tuyến hoặc cách gộp mà ta muốn kiểm. Nếu kết quả thứ nhất đã khác thứ hai, một phần thông tin mất ngay từ khâu biểu diễn đầu vào. Thay phép gộp có thể giảm sai số tính tiếp nhưng không khôi phục nguyên vẹn bảy giá trị ban đầu. <a href="https://docs.python.org/3/tutorial/floatingpoint.html" target="_blank" rel="noopener noreferrer">Hướng dẫn dấu phẩy động của Python</a></p>
+<p>Ta thử cả cách <strong>hai lượt</strong>: tính trung bình trước, sau đó tính tổng bình phương độ lệch quanh trung bình ấy. Khi dữ liệu còn trên đĩa và dễ đọc lại, đây là một đường đối chiếu trực tiếp với định nghĩa. Trong mã, <code>fsum</code> cộng cả ở lượt tính trung bình và lượt tính các độ lệch bình phương. Để so sánh công bằng hơn, phép tính hiệu của hai số lớn cũng dùng <code>fsum</code>. Chênh lệch quan sát được nhờ vậy không đơn thuần đến từ việc một bên dùng phép cộng dồn sơ sài hơn bên kia.</p>
+<h2 id="chạy-thí-nghiệm-với-bốn-mức-nền">Chạy thí nghiệm với bốn mức nền<a class="anchor ms-1" href="#chạy-thí-nghiệm-với-bốn-mức-nền"><i class="fas fa-link"></i></a></h2>
+<p>Nối đoạn dưới vào tệp Python chứa khối trên. Có 1.000 chu kỳ, mỗi chu kỳ đủ bảy độ lệch, tổng cộng 7.000 phép đo. Dữ liệu được tạo cố định, không dùng số ngẫu nhiên. Bản thử giữ danh sách trong bộ nhớ để có thể dùng lại chính xác cùng một đầu vào cho từng phương pháp. Trong đường đọc luồng thực tế, hàm <code>summarize</code> nhận được cả bộ sinh giá trị nên có thể cập nhật từng dòng mà không cần lưu danh sách đó.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="k">def</span> <span class="nf">exact_variance</span><span class="p">(</span><span class="n">integers</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">integers</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">    <span class="k">return</span> <span class="n">Fraction</span><span class="p">(</span><span class="n">n</span> <span class="o">*</span> <span class="nb">sum</span><span class="p">(</span><span class="n">x</span><span class="o">*</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">integers</span><span class="p">)</span> <span class="o">-</span> <span class="nb">sum</span><span class="p">(</span><span class="n">integers</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span><span class="p">,</span> <span class="n">n</span><span class="o">*</span><span class="n">n</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="k">def</span> <span class="nf">two_pass</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="n">mean</span> <span class="o">=</span> <span class="n">fsum</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="k">return</span> <span class="n">fsum</span><span class="p">((</span><span class="n">x</span> <span class="o">-</span> <span class="n">mean</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">values</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">
+</span></span><span class="line"><span class="ln">10</span><span class="cl">
+</span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="k">def</span> <span class="nf">balanced</span><span class="p">(</span><span class="n">parts</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">    <span class="k">while</span> <span class="nb">len</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">        <span class="n">nxt</span> <span class="o">=</span> <span class="p">[</span><span class="n">parts</span><span class="p">[</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span><span class="n">parts</span><span class="p">[</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">               <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span> <span class="o">%</span> <span class="mi">2</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">            <span class="n">nxt</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">parts</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">        <span class="n">parts</span> <span class="o">=</span> <span class="n">nxt</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">    <span class="k">return</span> <span class="n">parts</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">parts</span> <span class="k">else</span> <span class="n">Moments</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">
+</span></span><span class="line"><span class="ln">20</span><span class="cl">
+</span></span><span class="line"><span class="ln">21</span><span class="cl"><span class="n">offsets</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="o">-</span><span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">))</span> <span class="o">*</span> <span class="mi">1000</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl"><span class="k">for</span> <span class="n">base</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="o">**</span><span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="o">**</span><span class="mi">12</span><span class="p">,</span> <span class="mi">10</span><span class="o">**</span><span class="mi">16</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">    <span class="n">integers</span> <span class="o">=</span> <span class="p">[</span><span class="n">base</span> <span class="o">+</span> <span class="n">d</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">offsets</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">    <span class="n">values</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">float</span><span class="p">,</span> <span class="n">integers</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">    <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">    <span class="n">raw</span> <span class="o">=</span> <span class="n">fsum</span><span class="p">(</span><span class="n">x</span><span class="o">*</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">values</span><span class="p">)</span><span class="o">/</span><span class="n">n</span> <span class="o">-</span> <span class="p">(</span><span class="n">fsum</span><span class="p">(</span><span class="n">values</span><span class="p">)</span><span class="o">/</span><span class="n">n</span><span class="p">)</span><span class="o">**</span><span class="mi">2</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">    <span class="n">parts</span> <span class="o">=</span> <span class="p">[</span><span class="n">summarize</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="mi">7</span><span class="p">])</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">n</span><span class="p">,</span> <span class="mi">7</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">    <span class="n">shifted</span> <span class="o">=</span> <span class="n">summarize</span><span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">values</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">values</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">base</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">values</span><span class="p">)),</span> <span class="nb">float</span><span class="p">(</span><span class="n">exact_variance</span><span class="p">(</span><span class="n">integers</span><span class="p">)),</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl">          <span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="n">pvariance</span><span class="p">(</span><span class="n">values</span><span class="p">)</span><span class="si">:</span><span class="s2">.9g</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="n">raw</span><span class="si">:</span><span class="s2">.9g</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl">          <span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="n">two_pass</span><span class="p">(</span><span class="n">values</span><span class="p">)</span><span class="si">:</span><span class="s2">.9g</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="n">summarize</span><span class="p">(</span><span class="n">values</span><span class="p">)</span><span class="o">.</span><span class="n">variance</span><span class="p">()</span><span class="si">:</span><span class="s2">.9g</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl">          <span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="n">balanced</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span><span class="o">.</span><span class="n">variance</span><span class="p">()</span><span class="si">:</span><span class="s2">.9g</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="n">shifted</span><span class="o">.</span><span class="n">variance</span><span class="p">()</span><span class="si">:</span><span class="s2">.9g</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">33</span><span class="cl">
+</span></span><span class="line"><span class="ln">34</span><span class="cl"><span class="n">base</span> <span class="o">=</span> <span class="mi">10</span><span class="o">**</span><span class="mi">12</span>
+</span></span><span class="line"><span class="ln">35</span><span class="cl"><span class="k">for</span> <span class="n">ordering</span> <span class="ow">in</span> <span class="p">(</span><span class="n">offsets</span><span class="p">,</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">offsets</span><span class="p">)):</span>
+</span></span><span class="line"><span class="ln">36</span><span class="cl">    <span class="n">values</span> <span class="o">=</span> <span class="p">[</span><span class="nb">float</span><span class="p">(</span><span class="n">base</span> <span class="o">+</span> <span class="n">d</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">ordering</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">37</span><span class="cl">    <span class="k">for</span> <span class="n">width</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="mi">64</span><span class="p">,</span> <span class="mi">1000</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">38</span><span class="cl">        <span class="n">parts</span> <span class="o">=</span> <span class="p">[</span><span class="n">summarize</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="n">width</span><span class="p">])</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">),</span> <span class="n">width</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">39</span><span class="cl">        <span class="n">left</span> <span class="o">=</span> <span class="n">Moments</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">40</span><span class="cl">        <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">parts</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">41</span><span class="cl">            <span class="n">left</span> <span class="o">=</span> <span class="n">left</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span><span class="n">part</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">42</span><span class="cl">        <span class="nb">print</span><span class="p">(</span><span class="s2">&#34;merge&#34;</span><span class="p">,</span> <span class="n">width</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="n">left</span><span class="o">.</span><span class="n">variance</span><span class="p">()</span><span class="si">:</span><span class="s2">.9f</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="ln">43</span><span class="cl">              <span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="n">balanced</span><span class="p">(</span><span class="n">parts</span><span class="p">)</span><span class="o">.</span><span class="n">variance</span><span class="p">()</span><span class="si">:</span><span class="s2">.9f</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">44</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;ulp&#34;</span><span class="p">,</span> <span class="n">ulp</span><span class="p">(</span><span class="mf">1e12</span><span class="p">),</span> <span class="n">ulp</span><span class="p">(</span><span class="mf">1e16</span><span class="p">))</span>
+</span></span></code></pre></div><table>
+	<thead>
+			<tr>
+					<th style="text-align: right">Nền B</th>
+					<th style="text-align: right">Số giá trị float phân biệt</th>
+					<th style="text-align: right">Phương sai của đầu vào float</th>
+					<th style="text-align: right">Hiệu hai số lớn</th>
+					<th style="text-align: right">Hai lượt</th>
+					<th style="text-align: right">Welford từng dòng</th>
+					<th style="text-align: right">Gộp khối 7 theo cây</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">7</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">4</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">10⁹</td>
+					<td style="text-align: right">7</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">4</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">10¹²</td>
+					<td style="text-align: right">7</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">134.217.728</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">4,00000139</td>
+					<td style="text-align: right">4</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">10¹⁶</td>
+					<td style="text-align: right">5</td>
+					<td style="text-align: right">5,71428571</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">5,71428571</td>
+					<td style="text-align: right">9,71485714</td>
+					<td style="text-align: right">10,2857143</td>
+			</tr>
+	</tbody>
+</table>
+<p>Bảng ghi theo độ chính xác hiển thị của mã. Ở nền một tỷ, vẫn có đủ bảy giá trị float và phương sai của chúng đúng bằng 4. Tuy nhiên, hiệu của hai số lớn trả về 0. Ở nền một nghìn tỷ, phương pháp đó lại trả một số dương rất lớn. Vì vậy cách sửa thường thấy <code>max(variance, 0)</code> không giải quyết được trường hợp này. Nó chỉ có thể che một số kết quả âm và hoàn toàn không biết rằng kết quả dương đang sai hàng triệu lần.</p>
+<p>Ở nền 10¹⁶, hãy nhìn cột số giá trị phân biệt trước. Bảy số nguyên đã co lại thành năm giá trị float. Tại vị trí này, <code>math.ulp(1e16)</code> trả <strong>2</strong>, nghĩa là hai số float kề nhau theo chiều tăng ở đó cách nhau hai đơn vị. Bản thân nền và hai độ lệch chẵn có thể biểu diễn được, còn các vị trí lẻ rơi vào giữa hai mức và bị làm tròn. Dãy thu được có độ phân tán riêng, với phương sai khoảng 5,71428571. Phương sai của dãy số nguyên mà ta định ghi ban đầu vẫn là 4.</p>
+<p>Welford trực tuyến thường tránh được phép trừ hai trung bình bình phương cực lớn. Dù vậy, bước cập nhật trung bình còn phụ thuộc vào việc cộng một lượng nhỏ vào giá trị hiện tại. Ở cỡ 10¹⁶, một số lượng hiệu chỉnh nằm dưới độ phân giải của trung bình được lưu. Trung bình làm tròn hôm nay lại đi vào phép cập nhật của dòng kế tiếp. Bảng cho thấy cả từng dòng lẫn cách gộp các khối bảy phần tử đều sai đáng kể so với <strong>đầu vào float</strong>, dù công thức được suy ra đúng.</p>
+<p>Trong mã còn một cột xuất ra từ <code>shifted</code>. Ta trừ cùng một mốc, là giá trị float đầu tiên, khỏi tất cả phần tử trước khi cập nhật Welford. Phương sai bất biến khi dịch chuyển toàn bộ dữ liệu bởi cùng một hằng số. Lần chạy này trả lần lượt <strong>4, 4, 4 và 5,71428571</strong>. Việc dịch mốc giúp biểu diễn trung bình các độ lệch nhỏ dễ hơn. Ở mức nền cuối, nó khớp dãy float đã nhận. Nếu cần bảo toàn cả các bước lẻ ban đầu, hãy giữ số nguyên đến khi trừ mốc, rồi mới chuyển phần chênh sang float. Với các đồng hồ đếm tick có độ phân giải cao, thứ tự hai thao tác này là một quyết định ngay ở tầng đọc dữ liệu.</p>
+<h2 id="cùng-một-tập-số-đổi-cách-chia-tệp">Cùng một tập số, đổi cách chia tệp<a class="anchor ms-1" href="#cùng-một-tập-số-đổi-cách-chia-tệp"><i class="fas fa-link"></i></a></h2>
+<p>Phần cuối chương trình giữ B bằng 10¹² và so hai thứ tự. Một thứ tự lặp chu kỳ −3 đến 3. Thứ tự kia sắp xếp toàn bộ độ lệch tăng dần, nên một đoạn dài chỉ chứa cùng một giá trị. Các tệp có chiều rộng 7, 64 hoặc 1.000 dòng. Ta gộp từ trái sang phải và so với cây gộp từng cặp, mang phần tử cuối sang tầng kế nếu số khối lẻ. Cả hai đường đều sử dụng đúng một hàm merge.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Thứ tự</th>
+					<th style="text-align: right">Dòng mỗi khối</th>
+					<th style="text-align: right">Gộp từ trái sang phải</th>
+					<th style="text-align: right">Gộp từng cặp theo cây</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Lặp chu kỳ</td>
+					<td style="text-align: right">7</td>
+					<td style="text-align: right">4,000000000</td>
+					<td style="text-align: right">4,000000000</td>
+			</tr>
+			<tr>
+					<td>Lặp chu kỳ</td>
+					<td style="text-align: right">64</td>
+					<td style="text-align: right">3,999984453</td>
+					<td style="text-align: right">3,999983711</td>
+			</tr>
+			<tr>
+					<td>Lặp chu kỳ</td>
+					<td style="text-align: right">1.000</td>
+					<td style="text-align: right">4,000004559</td>
+					<td style="text-align: right">4,000004564</td>
+			</tr>
+			<tr>
+					<td>Tăng dần</td>
+					<td style="text-align: right">7</td>
+					<td style="text-align: right">3,999862695</td>
+					<td style="text-align: right">4,000048598</td>
+			</tr>
+			<tr>
+					<td>Tăng dần</td>
+					<td style="text-align: right">64</td>
+					<td style="text-align: right">4,000146668</td>
+					<td style="text-align: right">4,000041894</td>
+			</tr>
+			<tr>
+					<td>Tăng dần</td>
+					<td style="text-align: right">1.000</td>
+					<td style="text-align: right">4,000000000</td>
+					<td style="text-align: right">4,000000000</td>
+			</tr>
+	</tbody>
+</table>
+<p>Hai dòng dễ giải thích nhất lại nằm ở hai đầu bảng. Với chu kỳ dài bảy và khối dài bảy, mỗi khối chứa đúng một bản sao của cùng phân bố. Các trung bình khối bằng nhau trong lượt thử, làm hạng chênh giữa các khối triệt tiêu. Với thứ tự tăng dần và khối dài 1.000, mỗi khối chỉ chứa một giá trị, nên <strong>M2 bên trong mọi khối đều bằng 0</strong>. Toàn bộ phương sai chung đến từ chênh lệch giữa bảy trung bình. Đây là một bộ thử hồi quy đặc biệt nhạy với lỗi quên hạng delta²: kết quả sai sẽ là 0 thay vì 4.</p>
+<p>Các dòng còn lại cho thấy việc cắt tệp tác động đến đường làm tròn. Chẳng hạn, với dữ liệu tăng dần và khối 64, gộp theo cây gần đáp án hơn gộp trái. Với dữ liệu lặp và cùng khối 64, gộp trái lại gần hơn chút ít. Những con số này đo sai số trên hai trật tự đã nêu. Chúng chưa cung cấp một xếp hạng hiệu năng hay một lời bảo đảm rằng cứ tăng số tầng gộp là kết quả sẽ chính xác hơn trong mọi tình huống.</p>
+<p>Nếu kết quả từng lần chạy cần đối chiếu bằng bit, hệ thống phải cố định cả cách tạo phân vùng và thứ tự gộp, ngoài việc thống nhất kiểu số và môi trường tính toán. Nếu mục tiêu là giá trị nghiệp vụ đủ chính xác, hãy kiểm bằng sai số tuyệt đối hoặc tương đối gắn với đơn vị đo. Một quy tắc thuần tương đối hoạt động khó khăn khi phương sai chuẩn bằng 0. Ca kiểm thử dãy hằng lúc đó cần tiêu chuẩn tuyệt đối và còn có thể kiểm tra trực tiếp rằng M2 không tăng qua từng bước.</p>
+<h2 id="đọc-và-gộp-thống-kê-trong-đường-xử-lý-log">Đọc và gộp thống kê trong đường xử lý log<a class="anchor ms-1" href="#đọc-và-gộp-thống-kê-trong-đường-xử-lý-log"><i class="fas fa-link"></i></a></h2>
+<p>Một tệp tổng hợp nên mang theo bộ ba đếm, trung bình và M2 <strong>trước khi làm tròn để hiển thị</strong>. Nếu tệp đã có phương sai cục bộ cùng số dòng, có thể dựng lại M2 bằng cách nhân với n hoặc n − 1 tùy quy ước ban đầu. Với một nhóm gồm đúng một dòng, biết chắc số đếm và giá trị trung bình thì khôi phục được M2 bằng 0 ngay cả khi phương sai mẫu được lưu là NULL. Ngược lại, nếu dữ liệu cũ chỉ có trung bình và độ lệch chuẩn đã làm tròn tới hai chữ số, phần chính xác bị bỏ đi không thể tái lập đầy đủ từ bản báo cáo.</p>
+<p>Khi mỗi tệp tự chọn mốc để trừ trước, cần thêm một bước trước khi gọi merge. Trung bình phần dư ở tệp A được đo quanh mốc A, còn trung bình phần dư của B được đo quanh mốc B. Phép trừ hai trung bình ấy chỉ có nghĩa khi chúng ở cùng hệ tọa độ. Có thể quy đổi về một mốc chung đủ gần dữ liệu, ưu tiên lấy hiệu giữa các mốc bằng kiểu số nguyên nếu đó là dữ liệu gốc. M2 trong một tệp không đổi khi dịch chuyển cả tệp. Phần cần sửa là khoảng cách giữa hai trung bình dùng cho hạng chênh. Với nhiều máy có cùng bộ đếm gốc lớn, giữ một mốc chung cùng với kết quả có thể tránh việc cộng lại số nền khổng lồ sau mỗi tầng.</p>
+<p>Một câu hỏi hay gặp khi đưa phương sai vào bảng giám sát là nên làm gì với thời gian chờ hết hạn. Nếu mỗi yêu cầu hết hạn được ghi mặc định là 0 ms, đường thống kê sẽ mô tả cả các giá trị 0 nhân tạo ấy. Nếu bỏ tất cả dòng hết hạn, thống kê mô tả riêng những lần hoàn thành và thay đổi mẫu số. Phép merge không thể phân biệt hai quy ước chỉ từ ba con số. Các máy cần thống nhất điều kiện nhận một phép đo, đơn vị, phiên bản bộ lọc và khoảng thời gian của phân vùng trước khi tóm tắt.</p>
+<p>Khi điều tra một kết quả lạ, có thể yêu cầu từng máy gửi thêm số dòng đầu vào, số dòng bị loại và khoảng giá trị quan sát để khoanh vùng sự cố. Nếu số dòng chung sai, hãy kiểm tra việc bỏ tệp hoặc xử lý lặp trước khi nghi ngờ số học. Nếu n đúng mà phương sai gần bằng trung bình các phương sai cục bộ, hãy thử hai nhóm hằng có giá trị khác nhau. Nếu chỉ sai khi giá trị có phần nền rất lớn, hãy giữ lại vài giá trị nguyên gốc và so chúng với bản sau chuyển kiểu. Mỗi phép thử làm lộ một lớp lỗi mà nhật ký kết quả cuối không chỉ ra được.</p>
+<p>Việc giữ bộ thống kê thay cho log thô làm giảm số dữ liệu phải chuyển, đồng thời giới hạn những câu hỏi có thể trả lời về sau. Từ n, trung bình và M2 có thể dựng lại phương sai của hợp các phân vùng rời nhau. Các đặc trưng như trung vị hay phân vị 99 đòi hỏi thêm thông tin về phân bố. Khi cần xem lại một số dòng tiêu biểu của nhiều tệp, có thể lưu thêm một mẫu với cơ chế gộp riêng. <a href="/blog/2026-11-23-gop-mau-ngau-nhien-tu-nhieu-tep-log-python/">Cách gộp mẫu ngẫu nhiên từ nhiều tệp log</a> và <a href="/blog/2026-11-08-duckdb-phan-tich-csv-vuot-ngan-sach-bo-nho/">thí nghiệm phân tích CSV trong giới hạn bộ nhớ</a> trình bày hai nhu cầu liên quan khi chưa thể đưa toàn bộ dữ liệu vào bộ nhớ.</p>
+<p>Với hai máy đầu bài, báo cáo cuối ca có thể giữ cả <strong>2 ms² biến động bên trong máy</strong> và <strong>77,76 ms² do chênh trung bình giữa hai máy</strong>, tính trên cùng mẫu số năm lượt. Tổng của chúng là 79,76 ms². Hai phần gợi ra hai hướng điều tra khác nhau: thời gian xử lý mỗi máy có thất thường không, và vì sao một máy thường xử lý chậm hơn máy kia. Việc bảo toàn đúng ba trường ngay từ đầu giúp đội vận hành trả lời được cả câu hỏi thứ hai sau khi log chi tiết đã hết thời gian lưu.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li><a href="https://docs.python.org/3/library/statistics.html" target="_blank" rel="noopener noreferrer">Tài liệu Python về pvariance và variance</a></li>
+<li><a href="https://www.sandia.gov/research/publications/details/formulas-for-robust-one-pass-parallel-computation-of-covariances-and-arbitr-2008-09-01/" target="_blank" rel="noopener noreferrer">Báo cáo của Philippe Pébay tại Sandia về gộp các mômen trung tâm</a></li>
+<li><a href="https://docs.python.org/3/tutorial/floatingpoint.html" target="_blank" rel="noopener noreferrer">Hướng dẫn dấu phẩy động của Python</a></li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-11-27-cua-so-thoi-gian-sqlite-dac-trung-hoc-may-log-den-muon/">Tính đặc trưng 60 phút bằng SQLite khi log đến muộn
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-27-cua-so-thoi-gian-sqlite-dac-trung-hoc-may-log-den-muon/">Tính đặc trưng 60 phút bằng SQLite khi log đến muộn
+</a>
+          <span class="float-end post-date">27/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-23-gop-mau-ngau-nhien-tu-nhieu-tep-log-python/">Gộp mẫu ngẫu nhiên từ nhiều tệp log bằng Python
+</a>
+          <span class="float-end post-date">23/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-19-bloom-filter-sqlite-truy-van-hut-bo-loc-cu/">Bloom filter trước SQLite: giảm truy vấn hụt và phát hiện bộ lọc cũ
+</a>
+          <span class="float-end post-date">19/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-11-apache-iceberg-pyiceberg-schema-evolution-time-travel/">Đổi schema và đọc snapshot cũ của Apache Iceberg bằng PyIceberg
+</a>
+          <span class="float-end post-date">11/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-08-duckdb-phan-tich-csv-vuot-ngan-sach-bo-nho/">Phân tích CSV vượt ngân sách bộ nhớ với DuckDB: đo thời gian và dữ liệu ghi tạm
+</a>
+          <span class="float-end post-date">08/11/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="github-dark"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/">Gộp phương sai từ nhiều tệp log bằng Welford và Python
+</a>
+      </li><li>
+        <a href="/blog/2026-11-27-cua-so-thoi-gian-sqlite-dac-trung-hoc-may-log-den-muon/">Tính đặc trưng 60 phút bằng SQLite khi log đến muộn
+</a>
+      </li><li>
+        <a href="/blog/2026-11-25-chon-nguong-phan-loai-theo-chi-phi-va-gioi-han-kiem-tra/">Chọn ngưỡng phân loại theo chi phí bỏ sót và giới hạn kiểm tra
+</a>
+      </li><li>
+        <a href="/blog/2026-11-24-recall-at-k-he-goi-y-theo-nguoi-dung-va-tinh-gop/">Recall@K trong hệ gợi ý: vì sao hai cách tính đảo thứ hạng mô hình?
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">39</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">35</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">29</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">28</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">18</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
+            Llm<span class="badge badge-sm text-white bg-accent ms-1">18</span></a><a href="https://www.phamduytung.com/tags/mathematics/" class="badge rounded post-taxonomy" title="Mathematics">
+            Mathematics<span class="badge badge-sm text-white bg-accent ms-1">14</span></a><a href="https://www.phamduytung.com/tags/ai-agent/" class="badge rounded post-taxonomy" title="Ai Agent">
+            Ai Agent<span class="badge badge-sm text-white bg-accent ms-1">10</span></a><a href="https://www.phamduytung.com/tags/pytorch/" class="badge rounded post-taxonomy" title="Pytorch">
+            Pytorch<span class="badge badge-sm text-white bg-accent ms-1">8</span></a><a href="https://www.phamduytung.com/tags/recommendation-system/" class="badge rounded post-taxonomy" title="Recommendation System">
+            Recommendation System<span class="badge badge-sm text-white bg-accent ms-1">8</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.e788bab0969e53541289578e23a0f66a2ec1102872a9d44b994c80d0601d588a.js" integrity="sha256-54i6sJaeU1QSiVeOI6D2ai7BEChyqdRLmUyA0GAdWIo=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
