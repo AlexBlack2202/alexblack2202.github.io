@@ -1,0 +1,1093 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>MTP vs DFlash: hai cách bắt LLM nói nhiều token hơn trong một nhịp - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="MTP dự đoán tuần tự bằng lớp có sẵn, còn DFlash dự đoán song song cả khối token. Cách chọn phương pháp speculative decoding theo tải thực tế." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="MTP vs DFlash: hai cách bắt LLM nói nhiều token hơn trong một nhịp">
+<meta property="og:description" content="MTP dự đoán tuần tự bằng lớp có sẵn, còn DFlash dự đoán song song cả khối token. Cách chọn phương pháp speculative decoding theo tải thực tế.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-11-08-multi-token-prediction-vs-dflash/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-11-08-multi-token-prediction-vs-dflash/cover-pearl-glass-v1_hu_cfa321211703ed8f.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="MTP vs DFlash: hai cách bắt LLM nói nhiều token hơn trong một nhịp">
+<meta name="twitter:description" content="MTP dự đoán tuần tự bằng lớp có sẵn, còn DFlash dự đoán song song cả khối token. Cách chọn phương pháp speculative decoding theo tải thực tế.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-11-08-multi-token-prediction-vs-dflash/cover-pearl-glass-v1_hu_cfa321211703ed8f.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-11-08T00:00:00&#43;07:00"><meta property="article:modified_time" content="2026-11-08T00:00:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="LLM"><meta property="article:tag" content="Speculative Decoding"><meta property="article:tag" content="MTP"><meta property="article:tag" content="DFlash"><meta property="article:tag" content="Inference"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-11-08-multi-token-prediction-vs-dflash/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-11-08-multi-token-prediction-vs-dflash/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-11-08T00:00:00+07:00","datePublished":"2026-11-08T00:00:00+07:00","description":"MTP dự đoán tuần tự bằng lớp có sẵn, còn DFlash dự đoán song song cả khối token. Cách chọn phương pháp speculative decoding theo tải thực tế.","headline":"MTP vs DFlash: hai cách bắt LLM nói nhiều token hơn trong một nhịp","image":["https://www.phamduytung.com/site-images/posts/2026-11-08-multi-token-prediction-vs-dflash/cover-pearl-glass-v1_hu_cfa321211703ed8f.webp"],"inLanguage":"vi","keywords":"LLM, Speculative Decoding, MTP, DFlash, Inference","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-11-08-multi-token-prediction-vs-dflash/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-11-08-multi-token-prediction-vs-dflash/","wordCount":3575},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-11-08-multi-token-prediction-vs-dflash/","name":"MTP vs DFlash: hai cách bắt LLM nói nhiều token hơn trong một nhịp","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=MTP%20vs%20DFlash%3a%20hai%20c%c3%a1ch%20b%e1%ba%aft%20LLM%20n%c3%b3i%20nhi%e1%bb%81u%20token%20h%c6%a1n%20trong%20m%e1%bb%99t%20nh%e1%bb%8bp&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-11-08-multi-token-prediction-vs-dflash%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-11-08-multi-token-prediction-vs-dflash%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">MTP vs DFlash: hai cách bắt LLM nói nhiều token hơn trong một nhịp</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+    
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+    
+
+    
+    
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+    
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-11-08-multi-token-prediction-vs-dflash/cover-pearl-glass-v1_hu_cfa321211703ed8f.webp" alt="MTP vs DFlash: hai cách bắt LLM nói nhiều token hơn trong một nhịp" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-11-08-multi-token-prediction-vs-dflash/cover-pearl-glass-v1_hu_3686a099ea4e2265.webp 480w, /site-images/posts/2026-11-08-multi-token-prediction-vs-dflash/cover-pearl-glass-v1_hu_6546ed18c03aff45.webp 768w, /site-images/posts/2026-11-08-multi-token-prediction-vs-dflash/cover-pearl-glass-v1_hu_cfa321211703ed8f.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>MTP vs DFlash: hai cách bắt LLM nói nhiều token hơn trong một nhịp
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-11-08 00:00:00 &#43;0700 &#43;07.">
+    08/11/2026
+  </span><span class="post-reading-time">
+    17 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/llm/" class="badge post-taxonomy">llm</a><a href="https://www.phamduytung.com/tags/speculative-decoding/" class="badge post-taxonomy">Speculative Decoding</a><a href="https://www.phamduytung.com/tags/mtp/" class="badge post-taxonomy">MTP</a><a href="https://www.phamduytung.com/tags/dflash/" class="badge post-taxonomy">DFlash</a><a href="https://www.phamduytung.com/tags/inference/" class="badge post-taxonomy">inference</a></span>
+</div>
+<div class="post-content mb-3"><div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#đặt-vấn-đề">Đặt vấn đề</a></li>
+        <li><a href="#mtp-cho-mô-hình-một-cánh-tay-phụ-để-nhìn-xa-hơn">MTP: cho mô hình một cánh tay phụ để nhìn xa hơn</a></li>
+        <li><a href="#dflash-thôi-khỏi-đoán-từng-chữ-ném-cả-đám-lên-bàn">DFlash: thôi khỏi đoán từng chữ, ném cả đám lên bàn</a></li>
+        <li><a href="#nhưng-dflash-đoán-kiểu-gì-mà-không-biết-token-trước">Nhưng DFlash đoán kiểu gì mà không biết token trước?</a></li>
+        <li><a href="#công-thức-quyết-định-mọi-thứ">Công thức quyết định mọi thứ</a></li>
+        <li><a href="#mtp-vs-dflash">MTP vs DFlash</a></li>
+        <li><a href="#một-ví-dụ-dễ-thấy-hơn-viết-code">Một ví dụ dễ thấy hơn: viết code</a></li>
+        <li><a href="#khi-dflash-có-thể-chạy-rất-kinh-khủng">Khi DFlash có thể chạy rất kinh khủng</a></li>
+        <li><a href="#mtp-có-một-lợi-thế-cực-kỳ-thực-dụng">MTP có một lợi thế cực kỳ thực dụng</a></li>
+        <li><a href="#điểm-yếu-tự-nhiên-của-mtp">Điểm yếu tự nhiên của MTP</a></li>
+        <li><a href="#nhưng-dflash-cũng-không-có-phép-thuật">Nhưng DFlash cũng không có phép thuật</a></li>
+        <li><a href="#có-convert-mtp-thành-dflash-được-không">Có convert MTP thành DFlash được không?</a></li>
+        <li><a href="#cái-nào-sẽ-thắng">Cái nào sẽ thắng?</a></li>
+        <li><a href="#đừng-benchmark-bằng-tokenss-duy-nhất">Đừng benchmark bằng tokens/s duy nhất</a></li>
+        <li><a href="#thứ-thú-vị-hơn-cả-mtp-và-dflash">Thứ thú vị hơn cả MTP và DFlash</a></li>
+        <li><a href="#tổng-kết">Tổng kết</a></li>
+        <li><a href="#đọc-thêm">Đọc thêm</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="đặt-vấn-đề">Đặt vấn đề<a class="anchor ms-1" href="#đặt-vấn-đề"><i class="fas fa-link"></i></a></h2>
+<p>Hãy tưởng tượng một ông thầy đang đọc chính tả.</p>
+<p>Ông nói:</p>
+<blockquote>
+<p>Con mèo đang nằm trên&hellip;</p>
+</blockquote>
+<p>Cả lớp phải chờ ông nói tiếp.</p>
+<p>Ông nói:</p>
+<blockquote>
+<p>&hellip;cái&hellip;</p>
+</blockquote>
+<p>Lại chờ.</p>
+<blockquote>
+<p>&hellip;ghế.</p>
+</blockquote>
+<p>Đây gần như là cách một Large Language Model kiểu autoregressive sinh văn bản.</p>
+<p>Token này xuất hiện xong thì token kế tiếp mới có đủ dữ liệu để xuất hiện.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Token 1
+</span></span><span class="line"><span class="ln">2</span><span class="cl">  ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">Token 2
+</span></span><span class="line"><span class="ln">4</span><span class="cl">  ↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">Token 3
+</span></span><span class="line"><span class="ln">6</span><span class="cl">  ↓
+</span></span><span class="line"><span class="ln">7</span><span class="cl">Token 4
+</span></span><span class="line"><span class="ln">8</span><span class="cl">  ↓
+</span></span><span class="line"><span class="ln">9</span><span class="cl">Token 5
+</span></span></code></pre></div><p>Nhìn trên màn hình thì chữ chạy ra nhẹ như lông gà.</p>
+<p>Nhưng sâu bên dưới, mỗi token là một cuộc hành quân khá kinh dị: hàng tỷ phép nhân ma trận chạy qua GPU, các tensor bị kéo từ HBM vào compute unit, attention đọc KV cache, router của MoE quyết định expert nào thức dậy, rồi cuối cùng một vector logits khổng lồ mới được biến thành một token bé tí như <code>&quot;ghế&quot;</code>.</p>
+<p>Và sau tất cả chuyện đó, mô hình lại làm gần như y chang một lần nữa để sinh token tiếp theo.</p>
+<p>Đó là một nghịch lý khá buồn cười của LLM hiện đại.</p>
+<p>Chúng ta có những GPU có thể thực hiện hàng nghìn tỷ phép tính mỗi giây, nhưng lúc decode lại thường phải đứng xếp hàng:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">một token
+</span></span><span class="line"><span class="ln">2</span><span class="cl">một token
+</span></span><span class="line"><span class="ln">3</span><span class="cl">một token
+</span></span><span class="line"><span class="ln">4</span><span class="cl">một token
+</span></span></code></pre></div><p>Speculative decoding sinh ra để phá cái hàng người này.</p>
+<p>Ý tưởng rất đời thường:</p>
+<blockquote>
+<p>Nếu đã đoán được vài chữ tiếp theo, cứ viết nháp trước đi. Ông thầy chỉ cần kiểm tra một lượt.</p>
+</blockquote>
+<p>Ví dụ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln"> 1</span><span class="cl">Context:
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">Con mèo đang nằm trên
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">Drafter đoán:
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">[cái] [ghế] [màu] [đỏ]
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">Target model kiểm tra cả cụm.
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">Nếu đúng:
+</span></span><span class="line"><span class="ln">10</span><span class="cl">→ nhận luôn nhiều token.
+</span></span><span class="line"><span class="ln">11</span><span class="cl">
+</span></span><span class="line"><span class="ln">12</span><span class="cl">Nếu sai từ &#34;màu&#34;:
+</span></span><span class="line"><span class="ln">13</span><span class="cl">→ giữ &#34;cái ghế&#34;
+</span></span><span class="line"><span class="ln">14</span><span class="cl">→ bỏ phần còn lại.
+</span></span></code></pre></div><p>Quan trọng nhất: <strong>target model vẫn là người quyết định cuối cùng</strong>.</p>
+<p>Với greedy decoding, mô hình đích giữ đoạn đầu khớp với kết quả của mình và phát thêm token ở vị trí lệch đầu tiên. Khi lấy mẫu, cần bước chấp nhận và lấy mẫu hiệu chỉnh để giữ phân phối đầu ra của mô hình đích. <a href="https://proceedings.mlr.press/v202/leviathan23a.html" target="_blank" rel="noopener noreferrer">Thuật toán speculative decoding của Leviathan và cộng sự</a>.</p>
+<p>Nhưng rồi xuất hiện một câu hỏi:</p>
+<blockquote>
+<p>Ai sẽ viết bản nháp?</p>
+</blockquote>
+<p>Hai câu trả lời rất thú vị hiện nay là:</p>
+<ul>
+<li>MTP — Multi-Token Prediction</li>
+<li>DFlash — block diffusion speculative decoding</li>
+</ul>
+<p>Nhìn bề ngoài cả hai đều &ldquo;đoán nhiều token&rdquo;.</p>
+<p>Nhưng bên trong, chúng là hai con vật khác nhau.</p>
+<h2 id="mtp-cho-mô-hình-một-cánh-tay-phụ-để-nhìn-xa-hơn">MTP: cho mô hình một cánh tay phụ để nhìn xa hơn<a class="anchor ms-1" href="#mtp-cho-mô-hình-một-cánh-tay-phụ-để-nhìn-xa-hơn"><i class="fas fa-link"></i></a></h2>
+<p>MTP, hay Multi-Token Prediction, có thể hiểu đơn giản là:</p>
+<blockquote>
+<p>Ngoài việc dự đoán token kế tiếp, model được trang bị thêm khả năng đoán những token xa hơn trong tương lai.</p>
+</blockquote>
+<p>Một model bình thường học:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">h_t → token t+1
+</span></span></code></pre></div><p>MTP muốn học thêm:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">h_t → token t+1
+</span></span><span class="line"><span class="ln">2</span><span class="cl">         ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">       token t+2
+</span></span><span class="line"><span class="ln">4</span><span class="cl">         ↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">       token t+3
+</span></span></code></pre></div><p>Trong implementation MTP hiện tại của vLLM Speculators, MTP tận dụng <strong>native MTP head có sẵn trong checkpoint</strong>. Hidden state của verifier cùng embedding token được đưa qua prediction layer; hidden state tạo ra lại được truyền sang speculative step tiếp theo.</p>
+<p>Có thể hình dung thế này.</p>
+<p>Giả sử model vừa tạo:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Việt Nam có thủ đô là
+</span></span></code></pre></div><p>MTP step đầu đoán:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Hà
+</span></span></code></pre></div><p>Sau đó trạng thái của bước này lại được dùng để đoán:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Nội
+</span></span></code></pre></div><p>Rồi:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">.
+</span></span></code></pre></div><p>Ta có:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln"> 1</span><span class="cl">Target hidden state
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">      │
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">      ▼
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">   MTP step 1
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">      │
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">      ├── Hà
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">      ▼
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">   MTP step 2
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">      │
+</span></span><span class="line"><span class="ln">10</span><span class="cl">      ├── Nội
+</span></span><span class="line"><span class="ln">11</span><span class="cl">      ▼
+</span></span><span class="line"><span class="ln">12</span><span class="cl">   MTP step 3
+</span></span><span class="line"><span class="ln">13</span><span class="cl">      │
+</span></span><span class="line"><span class="ln">14</span><span class="cl">      └── .
+</span></span></code></pre></div><p>Sau đó target model verify cụm token đó.</p>
+<p>Đây là điểm rất dễ hiểu nhầm.</p>
+<p><strong>MTP có thể sinh nhiều speculative token, nhưng các speculative step vẫn có dependency với nhau.</strong></p>
+<p>Nó không hoàn toàn biến:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">A → B → C → D
+</span></span></code></pre></div><p>thành:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">A
+</span></span><span class="line"><span class="ln">2</span><span class="cl">├── B
+</span></span><span class="line"><span class="ln">3</span><span class="cl">├── C
+</span></span><span class="line"><span class="ln">4</span><span class="cl">└── D
+</span></span></code></pre></div><p>Nó chỉ làm phần dự đoán tương lai rẻ hơn rất nhiều so với chạy toàn bộ target model nhiều lần.</p>
+<p>So sánh trong bài tập trung vào cách triển khai MTP tuần tự bằng các lớp dự đoán tích hợp sẵn. MTP cũng chỉ một mục tiêu huấn luyện tổng quát hơn. Gloeckle và cộng sự dùng nhiều đầu dự đoán độc lập, còn DeepSeek-V3 nối các mô-đun dự đoán theo độ sâu. <a href="https://arxiv.org/abs/2404.19737" target="_blank" rel="noopener noreferrer">Nghiên cứu Multi-Token Prediction</a>, <a href="https://arxiv.org/abs/2412.19437" target="_blank" rel="noopener noreferrer">báo cáo kỹ thuật DeepSeek-V3</a>, <a href="https://docs.vllm.ai/projects/speculators/en/stable/user_guide/algorithms/mtp/" target="_blank" rel="noopener noreferrer">tài liệu MTP của vLLM Speculators</a>.</p>
+<h2 id="dflash-thôi-khỏi-đoán-từng-chữ-ném-cả-đám-lên-bàn">DFlash: thôi khỏi đoán từng chữ, ném cả đám lên bàn<a class="anchor ms-1" href="#dflash-thôi-khỏi-đoán-từng-chữ-ném-cả-đám-lên-bàn"><i class="fas fa-link"></i></a></h2>
+<p>DFlash đi theo một triết lý khác.</p>
+<p>Nếu MTP giống một đứa trẻ viết:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Hà
+</span></span></code></pre></div><p>rồi nhìn lại:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Hà → Nội
+</span></span></code></pre></div><p>rồi mới:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Hà Nội → .
+</span></span></code></pre></div><p>thì DFlash nói:</p>
+<blockquote>
+<p>Mệt quá. Cho tôi 16 ô trống, tôi điền hết một lượt.</p>
+</blockquote>
+<p>Ví dụ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln"> 1</span><span class="cl">Context:
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">Việt Nam có thủ đô là
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">[MASK] [MASK] [MASK] [MASK] [MASK]
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">   │      │      │      │      │
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">   └──────┴──────┴──────┴──────┘
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">                ↓
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">          DFlash drafter
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">                ↓
+</span></span><span class="line"><span class="ln">10</span><span class="cl">    Hà    Nội     ,    một    ...
+</span></span></code></pre></div><p>DFlash dùng một <strong>block diffusion model nhỏ</strong> làm drafter.</p>
+<p>Thay vì autoregressive attention hoàn toàn causal, drafter sử dụng non-causal/bidirectional attention cho vùng speculative block. Các vị trí mask được xử lý đồng thời trong <strong>một forward pass</strong>. DFlash đặt token đã xác nhận gần nhất ở đầu khối làm mốc, rồi điền các vị trí mask còn lại. <a href="https://arxiv.org/html/2602.06036v1" target="_blank" rel="noopener noreferrer">Mục phương pháp trong bài báo DFlash</a>.</p>
+<p>Đây chính là điểm ăn tiền.</p>
+<p>Nếu muốn đoán $\gamma$ token bằng một autoregressive drafter, drafting latency có xu hướng tăng theo số bước:</p>
+$$
+T_{draft} \approx \gamma \times t_{step}
+$$<p>Trong khi với block diffusion:</p>
+$$
+T_{draft} \approx t_{block}
+$$<p>Tức là với một khối có 16 vị trí cần điền trong sơ đồ minh họa, DFlash có thể tránh chuỗi lượt dự đoán như sau:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">forward
+</span></span><span class="line"><span class="ln">2</span><span class="cl">forward
+</span></span><span class="line"><span class="ln">3</span><span class="cl">forward
+</span></span><span class="line"><span class="ln">4</span><span class="cl">forward
+</span></span><span class="line"><span class="ln">5</span><span class="cl">...
+</span></span><span class="line"><span class="ln">6</span><span class="cl">16 lần
+</span></span></code></pre></div><p>mà cố gắng làm:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">[MASK MASK MASK ... MASK]
+</span></span><span class="line"><span class="ln">2</span><span class="cl">            ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">         forward
+</span></span><span class="line"><span class="ln">4</span><span class="cl">            ↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">     16 predictions
+</span></span></code></pre></div><p>Đây cũng chính là động cơ chính trong paper DFlash: autoregressive drafting có drafting cost tăng theo số speculative token, còn block diffusion đưa cả block qua drafter cùng lúc. Thời gian mỗi lượt vẫn phụ thuộc vào kích thước block và phần cứng.</p>
+<h2 id="nhưng-dflash-đoán-kiểu-gì-mà-không-biết-token-trước">Nhưng DFlash đoán kiểu gì mà không biết token trước?<a class="anchor ms-1" href="#nhưng-dflash-đoán-kiểu-gì-mà-không-biết-token-trước"><i class="fas fa-link"></i></a></h2>
+<p>Đây là chỗ thú vị nhất.</p>
+<p>Giả sử tôi đưa cho bạn câu:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">1 + 1 =
+</span></span></code></pre></div><p>Bạn gần như có thể hét ngay:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">2
+</span></span></code></pre></div><p>Nhưng nếu tôi hỏi:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Hôm nay tôi cảm thấy...
+</span></span></code></pre></div><p>thì phần phía sau có thể là:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">vui
+</span></span><span class="line"><span class="ln">2</span><span class="cl">buồn
+</span></span><span class="line"><span class="ln">3</span><span class="cl">mệt
+</span></span><span class="line"><span class="ln">4</span><span class="cl">khỏe
+</span></span><span class="line"><span class="ln">5</span><span class="cl">chán
+</span></span><span class="line"><span class="ln">6</span><span class="cl">hơi kỳ
+</span></span><span class="line"><span class="ln">7</span><span class="cl">muốn nghỉ việc
+</span></span><span class="line"><span class="ln">8</span><span class="cl">muốn ăn phở
+</span></span></code></pre></div><p>Không gian tương lai nổ tung như một chùm pháo hoa.</p>
+<p>Nếu một diffusion drafter nhỏ phải tự suy nghĩ toàn bộ tương lai từ đầu, nó sẽ khá ngu.</p>
+<p>DFlash giải quyết chuyện đó bằng một ý tưởng rất hay:</p>
+<blockquote>
+<p>Target model đã suy nghĩ rồi. Hãy lấy kiến thức trong hidden state của nó đưa cho drafter.</p>
+</blockquote>
+<p>Target model tạo ra nhiều tầng hidden feature.</p>
+<p>DFlash fuse một số feature này rồi inject chúng vào KV cache của các draft layer. Drafter vì vậy không phải nhìn context bằng đôi mắt của một model bé tí rồi đoán mò; nó được nhìn một phần &ldquo;suy nghĩ&rdquo; đã được target model xử lý.</p>
+<p>Có thể hình dung:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln"> 1</span><span class="cl">                  Target model
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">                      │
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">              hidden features
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">                      │
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">                      ▼
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">                feature fusion
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">                      │
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">         ┌────────────┴────────────┐
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">         ▼                         ▼
+</span></span><span class="line"><span class="ln">10</span><span class="cl">      Context               [MASK x N]
+</span></span><span class="line"><span class="ln">11</span><span class="cl">         │                         │
+</span></span><span class="line"><span class="ln">12</span><span class="cl">         └────────────┬────────────┘
+</span></span><span class="line"><span class="ln">13</span><span class="cl">                      ▼
+</span></span><span class="line"><span class="ln">14</span><span class="cl">               DFlash drafter
+</span></span><span class="line"><span class="ln">15</span><span class="cl">                      │
+</span></span><span class="line"><span class="ln">16</span><span class="cl">                      ▼
+</span></span><span class="line"><span class="ln">17</span><span class="cl">           nhiều token cùng lúc
+</span></span><span class="line"><span class="ln">18</span><span class="cl">                      │
+</span></span><span class="line"><span class="ln">19</span><span class="cl">                      ▼
+</span></span><span class="line"><span class="ln">20</span><span class="cl">               Target verify
+</span></span></code></pre></div><p>Nó giống một học sinh được ông thầy ghé tai nói:</p>
+<blockquote>
+<p>Đáp án chắc quanh khu này đó.</p>
+</blockquote>
+<p>Rồi học sinh điền nhanh 10 ô.</p>
+<h2 id="công-thức-quyết-định-mọi-thứ">Công thức quyết định mọi thứ<a class="anchor ms-1" href="#công-thức-quyết-định-mọi-thứ"><i class="fas fa-link"></i></a></h2>
+<p>Speculative decoding thực ra xoay quanh một công thức khá đơn giản.</p>
+<p>Paper DFlash viết average latency trên mỗi token gần như:</p>
+$$
+L \approx \frac{T_{\mathrm{draft}} + T_{\mathrm{verify}}}{\tau}
+$$<p>Trong đó:</p>
+<ul>
+<li>$T_{draft}$: thời gian drafter tạo bản nháp.</li>
+<li>$T_{verify}$: thời gian target kiểm tra.</li>
+<li>$\tau$: số token trung bình đầu ra tiến thêm sau mỗi vòng, gồm đoạn nháp được nhận và token bổ sung hoặc hiệu chỉnh từ mô hình đích.</li>
+</ul>
+<p>Muốn nhanh thì có hai đường:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">1. Draft thật nhanh.
+</span></span><span class="line"><span class="ln">2</span><span class="cl">
+</span></span><span class="line"><span class="ln">3</span><span class="cl">hoặc
+</span></span><span class="line"><span class="ln">4</span><span class="cl">
+</span></span><span class="line"><span class="ln">5</span><span class="cl">2. Draft thật đúng.
+</span></span></code></pre></div><p>Lý tưởng nhất:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">draft vừa nhanh
+</span></span><span class="line"><span class="ln">2</span><span class="cl">+
+</span></span><span class="line"><span class="ln">3</span><span class="cl">draft vừa đúng
+</span></span></code></pre></div><p>Và đây chính là cuộc chiến MTP vs DFlash.</p>
+<h2 id="mtp-vs-dflash">MTP vs DFlash<a class="anchor ms-1" href="#mtp-vs-dflash"><i class="fas fa-link"></i></a></h2>
+<p>Có thể tóm tắt rất thô như sau:</p>
+<table>
+	<thead>
+			<tr>
+					<th></th>
+					<th>MTP</th>
+					<th>DFlash</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Drafter</td>
+					<td>Native MTP layer của model</td>
+					<td>Model block-diffusion riêng</td>
+			</tr>
+			<tr>
+					<td>Cách dự đoán</td>
+					<td>Nhiều speculative step</td>
+					<td>Cả block trong một forward</td>
+			</tr>
+			<tr>
+					<td>Thứ tự xử lý vị trí nháp</td>
+					<td>Tuần tự qua các bước</td>
+					<td>Đồng thời qua attention trong block</td>
+			</tr>
+			<tr>
+					<td>Training</td>
+					<td>Có thể dùng MTP head sẵn và fine-tune</td>
+					<td>Train drafter riêng</td>
+			</tr>
+			<tr>
+					<td>Thêm model</td>
+					<td>Không nhất thiết</td>
+					<td>Có</td>
+			</tr>
+			<tr>
+					<td>Draft latency</td>
+					<td>Rất thấp nhưng tăng theo speculative steps</td>
+					<td>Có khả năng amortize trên block dài</td>
+			</tr>
+			<tr>
+					<td>Memory overhead</td>
+					<td>Thường nhỏ</td>
+					<td>Cao hơn do drafter + KV</td>
+			</tr>
+			<tr>
+					<td>Model support</td>
+					<td>Cần native MTP</td>
+					<td>Có thể ghép với nhiều verifier được hỗ trợ</td>
+			</tr>
+			<tr>
+					<td>Trường hợp nên thử trước</td>
+					<td>Chat mở với draft ngắn</td>
+					<td>Code hoặc toán có đoạn tiếp nối dễ dự đoán</td>
+			</tr>
+			<tr>
+					<td>Độ phức tạp triển khai</td>
+					<td>Thấp hơn</td>
+					<td>Cao hơn</td>
+			</tr>
+	</tbody>
+</table>
+<p>vLLM hiện cũng phân biệt hai hướng rất rõ: MTP fine-tune prediction head có sẵn của model, còn DFlash sử dụng một draft architecture riêng và được train thành speculator.</p>
+<h2 id="một-ví-dụ-dễ-thấy-hơn-viết-code">Một ví dụ dễ thấy hơn: viết code<a class="anchor ms-1" href="#một-ví-dụ-dễ-thấy-hơn-viết-code"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử model vừa viết:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln">1</span><span class="cl"><span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">10</span><span class="p">):</span>
+</span></span></code></pre></div><p>Phần tiếp theo cực kỳ có cấu trúc.</p>
+<p>Có khả năng cao là:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln">1</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+</span></span></code></pre></div><p>Sau:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">for
+</span></span></code></pre></div><p>thì xác suất xuất hiện:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">i
+</span></span><span class="line"><span class="ln">2</span><span class="cl">in
+</span></span><span class="line"><span class="ln">3</span><span class="cl">range
+</span></span><span class="line"><span class="ln">4</span><span class="cl">(
+</span></span><span class="line"><span class="ln">5</span><span class="cl">...
+</span></span></code></pre></div><p>không phân tán lung tung như một cuộc hội thoại.</p>
+<p>Tức là entropy của tương lai thấp hơn.</p>
+<p>Một block-diffusion drafter có thể nhìn vào hidden state rồi nói:</p>
+<blockquote>
+<p>À, khúc này quen. Cả đám token này khả năng cao đi chung với nhau.</p>
+</blockquote>
+<p>Và bắn cả block.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">[    ] [print] [(] [i] [)] [\n]
+</span></span></code></pre></div><p>Target verify.</p>
+<p>Nếu đúng hết, ta vừa đi được sáu token trong một vòng.</p>
+<p>Đây không chỉ là trực giác.</p>
+<p>Trong AngelSpec, nhóm tác giả chuyên biệt một drafter MTP cho hội thoại mở và một drafter block diffusion (DFly) cho code và toán. Kết quả mô tả cách họ kết hợp kiến trúc với dữ liệu huấn luyện, trong khi hiệu năng ở tải khác vẫn cần đo riêng. <a href="https://arxiv.org/html/2607.25852v1" target="_blank" rel="noopener noreferrer">Bài báo AngelSpec</a>.</p>
+<p>Nói một cách hơi lúa:</p>
+<blockquote>
+<p>MTP chạy tốt khi con đường có nhiều ngã rẽ.</p>
+</blockquote>
+<blockquote>
+<p>DFlash rất thích đường cao tốc.</p>
+</blockquote>
+<h2 id="khi-dflash-có-thể-chạy-rất-kinh-khủng">Khi DFlash có thể chạy rất kinh khủng<a class="anchor ms-1" href="#khi-dflash-có-thể-chạy-rất-kinh-khủng"><i class="fas fa-link"></i></a></h2>
+<p>Trong paper DFlash ban đầu, nhóm tác giả thử nghiệm trên Qwen3-4B, Qwen3-8B và Qwen3-Coder-30B-A3B với SGLang trên B200.</p>
+<p>Bảng 3 báo cáo throughput tổng theo cấu hình. Ví dụ với Qwen3-8B chạy Math500. <a href="https://arxiv.org/html/2602.06036v1" target="_blank" rel="noopener noreferrer">Bảng kết quả phục vụ đồng thời của DFlash</a>.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Concurrency 1:
+</span></span><span class="line"><span class="ln">2</span><span class="cl">
+</span></span><span class="line"><span class="ln">3</span><span class="cl">Baseline: 230 tok/s
+</span></span><span class="line"><span class="ln">4</span><span class="cl">DFlash:  1175 tok/s
+</span></span><span class="line"><span class="ln">5</span><span class="cl">
+</span></span><span class="line"><span class="ln">6</span><span class="cl">≈ 5.1x
+</span></span></code></pre></div><p>Ở concurrency 32:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Baseline: 5694 tok/s
+</span></span><span class="line"><span class="ln">2</span><span class="cl">DFlash:  16076 tok/s
+</span></span><span class="line"><span class="ln">3</span><span class="cl">
+</span></span><span class="line"><span class="ln">4</span><span class="cl">≈ 2.8x
+</span></span></code></pre></div><p>Có hai điều đáng học từ mấy con số này.</p>
+<p>Thứ nhất:</p>
+<blockquote>
+<p>DFlash thực sự có thể rất nhanh.</p>
+</blockquote>
+<p>Nhưng thứ hai còn quan trọng hơn:</p>
+<blockquote>
+<p><strong>5x không có nghĩa server production của bạn sẽ tự nhiên nhanh 5x.</strong></p>
+</blockquote>
+<p>Khi concurrency tăng, GPU target đã được batch tốt hơn và tài nguyên tính toán được tận dụng nhiều hơn.</p>
+<p>Phần lợi ích của speculative decoding bắt đầu co lại.</p>
+<p>Ngay trong benchmark của paper, speedup Qwen3-8B Math500 giảm từ khoảng:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">5.1x @ concurrency 1
+</span></span></code></pre></div><p>xuống:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">2.8x @ concurrency 32
+</span></span></code></pre></div><p>Cho nên benchmark:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">1 request
+</span></span><span class="line"><span class="ln">2</span><span class="cl">temperature 0
+</span></span><span class="line"><span class="ln">3</span><span class="cl">output giống nhau
+</span></span></code></pre></div><p>rồi tuyên bố:</p>
+<blockquote>
+<p>hệ thống nhanh hơn 5 lần!</p>
+</blockquote>
+<p>thì hơi giống lấy Ferrari chạy một mình lúc 3 giờ sáng rồi kết luận giao thông Sài Gòn cho phép chạy 250 km/h.</p>
+<p>Xe đúng là chạy được.</p>
+<p>Nhưng 8 giờ sáng là một vũ trụ khác.</p>
+<h2 id="mtp-có-một-lợi-thế-cực-kỳ-thực-dụng">MTP có một lợi thế cực kỳ thực dụng<a class="anchor ms-1" href="#mtp-có-một-lợi-thế-cực-kỳ-thực-dụng"><i class="fas fa-link"></i></a></h2>
+<p>DFlash nghe sexy hơn.</p>
+<p>Diffusion.</p>
+<p>Parallel block.</p>
+<p>Một forward ra cả đám token.</p>
+<p>Nhưng production không sống bằng abstract.</p>
+<p>Production sống bằng những thứ chán ngắt như:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">VRAM còn bao nhiêu?
+</span></span><span class="line"><span class="ln">2</span><span class="cl">checkpoint tải bao lâu?
+</span></span><span class="line"><span class="ln">3</span><span class="cl">framework support chưa?
+</span></span><span class="line"><span class="ln">4</span><span class="cl">CUDA graph chạy không?
+</span></span><span class="line"><span class="ln">5</span><span class="cl">batch 32 thế nào?
+</span></span><span class="line"><span class="ln">6</span><span class="cl">context 128K thì sao?
+</span></span></code></pre></div><p>Và ở đây MTP có một lợi thế rất to:</p>
+<p><strong>nó có thể đã nằm sẵn trong model.</strong></p>
+<p>vLLM hiện hỗ trợ việc lấy native MTP head của các model tương thích, fine-tune riêng phần này rồi stitch lại vào checkpoint. <code>embed_tokens</code> và <code>lm_head</code> có thể tiếp tục dùng chung với verifier.</p>
+<p>Ví dụ release Speculators 0.6.0 báo cáo việc fine-tune Qwen3.5-9B với ba speculative steps đạt acceptance lần lượt khoảng:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Position 0: 89.36%
+</span></span><span class="line"><span class="ln">2</span><span class="cl">Position 1: 72.34%
+</span></span><span class="line"><span class="ln">3</span><span class="cl">Position 2: 61.70%
+</span></span><span class="line"><span class="ln">4</span><span class="cl">
+</span></span><span class="line"><span class="ln">5</span><span class="cl">Average acceptance length: 3.23
+</span></span></code></pre></div><p>Với Qwen3-Next-80B-A3B, fine-tuning một epoch trên GSM8K nâng mean accepted tokens từ 2.01 lên 2.46 trong thử nghiệm của họ. <a href="https://github.com/vllm-project/speculators/releases/tag/v0.6.0" target="_blank" rel="noopener noreferrer">Ghi chú phát hành Speculators 0.6.0</a>.</p>
+<p>Không quá hào nhoáng.</p>
+<p>Nhưng rất thực dụng.</p>
+<h2 id="điểm-yếu-tự-nhiên-của-mtp">Điểm yếu tự nhiên của MTP<a class="anchor ms-1" href="#điểm-yếu-tự-nhiên-của-mtp"><i class="fas fa-link"></i></a></h2>
+<p>Hãy quay lại:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">A
+</span></span><span class="line"><span class="ln">2</span><span class="cl"> ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">B
+</span></span><span class="line"><span class="ln">4</span><span class="cl"> ↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">C
+</span></span><span class="line"><span class="ln">6</span><span class="cl"> ↓
+</span></span><span class="line"><span class="ln">7</span><span class="cl">D
+</span></span></code></pre></div><p>Nếu B đoán sai, thông tin dùng để dự đoán C bắt đầu xấu.</p>
+<p>C sai thì D càng dễ bay vào rừng.</p>
+<p>Đây là vấn đề error accumulation.</p>
+<p>Speculative token càng xa tương lai thì prediction thường càng khó.</p>
+<p>Ta thường thấy acceptance curve kiểu:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">token +1  ██████████
+</span></span><span class="line"><span class="ln">2</span><span class="cl">token +2  ████████
+</span></span><span class="line"><span class="ln">3</span><span class="cl">token +3  ██████
+</span></span><span class="line"><span class="ln">4</span><span class="cl">token +4  ████
+</span></span><span class="line"><span class="ln">5</span><span class="cl">token +5  ██
+</span></span></code></pre></div><p>Không phải ngẫu nhiên mà MTP training trong Speculators dùng exponential-decay weighting: speculative position gần được đặt trọng số cao hơn position xa. Với ba step và beta mặc định 0.6, tài liệu hiện tại đưa ví dụ trọng số khoảng <code>[0.51, 0.31, 0.18]</code>.</p>
+<p>Nói dễ hiểu:</p>
+<blockquote>
+<p>Đoán ngày mai đã khó.</p>
+</blockquote>
+<blockquote>
+<p>Bắt đoán luôn chuyện thứ Ba tuần sau thì đừng trách model nói linh tinh.</p>
+</blockquote>
+<h2 id="nhưng-dflash-cũng-không-có-phép-thuật">Nhưng DFlash cũng không có phép thuật<a class="anchor ms-1" href="#nhưng-dflash-cũng-không-có-phép-thuật"><i class="fas fa-link"></i></a></h2>
+<p>DFlash tránh được phần lớn sequential drafting.</p>
+<p>Nhưng nó phải trả tiền ở nơi khác.</p>
+<p>Nó cần một drafter riêng.</p>
+<p>Drafter có:</p>
+<ul>
+<li>transformer layers riêng,</li>
+<li>weights riêng,</li>
+<li>attention riêng,</li>
+<li>KV cache riêng,</li>
+<li>memory bandwidth riêng.</li>
+</ul>
+<p>Bản triển khai trong vLLM Speculators lấy hidden state từ verifier làm ngữ cảnh cho drafter. Khi đổi checkpoint, kiểm tra các cấu hình verifier, runtime và phần cứng được hỗ trợ. <a href="https://docs.vllm.ai/projects/speculators/en/v0.7.0/user_guide/algorithms/dflash/" target="_blank" rel="noopener noreferrer">Tài liệu DFlash của vLLM Speculators</a>.</p>
+<p>Đặc biệt với long context, memory không phải chuyện nhỏ.</p>
+<p>Speculators 0.6.0 thậm chí bổ sung sliding-window attention cho DFlash nhằm giảm KV-cache usage ở long-context workloads.</p>
+<p>Một lần nữa:</p>
+<blockquote>
+<p>Không có token nào thực sự miễn phí.</p>
+</blockquote>
+<p>Phía sau chữ chạy nhanh hơn trên màn hình luôn là một cuộc mặc cả giữa FLOPS, HBM, KV cache, batch size và latency.</p>
+<h2 id="có-convert-mtp-thành-dflash-được-không">Có convert MTP thành DFlash được không?<a class="anchor ms-1" href="#có-convert-mtp-thành-dflash-được-không"><i class="fas fa-link"></i></a></h2>
+<p>Đây cũng là một câu hỏi khá tự nhiên.</p>
+<p>Giả sử checkpoint đã có:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">MTP weights
+</span></span></code></pre></div><p>ta có thể:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">convert
+</span></span><span class="line"><span class="ln">2</span><span class="cl">    ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">DFlash
+</span></span></code></pre></div><p>không?</p>
+<p><strong>Không theo nghĩa convert weights trực tiếp.</strong></p>
+<p>Hai kiến trúc đang giải hai bài toán khác nhau.</p>
+<p>MTP:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">target hidden
+</span></span><span class="line"><span class="ln">2</span><span class="cl">    ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">MTP step
+</span></span><span class="line"><span class="ln">4</span><span class="cl">    ↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">future hidden
+</span></span><span class="line"><span class="ln">6</span><span class="cl">    ↓
+</span></span><span class="line"><span class="ln">7</span><span class="cl">MTP step
+</span></span></code></pre></div><p>DFlash:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">target hidden features
+</span></span><span class="line"><span class="ln">2</span><span class="cl">        +
+</span></span><span class="line"><span class="ln">3</span><span class="cl">multiple MASK embeddings
+</span></span><span class="line"><span class="ln">4</span><span class="cl">        ↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">bidirectional/block draft transformer
+</span></span><span class="line"><span class="ln">6</span><span class="cl">        ↓
+</span></span><span class="line"><span class="ln">7</span><span class="cl">whole speculative block
+</span></span></code></pre></div><p>MTP finetuning bắt đầu từ native MTP layers đã có.</p>
+<p>DFlash lại cần train một diffusion-style speculator riêng. Đây cũng là cách vLLM Speculators hiện phân loại hai phương pháp.</p>
+<p>Nhưng có một thứ hoàn toàn có thể tái sử dụng:</p>
+<p><strong>target model.</strong></p>
+<p>Ta có thể giữ nguyên verifier model rồi train một DFlash drafter mới dựa trên hidden states/output của nó.</p>
+<p>Vậy đây không phải:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">MTP → convert → DFlash
+</span></span></code></pre></div><p>mà gần hơn với:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">                ┌── MTP head
+</span></span><span class="line"><span class="ln">2</span><span class="cl">Target model ───┤
+</span></span><span class="line"><span class="ln">3</span><span class="cl">                └── train DFlash drafter mới
+</span></span></code></pre></div><p>Hai nhánh cùng sống quanh một target model.</p>
+<h2 id="cái-nào-sẽ-thắng">Cái nào sẽ thắng?<a class="anchor ms-1" href="#cái-nào-sẽ-thắng"><i class="fas fa-link"></i></a></h2>
+<p>Câu trả lời đáng tiếc nhất trong ngành computer science:</p>
+<blockquote>
+<p>Tùy.</p>
+</blockquote>
+<p>Nhưng lần này chữ &ldquo;tùy&rdquo; có lý do khá rõ.</p>
+<p>Nếu workload là:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">chat
+</span></span><span class="line"><span class="ln">2</span><span class="cl">conversation
+</span></span><span class="line"><span class="ln">3</span><span class="cl">tool calling
+</span></span><span class="line"><span class="ln">4</span><span class="cl">RAG
+</span></span><span class="line"><span class="ln">5</span><span class="cl">nhiều câu trả lời mở
+</span></span><span class="line"><span class="ln">6</span><span class="cl">entropy cao
+</span></span></code></pre></div><p>MTP là một lựa chọn rất hấp dẫn.</p>
+<p>Nó:</p>
+<ul>
+<li>nhẹ,</li>
+<li>tận dụng native architecture,</li>
+<li>ít thêm VRAM hơn,</li>
+<li>triển khai đơn giản,</li>
+<li>speculative depth ngắn nhưng ổn định.</li>
+</ul>
+<p>Các thử nghiệm của AngelSpec là một ví dụ về việc dùng MTP ngắn cho hội thoại mở, nơi có nhiều đoạn nối tiếp hợp lý.</p>
+<p>Nếu workload là:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">code
+</span></span><span class="line"><span class="ln">2</span><span class="cl">math
+</span></span><span class="line"><span class="ln">3</span><span class="cl">reasoning có cấu trúc
+</span></span><span class="line"><span class="ln">4</span><span class="cl">completion dài
+</span></span><span class="line"><span class="ln">5</span><span class="cl">continuation dễ đoán
+</span></span></code></pre></div><p>DFlash bắt đầu trở nên rất đáng sợ.</p>
+<p>Vì lúc này ta có thể draft một block dài mà vẫn giữ acceptance tương đối tốt.</p>
+<p>Và chi phí drafter được chia đều cho nhiều token.</p>
+<h2 id="đừng-benchmark-bằng-tokenss-duy-nhất">Đừng benchmark bằng tokens/s duy nhất<a class="anchor ms-1" href="#đừng-benchmark-bằng-tokenss-duy-nhất"><i class="fas fa-link"></i></a></h2>
+<p>Nếu thực sự muốn lựa chọn MTP hay DFlash cho production, mình sẽ không nhìn duy nhất:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">tokens/s
+</span></span></code></pre></div><p>Mà ít nhất phải đo:</p>
+<ul>
+<li>mean accepted tokens,</li>
+<li>acceptance rate theo từng speculative position,</li>
+<li>draft latency,</li>
+<li>verification latency,</li>
+<li>inter-token latency,</li>
+<li>throughput,</li>
+<li>TTFT,</li>
+<li>VRAM,</li>
+<li>concurrency.</li>
+</ul>
+<p>vLLM Speculators hiện cũng đưa acceptance metrics, throughput, TTFT và inter-token latency vào bộ benchmark speculative decoding của họ.</p>
+<p>Đặc biệt nên test ít nhất:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Concurrency:
+</span></span><span class="line"><span class="ln">2</span><span class="cl">1
+</span></span><span class="line"><span class="ln">3</span><span class="cl">4
+</span></span><span class="line"><span class="ln">4</span><span class="cl">8
+</span></span><span class="line"><span class="ln">5</span><span class="cl">16
+</span></span><span class="line"><span class="ln">6</span><span class="cl">32
+</span></span><span class="line"><span class="ln">7</span><span class="cl">64
+</span></span></code></pre></div><p>và chia workload:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">chat
+</span></span><span class="line"><span class="ln">2</span><span class="cl">RAG
+</span></span><span class="line"><span class="ln">3</span><span class="cl">tool call
+</span></span><span class="line"><span class="ln">4</span><span class="cl">code
+</span></span><span class="line"><span class="ln">5</span><span class="cl">math
+</span></span><span class="line"><span class="ln">6</span><span class="cl">reasoning
+</span></span></code></pre></div><p>Một thuật toán thắng HumanEval không có nghĩa sẽ thắng chatbot chăm sóc khách hàng.</p>
+<p>Một model đoán:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln">1</span><span class="cl"><span class="k">return</span> <span class="n">result</span>
+</span></span></code></pre></div><p>dễ hơn rất nhiều so với đoán xem con người sẽ trả lời gì sau câu:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Tôi đang phân vân...
+</span></span></code></pre></div><h2 id="thứ-thú-vị-hơn-cả-mtp-và-dflash">Thứ thú vị hơn cả MTP và DFlash<a class="anchor ms-1" href="#thứ-thú-vị-hơn-cả-mtp-và-dflash"><i class="fas fa-link"></i></a></h2>
+<p>Một paper khá mới là AngelSpec đưa ra một kết luận mà mình thấy đáng chú ý hơn chuyện &ldquo;MTP hay DFlash mạnh hơn&rdquo;.</p>
+<p>Họ nói gần như rằng:</p>
+<blockquote>
+<p>Không có một drafter architecture duy nhất tối ưu cho mọi workload.</p>
+</blockquote>
+<p>MTP được huấn luyện cho conversation.</p>
+<p>Block diffusion được dùng cho code và math.</p>
+<p>Sau đó hệ thống quyết định cách speculative decoding phù hợp với workload và runtime condition.</p>
+<p>Có thể hình dung một router cho bài toán này bằng sơ đồ minh họa sau:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln"> 1</span><span class="cl">                 Request
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">                    │
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">                    ▼
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">             Speculation Router
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">                /        \
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">               /          \
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">              ▼            ▼
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">            MTP          DFlash
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">              \            /
+</span></span><span class="line"><span class="ln">10</span><span class="cl">               \          /
+</span></span><span class="line"><span class="ln">11</span><span class="cl">                ▼        ▼
+</span></span><span class="line"><span class="ln">12</span><span class="cl">                Target Model
+</span></span></code></pre></div><p>Thậm chí tương lai có thể là:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">chat          → MTP
+</span></span><span class="line"><span class="ln">2</span><span class="cl">code          → block diffusion
+</span></span><span class="line"><span class="ln">3</span><span class="cl">repetition    → n-gram
+</span></span><span class="line"><span class="ln">4</span><span class="cl">high load     → disable speculation
+</span></span><span class="line"><span class="ln">5</span><span class="cl">low latency   → aggressive speculation
+</span></span></code></pre></div><p>Không còn câu hỏi:</p>
+<blockquote>
+<p>Speculative decoding algorithm nào tốt nhất?</p>
+</blockquote>
+<p>Mà trở thành:</p>
+<blockquote>
+<p>Ở thời điểm này, với request này, GPU này và traffic này, nên đoán tương lai bằng cách nào?</p>
+</blockquote>
+<p>Đó mới là bài toán thú vị.</p>
+<h2 id="tổng-kết">Tổng kết<a class="anchor ms-1" href="#tổng-kết"><i class="fas fa-link"></i></a></h2>
+<p>MTP và DFlash cùng muốn phá một bức tường rất cổ của autoregressive LLM:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">mỗi token
+</span></span><span class="line"><span class="ln">2</span><span class="cl">phải chờ
+</span></span><span class="line"><span class="ln">3</span><span class="cl">token trước
+</span></span></code></pre></div><p>Nhưng chúng phá bức tường theo hai kiểu.</p>
+<p>MTP nói:</p>
+<blockquote>
+<p>Tôi vẫn đi theo con đường cũ, nhưng gắn thêm một cánh tay nhỏ để nhìn trước vài bước.</p>
+</blockquote>
+<p>DFlash nói:</p>
+<blockquote>
+<p>Cho tôi một đám ô trống. Tôi đoán cả đoạn cùng lúc rồi để model lớn kiểm tra.</p>
+</blockquote>
+<p>MTP nhẹ hơn, gần với kiến trúc model gốc hơn và đặc biệt hấp dẫn khi checkpoint đã có native MTP.</p>
+<p>DFlash phức tạp hơn, cần drafter riêng và thêm tài nguyên, nhưng block-parallel drafting có thể tạo ra mức tăng tốc rất lớn khi continuation đủ dễ đoán.</p>
+<p>Và có lẽ bài học quan trọng nhất không phải DFlash thắng MTP hay MTP thắng DFlash.</p>
+<p>Mà là:</p>
+<p><strong>LLM inference đang dần chuyển từ bài toán &ldquo;làm một forward pass nhanh hơn&rdquo; sang bài toán &ldquo;làm sao giảm số lần phải chạy forward pass đắt tiền&rdquo;.</strong></p>
+<p>GPU vẫn ở đó.</p>
+<p>Model vẫn hàng tỷ, hàng trăm tỷ tham số.</p>
+<p>Electron vẫn phải chạy.</p>
+<p>HBM vẫn phải kéo những khối tensor khổng lồ qua silicon.</p>
+<p>Chúng ta chỉ đang trở nên thông minh hơn trong việc quyết định:</p>
+<blockquote>
+<p>Có thật sự cần đánh thức con quái vật đó chỉ để hỏi nó thêm đúng một token hay không?</p>
+</blockquote>
+<p>Đôi khi có.</p>
+<p>Đôi khi ta có thể đoán trước mười token rồi gọi nó dậy kiểm tra một lần.</p>
+<p>Và đó chính là nơi MTP, DFlash và cả thế hệ speculative decoding tiếp theo đang chen chân vào.</p>
+<h2 id="đọc-thêm">Đọc thêm<a class="anchor ms-1" href="#đọc-thêm"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li><a href="/blog/2025-06-15-vllm-introduce/">vLLM và cơ chế phục vụ LLM hiệu suất cao</a></li>
+<li><a href="/blog/2026-08-18-llm-serving-cache-load-balancing/">Cache, cân bằng tải và đặc điểm workload từ 6,12 tỷ request LLM</a></li>
+</ul>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li><a href="https://proceedings.mlr.press/v202/leviathan23a.html" target="_blank" rel="noopener noreferrer">Fast Inference from Transformers via Speculative Decoding — Leviathan và cộng sự</a></li>
+<li><a href="https://proceedings.mlr.press/v306/chen26bv.html" target="_blank" rel="noopener noreferrer">DFlash: Block Diffusion for Flash Speculative Decoding — Chen và cộng sự</a></li>
+<li><a href="https://arxiv.org/abs/2404.19737" target="_blank" rel="noopener noreferrer">Better &amp; Faster Large Language Models via Multi-token Prediction — Gloeckle và cộng sự</a></li>
+<li><a href="https://arxiv.org/abs/2412.19437" target="_blank" rel="noopener noreferrer">DeepSeek-V3 Technical Report</a></li>
+<li><a href="https://docs.vllm.ai/projects/speculators/en/v0.6.0/user_guide/algorithms/decision_guide/" target="_blank" rel="noopener noreferrer">vLLM Speculators — Decision Guide</a></li>
+<li><a href="https://arxiv.org/abs/2607.25852" target="_blank" rel="noopener noreferrer">AngelSpec: Towards Real-World High Performance Inference with Speculative Decoding</a></li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-11-08-nguoi-thong-minh-co-thuc-su-hanh-phuc-hon-khong/">Người thông minh có thực sự hạnh phúc hơn không?
+</a>
+  </div><div class="post-nav post-next">
+    <a href="/blog/2026-11-08-kiem-chung-hinh-thuc-bang-lean-4/">Kiểm chứng hình thức bằng Lean 4: Khi máy tính bắt con người phải chứng minh mình đúng
+</a>
+    <i class="fas fa-fw fa-chevron-right"></i>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-03-mo-hinh-ai-trung-quoc-nghin-ty-tham-so/">Vì sao các mô hình AI Trung Quốc có tới hàng nghìn tỷ tham số?
+</a>
+          <span class="float-end post-date">03/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-08-09-airllm-layer-streaming-4gb-vram/">AirLLM: Nhét một mô hình 2.8 nghìn tỷ tham số qua khe cửa 4GB VRAM
+</a>
+          <span class="float-end post-date">09/08/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-28-do-do-tre-tao-video-ltx-2-5-tren-trainium3/">Tạo video 10 giây với LTX-2.5 trên Trainium3 mất bao lâu?
+</a>
+          <span class="float-end post-date">28/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-08-18-llm-serving-cache-load-balancing/">6,12 tỷ request LLM đã nói gì về Cache, Load Balancing và cách chúng ta đang phục vụ AI?
+</a>
+          <span class="float-end post-date">18/08/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-08-09-kimi-delta-attention/">Kimi Delta Attention: Khi AI học cách nhớ như một cái bảng trắng thay vì ôm cả nhà kho
+</a>
+          <span class="float-end post-date">09/08/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+    
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+  
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/">Gộp phương sai từ nhiều tệp log bằng Welford và Python
+</a>
+      </li><li>
+        <a href="/blog/2026-11-28-do-do-tre-tao-video-ltx-2-5-tren-trainium3/">Tạo video 10 giây với LTX-2.5 trên Trainium3 mất bao lâu?
+</a>
+      </li><li>
+        <a href="/blog/2026-11-27-cua-so-thoi-gian-sqlite-dac-trung-hoc-may-log-den-muon/">Tính đặc trưng 60 phút bằng SQLite khi log đến muộn
+</a>
+      </li><li>
+        <a href="/blog/2026-11-25-chon-nguong-phan-loai-theo-chi-phi-va-gioi-han-kiem-tra/">Chọn ngưỡng phân loại theo chi phí bỏ sót và giới hạn kiểm tra
+</a>
+      </li><li>
+        <a href="/blog/2026-11-24-recall-at-k-he-goi-y-theo-nguoi-dung-va-tinh-gop/">Recall@K trong hệ gợi ý: vì sao hai cách tính đảo thứ hạng mô hình?
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">37</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">34</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
+            Llm<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Vật Lý Lượng Tử">
+            Vật Lý Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+    
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>

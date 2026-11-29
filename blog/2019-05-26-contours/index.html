@@ -1,57 +1,30 @@
 <!doctype html><html lang="vi" data-palette="brown"
-   data-mode="light">
+  >
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Contour - Phạm Duy Tùng</title>
-    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+    <title>Contour trong OpenCV: findContours, hierarchy, đo diện tích, nhận dạng hình và đếm vật thể - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
 <link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
 <link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
 <link rel="manifest" href="https://www.phamduytung.com/manifest.json">
 
-<meta name="description" content="Mình dang làm một số đề tài về xử lý ảnh, và đang muốn áp dụng các thuật toán xử lý ảnh cổ điển (không dùng đến deep learning và machine learning) để giải quyết bài toán của mình. Bài viết này nằm trong seria bài viết của mình về đề tài xử lý ảnh sử dụng các kỹ thuật cơ bản. Bài đầu tiên là giới …" /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Contour">
-<meta property="og:description" content="Mình dang làm một số đề tài về xử lý ảnh, và đang muốn áp dụng các thuật toán xử lý ảnh cổ điển (không dùng đến deep learning và machine learning) để giải quyết bài toán của mình. Bài viết này nằm trong seria bài viết của mình về đề tài xử lý ảnh sử dụng các kỹ thuật cơ bản. Bài đầu tiên là giới …">
+<meta name="description" content="Contour là đường biên khép kín của vật thể trong ảnh nhị phân. Hướng dẫn findContours, hierarchy, đo diện tích, nhận dạng hình và đếm vật thể bằng OpenCV." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Contour trong OpenCV: findContours, hierarchy, đo diện tích, nhận dạng hình và đếm vật thể">
+<meta property="og:description" content="Contour là đường biên khép kín của vật thể trong ảnh nhị phân. Hướng dẫn findContours, hierarchy, đo diện tích, nhận dạng hình và đếm vật thể bằng OpenCV.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://www.phamduytung.com/blog/2019-05-26-contours/">
 <meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
 <meta property="og:locale" content="vi_VN">
 <meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2019-05-26-contours/cover-pearl-glass_hu_9c03627ddd42fb8c.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Contour">
-<meta name="twitter:description" content="Mình dang làm một số đề tài về xử lý ảnh, và đang muốn áp dụng các thuật toán xử lý ảnh cổ điển (không dùng đến deep learning và machine learning) để giải quyết bài toán của mình. Bài viết này nằm trong seria bài viết của mình về đề tài xử lý ảnh sử dụng các kỹ thuật cơ bản. Bài đầu tiên là giới …">
-<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2019-05-26-contours/cover-pearl-glass_hu_9c03627ddd42fb8c.webp" data-image-budget="100000"><meta property="article:published_time" content="2019-05-26T00:12:00&#43;03:00"><meta property="article:modified_time" content="2019-05-26T00:12:00&#43;03:00"><meta property="article:section" content="blog"><meta property="article:tag" content="opencv"><meta property="article:tag" content="image processing"><meta property="article:tag" content="computer vision"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.cc4e62a0c69a20fd27e360e318006f61a0c23d67dd4bb0ed0454b707fddf1182.css" integrity="sha256-zE5ioMaaIP0n42DjGABvYaDCPWfdS7DtBFS3B/3fEYI=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
-<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link rel="canonical" href="https://www.phamduytung.com/blog/2019-05-26-contours/">
-<meta name="theme-color" content="#f7f5ff"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2019-05-26-contours/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2019-05-26T00:12:00+03:00","datePublished":"2019-05-26T00:12:00+03:00","description":"Mình dang làm một số đề tài về xử lý ảnh, và đang muốn áp dụng các thuật toán xử lý ảnh cổ điển (không dùng đến deep learning và machine learning) để giải quyết bài toán của mình. Bài viết này nằm trong seria bài viết của mình về đề tài xử lý ảnh sử dụng các kỹ thuật cơ bản. Bài đầu tiên là giới …","headline":"Contour","image":["https://www.phamduytung.com/site-images/posts/2019-05-26-contours/cover-pearl-glass_hu_9c03627ddd42fb8c.webp"],"inLanguage":"vi","keywords":"opencv, image processing, computer vision","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2019-05-26-contours/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2019-05-26-contours/","wordCount":747},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2019-05-26-contours/","name":"Contour","position":3}]}]}</script><style id="cls-icon-reservation-v1">
-/* Reserve the fixed-width icon boxes before Font Awesome inserts its SVGs. */
-.post-byline i.fa-fw,
-.post-panel i.fa-fw {
-  display: inline-block;
-  width: 1.25em;
-  height: 1em;
-  line-height: 1;
-  vertical-align: -.125em;
-}
-</style>
-</head>
-  <body><script>const items=["mode","palette"];items.forEach(function(e){const t=localStorage.getItem("hbs-"+e);t&&document.body.parentElement.setAttribute("data-"+e,t)})
-/* cls-prepaint-font-v1:start */
-// Restore the saved text size before the header and article are parsed.
-try {
-  const fontSizes = new Map([
-    ['-2', 'xs'],
-    ['-1', 'sm'],
-    ['1', 'lg'],
-    ['2', 'xl'],
-  ]);
-  const fontSize = fontSizes.get(localStorage.getItem('hbs-font-size'));
-  if (fontSize) {
-    document.body.classList.add('font-size-' + fontSize);
-  }
-} catch (error) {
-  // Use the default text size when storage is unavailable.
-}
-/* cls-prepaint-font-v1:end */
-</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+<meta name="twitter:title" content="Contour trong OpenCV: findContours, hierarchy, đo diện tích, nhận dạng hình và đếm vật thể">
+<meta name="twitter:description" content="Contour là đường biên khép kín của vật thể trong ảnh nhị phân. Hướng dẫn findContours, hierarchy, đo diện tích, nhận dạng hình và đếm vật thể bằng OpenCV.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2019-05-26-contours/cover-pearl-glass_hu_9c03627ddd42fb8c.webp" data-image-budget="100000"><meta property="article:published_time" content="2019-05-26T00:12:00&#43;03:00"><meta property="article:modified_time" content="2026-11-02T09:00:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="opencv"><meta property="article:tag" content="image processing"><meta property="article:tag" content="computer vision"><meta property="article:tag" content="python"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2019-05-26-contours/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2019-05-26-contours/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-11-02T09:00:00+07:00","datePublished":"2019-05-26T00:12:00+03:00","description":"Contour là đường biên khép kín của vật thể trong ảnh nhị phân. Hướng dẫn findContours, hierarchy, đo diện tích, nhận dạng hình và đếm vật thể bằng OpenCV.","headline":"Contour trong OpenCV: findContours, hierarchy, đo diện tích, nhận dạng hình và đếm vật thể","image":["https://www.phamduytung.com/site-images/posts/2019-05-26-contours/cover-pearl-glass_hu_9c03627ddd42fb8c.webp"],"inLanguage":"vi","keywords":"opencv, image processing, computer vision, python","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2019-05-26-contours/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2019-05-26-contours/","wordCount":3035},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2019-05-26-contours/","name":"Contour trong OpenCV: findContours, hierarchy, đo diện tích, nhận dạng hình và đếm vật thể","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
   <div class="container pearl-navbar__inner">
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
       aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
@@ -79,7 +52,7 @@ try {
   </div>
   <div class="offcanvas-body">
     <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
-      target="_blank" href="https://twitter.com/intent/tweet?title=Contour&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2019-05-26-contours%2f">
+      target="_blank" href="https://twitter.com/intent/tweet?title=Contour%20trong%20OpenCV%3a%20findContours%2c%20hierarchy%2c%20%c4%91o%20di%e1%bb%87n%20t%c3%adch%2c%20nh%e1%ba%adn%20d%e1%ba%a1ng%20h%c3%acnh%20v%c3%a0%20%c4%91%e1%ba%bfm%20v%e1%ba%adt%20th%e1%bb%83&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2019-05-26-contours%2f">
       <i class="fab fa-fw fa-twitter"></i> Twitter
     </a>
     <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
@@ -100,7 +73,14 @@ try {
       <i class="fas fa-times"></i>
     </button>
   </div>
-  <div class="offcanvas-body d-flex flex-column">
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
 
 
 
@@ -143,27 +123,27 @@ try {
 </form>
       <ul class="navbar-nav ms-auto"><li class="nav-item">
           <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
-            <i class="fas fa-fw fa-list-alt"></i>Chủ đề
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
           </a>
         </li><li class="nav-item">
           <a class="nav-link" href="https://www.phamduytung.com/series/">
-            <i class="fas fa-fw fa-columns"></i>Courses
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
           </a>
         </li><li class="nav-item">
           <a class="nav-link" href="https://www.phamduytung.com/tools/">
-            <i class="fas fa-fw fa-folder"></i>Tools
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
           </a>
         </li><li class="nav-item">
           <a class="nav-link" href="https://www.phamduytung.com/categories/">
-            <i class="fas fa-fw fa-folder"></i>Categories
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
           </a>
         </li><li class="nav-item">
           <a class="nav-link" href="https://www.phamduytung.com/archives/">
-            <i class="fas fa-fw fa-file-archive"></i>Archives
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
           </a>
         </li><li class="nav-item">
           <a class="nav-link" href="https://www.phamduytung.com/tags/">
-            <i class="fas fa-fw fa-tags"></i>Tags
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
           </a>
         </li><li class="nav-item dropdown">
           <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -212,7 +192,7 @@ try {
 <div class="col-lg-9 col-md-8">
   <div class="container"><nav class="row card component" aria-label="breadcrumb">
   <div class="card-body">
-    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Contour</li></ol>
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Contour trong OpenCV: findContours, hierarchy, đo diện tích, nhận dạng hình và đếm vật thể</li></ol>
   </div>
 </nav>
 <div class="post-panel-wrapper">
@@ -240,11 +220,11 @@ try {
 </div>
 <article class="row card component mb-4 post">
   <div class="card-header"><div class="bgcover">
-      <img src="/site-images/posts/2019-05-26-contours/cover-pearl-glass_hu_9c03627ddd42fb8c.webp" alt="Contour" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2019-05-26-contours/cover-pearl-glass_hu_e0bbe129e53b72f6.webp 480w, /site-images/posts/2019-05-26-contours/cover-pearl-glass_hu_c5741381366166e0.webp 768w, /site-images/posts/2019-05-26-contours/cover-pearl-glass_hu_9c03627ddd42fb8c.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+      <img src="/site-images/posts/2019-05-26-contours/cover-pearl-glass_hu_9c03627ddd42fb8c.webp" alt="Contour trong OpenCV: findContours, hierarchy, đo diện tích, nhận dạng hình và đếm vật thể" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2019-05-26-contours/cover-pearl-glass_hu_e0bbe129e53b72f6.webp 480w, /site-images/posts/2019-05-26-contours/cover-pearl-glass_hu_c5741381366166e0.webp 768w, /site-images/posts/2019-05-26-contours/cover-pearl-glass_hu_9c03627ddd42fb8c.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
   loading="eager" decoding="async" fetchpriority="high">
 
       <div class="bgtrans">
-        <h1>Contour
+        <h1>Contour trong OpenCV: findContours, hierarchy, đo diện tích, nhận dạng hình và đếm vật thể
 </h1>
       </div>
     </div>
@@ -254,117 +234,287 @@ try {
   <span>Tác giả:</span>
   <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
 </div><div class="post-meta">
-  <span class="post-date" title="tạo ngày 2019-05-26 04:12:00 &#43;0700 &#43;07.">
+  <span class="post-date" title="tạo ngày 2019-05-26 04:12:00 &#43;0700 &#43;07, cập nhật ngày 2026-11-02 09:00:00 &#43;0700 &#43;07.">
     26/05/2019
   </span><span class="post-reading-time">
-    4 phút đọc
-  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/opencv/" class="badge post-taxonomy">opencv</a><a href="https://www.phamduytung.com/tags/image-processing/" class="badge post-taxonomy">image processing</a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge post-taxonomy">computer vision</a></span>
+    15 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/opencv/" class="badge post-taxonomy">opencv</a><a href="https://www.phamduytung.com/tags/image-processing/" class="badge post-taxonomy">image processing</a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge post-taxonomy">computer vision</a><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a></span>
 </div>
-<div class="post-content mb-3"><div class="toc">
-    <nav id="TableOfContents">
-  <ul>
-    <li><a href="#contour-là-gì">Contour là gì</a></li>
-    <li><a href="#sử-dụng-contour-trong-opencv">Sử dụng contour trong opencv</a></li>
-    <li><a href="#ví-dụ-đếm-số-lượng-quả-bóng-bay-trong-hình">Ví dụ: Đếm số lượng quả bóng bay trong hình</a></li>
-  </ul>
-</nav>
-  </div>
-<h2 id="contour-là-gì">Contour là gì<a class="anchor ms-1" href="#contour-là-gì"><i class="fas fa-link"></i></a></h2>
-<p>Các bạn có thể hiểu contour là &ldquo;tập các điểm-liên-tục tạo thành một đường cong (curve) (boundary), và không có khoảng hở trong đường cong đó, đặc điểm chung trong một contour là các các điểm có cùng /gần xấu xỉ một giá trị màu, hoặc cùng mật độ. Contour là một công cụ hữu ích được dùng để phân tích hình dạng đối tượng, phát hiện đối tượng và nhận dạng đối tượng&rdquo;.</p>
-<p>Để tìm contour chính xác, chúng ta cần phải <em>nhị phân hóa bức ảnh</em> (nhớ là ảnh nhị phân nha các bạn, không phải ảnh grayscale đâu). Các kỹ thuật nhị phân hóa ảnh ở xử lý ảnh cơ bản có thể liệt kê đến là đặt ngưỡng, hoặc candy edge detection. Chúng ta sẽ không bàn kỹ về các cách đặt ngưỡng ( mặc dù có khá nhiều cách đặt ngưỡng, và trong opencv cũng có implement một vài phương pháp, nhưng nó không phải là mục tiêu của bài này, nên mình không đề cập ở đây) hoặc edge detection ở bài viết này, mà chúng ta sẽ đi vào các tìm contours bằng các sử dụng opencv luôn.</p>
-<p>Trong opencv, việc tìm một contour là việc <em>tìm một đối tượng có màu trắng trên nền đen</em>. Cho nên, các bạn hãy nhớ rằng hãy set đối tượng thành màu trắng và để nền là màu đen, đừng làm ngược lại nha.</p>
-<p>Một lưu ý nhỏ là tại thời điểm mình viết bài viết này, mình sử dụng phiên bản opencv3.6. Các bạn có thể sử dụng phiên bản opencv mới hơn, nhưng có thể những sample code mình để bên dưới sẽ không work, do không tương thích.</p>
-<h2 id="sử-dụng-contour-trong-opencv">Sử dụng contour trong opencv<a class="anchor ms-1" href="#sử-dụng-contour-trong-opencv"><i class="fas fa-link"></i></a></h2>
-<p>Opencv hỗ trợ cho chúng ta hàm để tìm contour của một bức ảnh</p>
-<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln">1</span><span class="cl"><span class="n">modifiedImage</span><span class="p">,</span> <span class="n">contours</span><span class="p">,</span> <span class="n">hierarchy</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">findContours</span><span class="p">(</span><span class="n">binaryImage</span><span class="p">,</span> <span class="n">typeofContour</span><span class="p">,</span> <span class="n">methodofContour</span><span class="p">)</span>
-</span></span></code></pre></div><p>Trong đó:</p>
-<ul>
-<li>
-<p>contours: Danh sách các contour có trong bức ảnh nhị phân. Mỗi một contour được lưu trữ dưới dạng vector các điểm</p>
-</li>
-<li>
-<p>hierarchy: Danh sách các vector, chứa mối quan hệ giữa các contour.</p>
-</li>
-<li>
-<p>modifiedImage: Ảnh sau khi sử dụng contour, thường chúng ta không xài đối số này</p>
-</li>
-<li>
-<p>binaryImage: Ảnh nhị phân gốc. Một chú ý quan trọng ở đây là sau khi sử dụng hàm findContours thì giá trị của binaryImage cũng thay đổi theo, nên khi sử dụng bạn có thể áp dụng binaryImage.copy() để không làm thay đổi giá trị của binaryImage</p>
-</li>
-<li>
-<p>typeofContour: có các dạng sau: RETR_EXTERNAL, RETR_LIST, RETR_CCOMP, RETR_TREE, RETR_FLOODFILL.</p>
-</li>
-<li>
-<p>methodofContour: Có các phương thức sau: CHAIN_APPROX_NONE, CHAIN_APPROX_SIMPLE, CHAIN_APPROX_TC89_L1, CHAIN_APPROX_TC89_KCOS.</p>
-</li>
-</ul>
-<p>Ví dụ về các sử dụng hàm</p>
-<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln">1</span><span class="cl">
-</span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
-</span></span><span class="line"><span class="ln">3</span><span class="cl"><span class="kn">import</span> <span class="nn">cv2</span>
-</span></span><span class="line"><span class="ln">4</span><span class="cl">
-</span></span><span class="line"><span class="ln">5</span><span class="cl"><span class="n">im</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">imread</span><span class="p">(</span><span class="s1">&#39;test.jpg&#39;</span><span class="p">)</span> <span class="c1"># đọc ảnh màu</span>
-</span></span><span class="line"><span class="ln">6</span><span class="cl"><span class="n">imgray</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">im</span><span class="p">,</span><span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_BGR2GRAY</span><span class="p">)</span>  <span class="c1"># chuyển ảnh màu sang dạng grayscale</span>
-</span></span><span class="line"><span class="ln">7</span><span class="cl"><span class="n">ret</span><span class="p">,</span><span class="n">thresh</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">threshold</span><span class="p">(</span><span class="n">imgray</span><span class="p">,</span><span class="mi">127</span><span class="p">,</span><span class="mi">255</span><span class="p">,</span><span class="mi">0</span><span class="p">)</span> <span class="c1"># nhị phân hóa bức ảnh bằng cách đặt ngưỡng, với giá trị của ngưỡng là 127</span>
-</span></span><span class="line"><span class="ln">8</span><span class="cl"><span class="n">im2</span><span class="p">,</span> <span class="n">contours</span><span class="p">,</span> <span class="n">hierarchy</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">findContours</span><span class="p">(</span><span class="n">thresh</span><span class="p">,</span><span class="n">cv2</span><span class="o">.</span><span class="n">RETR_TREE</span><span class="p">,</span><span class="n">cv2</span><span class="o">.</span><span class="n">CHAIN_APPROX_SIMPLE</span><span class="p">)</span> <span class="c1"># tìm contour</span>
-</span></span></code></pre></div><p>Opencv hỗ trợ chúng ta hàm để vẽ contor lên bức ảnh, giúp chúng ta nhìn rõ ràng hơn</p>
-<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln">1</span><span class="cl"><span class="n">cv2</span><span class="o">.</span><span class="n">drawContours</span><span class="p">(</span><span class="n">image</span><span class="p">,</span> <span class="n">contours</span><span class="p">,</span> <span class="n">contourIndex</span><span class="p">,</span> <span class="n">colorCode</span><span class="p">,</span> <span class="n">thickness</span><span class="p">)</span>
-</span></span></code></pre></div><p>Với:</p>
-<ul>
-<li>
-<p>imgage: ảnh, có thể là ảnh grayscale hoặc ảnh màu.</p>
-</li>
-<li>
-<p>contours: danh sách các contour, là vector, nếu bạn muốn vẽ một contour, thì bạn phải cho nó vào trong một list.</p>
-</li>
-<li>
-<p>contourIndex Vị trí của contor, thông thường chúng ta để -1</p>
-</li>
-<li>
-<p>colorCode: Giá trị màu của contour chúng ta muốn vẽ, ở dạng BGR, nếu bạn muốn vẽ contour màu xanh lá cây thì set là (0,255,0).</p>
-</li>
-<li>
-<p>thickness : độ dày của đường contour cần vẽ, giá trị thickness càng lớn thì đường contor vẽ càng bự</p>
-</li>
-</ul>
-<h2 id="ví-dụ-đếm-số-lượng-quả-bóng-bay-trong-hình">Ví dụ: Đếm số lượng quả bóng bay trong hình<a class="anchor ms-1" href="#ví-dụ-đếm-số-lượng-quả-bóng-bay-trong-hình"><i class="fas fa-link"></i></a></h2>
-<p>Giả sử chúng ta có bức ảnh
-<img class="img-fluid" alt="Hình ảnh" src="https://www.phamduytung.com/blog/2019-05-26-contours/colorfull_ballon.jpg" loading="lazy"  title="Hình ảnh"
-  
-   />
-
-
-<strong>Bong bóng bay</strong></p>
-<p>Chúng ta thực hiện tìm contour của ảnh trên bằng cách</p>
-<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl">
-</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
-</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="kn">import</span> <span class="nn">cv2</span>
+<div class="post-content mb-3"><p><strong>Contour</strong> là đường biên khép kín bao quanh một vùng điểm ảnh liền nhau trong ảnh nhị phân. Khi đã có contour của một vật, ta tính được diện tích, chu vi, tâm, khung bao, đoán được hình dạng và đếm được số vật trong ảnh. Trong OpenCV, contour được tìm bằng hàm <code>cv2.findContours</code>, dựa trên thuật toán dò biên của Suzuki và Abe (1985). Hàm này coi điểm ảnh khác 0 là vật và điểm ảnh bằng 0 là nền, nên ảnh đầu vào cần là ảnh nhị phân với <strong>vật màu trắng trên nền đen</strong>.</p>
+<blockquote>
+<p><strong>Loạt bài OpenCV thực hành.</strong> Bài 1: <a href="/blog/2020-12-24-thresholding/">Phân ngưỡng ảnh (thresholding): threshold, Otsu, adaptive threshold và inRange</a>. Bài 2: Contour (bài này).</p>
+</blockquote>
+<blockquote>
+<p><strong>Cập nhật 11/2026:</strong> bài năm 2019 được viết lại. Code cũ viết cho OpenCV 3, trong đó <code>findContours</code> trả về 3 giá trị; từ OpenCV 4 chỉ còn 2 giá trị nên code cũ báo lỗi. Bài mới có code chạy được, phần hierarchy, các đặc trưng hình học, nhận dạng hình và một ví dụ đếm vật thể có nhiễu.</p>
+<p>Code và kết quả trong bài chạy với Python 3.13, NumPy 2.5 và OpenCV 5.0; mình chạy lại trên OpenCV 4.14 và nhận kết quả giống hệt.</p>
+</blockquote>
+<h2 id="tóm-tắt-nhanh">Tóm tắt nhanh<a class="anchor ms-1" href="#tóm-tắt-nhanh"><i class="fas fa-link"></i></a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Việc cần làm</th>
+					<th>Hàm OpenCV</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Tìm contour</td>
+					<td><code>cv2.findContours(binary, mode, method)</code> trả về <code>contours, hierarchy</code></td>
+			</tr>
+			<tr>
+					<td>Vẽ contour</td>
+					<td><code>cv2.drawContours(img, contours, -1, (0, 255, 0), 2)</code></td>
+			</tr>
+			<tr>
+					<td>Diện tích, chu vi</td>
+					<td><code>cv2.contourArea(c)</code>, <code>cv2.arcLength(c, True)</code></td>
+			</tr>
+			<tr>
+					<td>Tâm</td>
+					<td><code>cv2.moments(c)</code>: $c_x = M_{10}/M_{00}$, $c_y = M_{01}/M_{00}$</td>
+			</tr>
+			<tr>
+					<td>Khung bao</td>
+					<td><code>cv2.boundingRect(c)</code> (thẳng), <code>cv2.minAreaRect(c)</code> (xoay theo vật)</td>
+			</tr>
+			<tr>
+					<td>Rút gọn thành đa giác</td>
+					<td><code>cv2.approxPolyDP(c, epsilon, True)</code></td>
+			</tr>
+			<tr>
+					<td>Bao lồi</td>
+					<td><code>cv2.convexHull(c)</code></td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="chuẩn-bị-ảnh-nhị-phân">Chuẩn bị ảnh nhị phân<a class="anchor ms-1" href="#chuẩn-bị-ảnh-nhị-phân"><i class="fas fa-link"></i></a></h2>
+<p><code>findContours</code> không làm việc trực tiếp trên ảnh màu hay ảnh xám có nhiều mức sáng. Thông thường cần:</p>
+<ol>
+<li>Đọc ảnh và chuyển sang ảnh xám.</li>
+<li>Làm mờ nhẹ để giảm nhiễu.</li>
+<li>Phân ngưỡng (Otsu hoặc adaptive threshold) hoặc dò cạnh bằng Canny để có ảnh nhị phân. Nếu vật tối trên nền sáng thì dùng <code>THRESH_BINARY_INV</code> để vật thành màu trắng.</li>
+<li>Dọn nhiễu bằng phép biến đổi hình thái (morphology) nếu cần.</li>
+</ol>
+<p>Bước 3 và 4 được giải thích chi tiết trong <a href="/blog/2020-12-24-thresholding/">bài 1 về phân ngưỡng</a>. Để kết quả trong bài này tái lập được, mình tự vẽ một ảnh nhị phân có 6 vật: một khung vuông có lỗ và bên trong lỗ lại có một ô vuông nhỏ (ba tầng lồng nhau), một tam giác, một hình chữ nhật xoay, một ngũ giác, một hình tròn và một vòng tròn rỗng.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">import</span> <span class="nn">math</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">import</span> <span class="nn">cv2</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
 </span></span><span class="line"><span class="ln"> 4</span><span class="cl">
-</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="n">im</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">imread</span><span class="p">(</span><span class="s1">&#39;colorfull_ballon.jpg&#39;</span><span class="p">)</span>
-</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="n">imgray</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">im</span><span class="p">,</span><span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_BGR2GRAY</span><span class="p">)</span> <span class="c1"># chuyển ảnh xám thành ảnh grayscale</span>
-</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="n">thresh</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">Canny</span><span class="p">(</span><span class="n">imgray</span><span class="p">,</span> <span class="mi">127</span><span class="p">,</span> <span class="mi">255</span><span class="p">)</span> <span class="c1"># nhị phân hóa ảnh</span>
-</span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="n">_</span><span class="p">,</span> <span class="n">contours</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">findContours</span><span class="p">(</span><span class="n">thresh</span><span class="p">,</span><span class="n">cv2</span><span class="o">.</span><span class="n">RETR_TREE</span><span class="p">,</span><span class="n">cv2</span><span class="o">.</span><span class="n">CHAIN_APPROX_SIMPLE</span><span class="p">)</span>
-</span></span><span class="line"><span class="ln"> 9</span><span class="cl">
-</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="n">cv2</span><span class="o">.</span><span class="n">drawContours</span><span class="p">(</span><span class="n">im</span><span class="p">,</span> <span class="n">contours</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span> <span class="c1"># vẽ lại ảnh contour vào ảnh gốc</span>
-</span></span><span class="line"><span class="ln">11</span><span class="cl">
-</span></span><span class="line"><span class="ln">12</span><span class="cl"><span class="c1"># show ảnh lên</span>
-</span></span><span class="line"><span class="ln">13</span><span class="cl"><span class="n">cv2</span><span class="o">.</span><span class="n">imshow</span><span class="p">(</span><span class="s2">&#34;ballons&#34;</span><span class="p">,</span> <span class="n">im</span><span class="p">)</span>
-</span></span><span class="line"><span class="ln">14</span><span class="cl"><span class="n">cv2</span><span class="o">.</span><span class="n">waitKey</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
-</span></span></code></pre></div><p>Kết quả:</p>
-<p><img class="img-fluid" alt="Hình ảnh" src="https://www.phamduytung.com/blog/2019-05-26-contours/vietnam_coins_set_contours.jpg" loading="lazy"  title="Hình ảnh"
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="n">img</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">420</span><span class="p">,</span> <span class="mi">900</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="n">cv2</span><span class="o">.</span><span class="n">rectangle</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="p">(</span><span class="mi">40</span><span class="p">,</span> <span class="mi">20</span><span class="p">),</span> <span class="p">(</span><span class="mi">190</span><span class="p">,</span> <span class="mi">140</span><span class="p">),</span> <span class="mi">255</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>            <span class="c1"># khung vuông...</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="n">cv2</span><span class="o">.</span><span class="n">rectangle</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="p">(</span><span class="mi">70</span><span class="p">,</span> <span class="mi">45</span><span class="p">),</span> <span class="p">(</span><span class="mi">160</span><span class="p">,</span> <span class="mi">115</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>              <span class="c1"># ...có một lỗ...</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="n">cv2</span><span class="o">.</span><span class="n">rectangle</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="mi">65</span><span class="p">),</span> <span class="p">(</span><span class="mi">130</span><span class="p">,</span> <span class="mi">95</span><span class="p">),</span> <span class="mi">255</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>            <span class="c1"># ...trong lỗ lại có một ô vuông nhỏ</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl"><span class="n">cv2</span><span class="o">.</span><span class="n">fillPoly</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">60</span><span class="p">,</span> <span class="mi">330</span><span class="p">],</span> <span class="p">[</span><span class="mi">150</span><span class="p">,</span> <span class="mi">170</span><span class="p">],</span> <span class="p">[</span><span class="mi">240</span><span class="p">,</span> <span class="mi">330</span><span class="p">]],</span> <span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">)],</span> <span class="mi">255</span><span class="p">)</span>          <span class="c1"># tam giác</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="n">cv2</span><span class="o">.</span><span class="n">fillPoly</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="p">[</span><span class="n">cv2</span><span class="o">.</span><span class="n">boxPoints</span><span class="p">(((</span><span class="mi">390</span><span class="p">,</span> <span class="mi">250</span><span class="p">),</span> <span class="p">(</span><span class="mi">170</span><span class="p">,</span> <span class="mi">100</span><span class="p">),</span> <span class="mi">25</span><span class="p">))</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">)],</span> <span class="mi">255</span><span class="p">)</span>     <span class="c1"># chữ nhật xoay 25°</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="n">pentagon</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">600</span> <span class="o">+</span> <span class="mi">85</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">cos</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="mi">90</span> <span class="o">+</span> <span class="mi">72</span> <span class="o">*</span> <span class="n">k</span><span class="p">)),</span> <span class="mi">250</span> <span class="o">-</span> <span class="mi">85</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">sin</span><span class="p">(</span><span class="n">math</span><span class="o">.</span><span class="n">radians</span><span class="p">(</span><span class="mi">90</span> <span class="o">+</span> <span class="mi">72</span> <span class="o">*</span> <span class="n">k</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">            <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">5</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl"><span class="n">cv2</span><span class="o">.</span><span class="n">fillPoly</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="p">[</span><span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">pentagon</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">int32</span><span class="p">)],</span> <span class="mi">255</span><span class="p">)</span>                                     <span class="c1"># ngũ giác</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl"><span class="n">cv2</span><span class="o">.</span><span class="n">circle</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="p">(</span><span class="mi">780</span><span class="p">,</span> <span class="mi">120</span><span class="p">),</span> <span class="mi">65</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>                                                    <span class="c1"># hình tròn</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl"><span class="n">cv2</span><span class="o">.</span><span class="n">circle</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="p">(</span><span class="mi">780</span><span class="p">,</span> <span class="mi">320</span><span class="p">),</span> <span class="mi">70</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>                                                    <span class="c1"># vòng tròn...</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl"><span class="n">cv2</span><span class="o">.</span><span class="n">circle</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="p">(</span><span class="mi">780</span><span class="p">,</span> <span class="mi">320</span><span class="p">),</span> <span class="mi">40</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>                                                      <span class="c1"># ...rỗng ở giữa</span>
+</span></span></code></pre></div><h2 id="findcontours-và-các-chế-độ-tìm-contour">findContours và các chế độ tìm contour<a class="anchor ms-1" href="#findcontours-và-các-chế-độ-tìm-contour"><i class="fas fa-link"></i></a></h2>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln">1</span><span class="cl"><span class="k">for</span> <span class="n">mode</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">&#34;RETR_EXTERNAL&#34;</span><span class="p">,</span> <span class="s2">&#34;RETR_LIST&#34;</span><span class="p">,</span> <span class="s2">&#34;RETR_CCOMP&#34;</span><span class="p">,</span> <span class="s2">&#34;RETR_TREE&#34;</span><span class="p">]:</span>
+</span></span><span class="line"><span class="ln">2</span><span class="cl">    <span class="n">contours</span><span class="p">,</span> <span class="n">hierarchy</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">findContours</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">cv2</span><span class="p">,</span> <span class="n">mode</span><span class="p">),</span> <span class="n">cv2</span><span class="o">.</span><span class="n">CHAIN_APPROX_SIMPLE</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">3</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="n">mode</span><span class="si">:</span><span class="s2">&lt;14</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">contours</span><span class="p">)</span><span class="si">}</span><span class="s2"> contour&#34;</span><span class="p">)</span>
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">RETR_EXTERNAL  6 contour
+</span></span><span class="line"><span class="ln">2</span><span class="cl">RETR_LIST      9 contour
+</span></span><span class="line"><span class="ln">3</span><span class="cl">RETR_CCOMP     9 contour
+</span></span><span class="line"><span class="ln">4</span><span class="cl">RETR_TREE      9 contour
+</span></span></code></pre></div><ul>
+<li><code>RETR_EXTERNAL</code> chỉ lấy đường biên ngoài cùng: 6 contour cho 6 vật. Đây là chế độ hay dùng nhất khi chỉ cần đếm và đo vật.</li>
+<li><code>RETR_LIST</code> lấy mọi đường biên, kể cả biên của lỗ và của vật nằm trong lỗ, nhưng không cho biết quan hệ giữa chúng: 9 contour.</li>
+<li><code>RETR_CCOMP</code> sắp contour vào hai tầng: biên ngoài của vật và biên của lỗ.</li>
+<li><code>RETR_TREE</code> dựng đầy đủ cây quan hệ cha con, bao nhiêu tầng cũng được.</li>
+</ul>
+<p>Đối số thứ ba (<code>CHAIN_APPROX_SIMPLE</code> ở trên) quyết định cách lưu điểm, sẽ nói ở phần sau.</p>
+<p><strong>Lưu ý về phiên bản:</strong> từ OpenCV 4, <code>findContours</code> trả về 2 giá trị (<code>contours, hierarchy</code>). OpenCV 3.x trả về 3 giá trị (<code>image, contours, hierarchy</code>), nên code cũ dạng <code>_, contours, _ = cv2.findContours(...)</code> sẽ báo lỗi <code>ValueError: not enough values to unpack</code> trên OpenCV 4 và 5. Nếu cần code chạy được trên cả hai, viết <code>contours = cv2.findContours(...)[-2]</code>. Từ OpenCV 3.2, hàm cũng không còn sửa ảnh đầu vào, nên không cần truyền <code>img.copy()</code> như các bài hướng dẫn cũ.</p>
+<h2 id="hierarchy-quan-hệ-cha-con-giữa-các-contour">Hierarchy: quan hệ cha con giữa các contour<a class="anchor ms-1" href="#hierarchy-quan-hệ-cha-con-giữa-các-contour"><i class="fas fa-link"></i></a></h2>
+<p>Với <code>RETR_TREE</code>, mảng <code>hierarchy</code> có một dòng cho mỗi contour gồm 4 số <code>[Next, Previous, First_Child, Parent]</code>: contour kế tiếp và contour trước đó cùng tầng, contour con đầu tiên, và contour cha. Giá trị -1 nghĩa là không có. Xem ba contour của khung vuông lồng nhau:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln">1</span><span class="cl"><span class="n">contours</span><span class="p">,</span> <span class="n">hierarchy</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">findContours</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">RETR_TREE</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">CHAIN_APPROX_SIMPLE</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">contours</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">3</span><span class="cl">    <span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">w</span><span class="p">,</span> <span class="n">h</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">boundingRect</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">4</span><span class="cl">    <span class="k">if</span> <span class="n">x</span> <span class="o">&lt;</span> <span class="mi">200</span> <span class="ow">and</span> <span class="n">y</span> <span class="o">&lt;</span> <span class="mi">150</span><span class="p">:</span>                                  <span class="c1"># chỉ in ba contour của khung lồng nhau</span>
+</span></span><span class="line"><span class="ln">5</span><span class="cl">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;contour </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">: bbox=(</span><span class="si">{</span><span class="n">x</span><span class="si">}</span><span class="s2">,</span><span class="si">{</span><span class="n">y</span><span class="si">}</span><span class="s2">,</span><span class="si">{</span><span class="n">w</span><span class="si">}</span><span class="s2">,</span><span class="si">{</span><span class="n">h</span><span class="si">}</span><span class="s2">)  [Next, Previous, First_Child, Parent] = </span><span class="si">{</span><span class="n">hierarchy</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="n">i</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">)</span>
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">contour 6: bbox=(40,20,151,121)  [Next, Previous, First_Child, Parent] = [-1, 5, 7, -1]
+</span></span><span class="line"><span class="ln">2</span><span class="cl">contour 7: bbox=(69,44,93,73)  [Next, Previous, First_Child, Parent] = [-1, -1, 8, 6]
+</span></span><span class="line"><span class="ln">3</span><span class="cl">contour 8: bbox=(100,65,31,31)  [Next, Previous, First_Child, Parent] = [-1, -1, -1, 7]
+</span></span></code></pre></div><p>Contour 6 là biên ngoài của khung (không có cha, con là 7). Contour 7 là biên của lỗ (cha là 6, con là 8). Contour 8 là ô vuông nhỏ trong lỗ (cha là 7). Với <code>RETR_CCOMP</code>, ô vuông nhỏ không còn là cháu của khung mà trở thành một vật ngoài cùng riêng, vì chế độ này chỉ có hai tầng: biên ngoài và biên lỗ. Trong Python, nhớ rằng <code>hierarchy</code> có thêm một chiều ở ngoài, nên phải viết <code>hierarchy[0][i]</code>.</p>
+<p>Hierarchy hữu ích khi cần phân biệt lỗ với vật, ví dụ kiểm tra một con ốc có lỗ ren hay không, hoặc tìm ô trong một bảng biểu.</p>
+<h2 id="chain_approx_none-và-chain_approx_simple">CHAIN_APPROX_NONE và CHAIN_APPROX_SIMPLE<a class="anchor ms-1" href="#chain_approx_none-và-chain_approx_simple"><i class="fas fa-link"></i></a></h2>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln">1</span><span class="cl"><span class="n">square</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">200</span><span class="p">,</span> <span class="mi">200</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="n">cv2</span><span class="o">.</span><span class="n">rectangle</span><span class="p">(</span><span class="n">square</span><span class="p">,</span> <span class="p">(</span><span class="mi">40</span><span class="p">,</span> <span class="mi">40</span><span class="p">),</span> <span class="p">(</span><span class="mi">159</span><span class="p">,</span> <span class="mi">159</span><span class="p">),</span> <span class="mi">255</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">3</span><span class="cl"><span class="n">circle</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">200</span><span class="p">,</span> <span class="mi">200</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">4</span><span class="cl"><span class="n">cv2</span><span class="o">.</span><span class="n">circle</span><span class="p">(</span><span class="n">circle</span><span class="p">,</span> <span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="mi">100</span><span class="p">),</span> <span class="mi">60</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">5</span><span class="cl"><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">im</span> <span class="ow">in</span> <span class="p">((</span><span class="s2">&#34;hình vuông&#34;</span><span class="p">,</span> <span class="n">square</span><span class="p">),</span> <span class="p">(</span><span class="s2">&#34;hình tròn&#34;</span><span class="p">,</span> <span class="n">circle</span><span class="p">)):</span>
+</span></span><span class="line"><span class="ln">6</span><span class="cl">    <span class="n">n_none</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">cv2</span><span class="o">.</span><span class="n">findContours</span><span class="p">(</span><span class="n">im</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">RETR_EXTERNAL</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">CHAIN_APPROX_NONE</span><span class="p">)[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">7</span><span class="cl">    <span class="n">n_simple</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">cv2</span><span class="o">.</span><span class="n">findContours</span><span class="p">(</span><span class="n">im</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">RETR_EXTERNAL</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">CHAIN_APPROX_SIMPLE</span><span class="p">)[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">8</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="n">name</span><span class="si">}</span><span class="s2">: NONE lưu </span><span class="si">{</span><span class="n">n_none</span><span class="si">}</span><span class="s2"> điểm, SIMPLE lưu </span><span class="si">{</span><span class="n">n_simple</span><span class="si">}</span><span class="s2"> điểm&#34;</span><span class="p">)</span>
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">hình vuông: NONE lưu 476 điểm, SIMPLE lưu 4 điểm
+</span></span><span class="line"><span class="ln">2</span><span class="cl">hình tròn: NONE lưu 336 điểm, SIMPLE lưu 164 điểm
+</span></span></code></pre></div><p><code>CHAIN_APPROX_NONE</code> lưu mọi điểm trên biên. <code>CHAIN_APPROX_SIMPLE</code> bỏ các điểm nằm giữa những đoạn thẳng ngang, dọc hoặc chéo, chỉ giữ hai đầu. Với hình vuông, 4 góc là đủ; với hình tròn, số điểm giảm khoảng một nửa. Diện tích, chu vi hay khung bao tính ra gần như không đổi, nên <code>CHAIN_APPROX_SIMPLE</code> là lựa chọn mặc định hợp lý. Chỉ dùng <code>CHAIN_APPROX_NONE</code> khi cần từng điểm biên, ví dụ để tính độ cong.</p>
+<h2 id="vẽ-contour">Vẽ contour<a class="anchor ms-1" href="#vẽ-contour"><i class="fas fa-link"></i></a></h2>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln">1</span><span class="cl"><span class="n">vis</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_GRAY2BGR</span><span class="p">)</span>        <span class="c1"># vẽ màu thì cần ảnh 3 kênh</span>
+</span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="n">cv2</span><span class="o">.</span><span class="n">drawContours</span><span class="p">(</span><span class="n">vis</span><span class="p">,</span> <span class="n">contours</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>  <span class="c1"># -1: vẽ tất cả; (0, 255, 0) là màu xanh lá theo BGR</span>
+</span></span><span class="line"><span class="ln">3</span><span class="cl"><span class="n">cv2</span><span class="o">.</span><span class="n">imwrite</span><span class="p">(</span><span class="s2">&#34;contours.png&#34;</span><span class="p">,</span> <span class="n">vis</span><span class="p">)</span>
+</span></span></code></pre></div><p>Tham số thứ ba là chỉ số contour cần vẽ (-1 là tất cả); muốn vẽ một contour <code>c</code> thì truyền <code>[c]</code> và chỉ số 0. Tham số cuối là độ dày nét; truyền -1 để tô kín.</p>
+<p><img class="img-fluid" alt="Contour của 6 vật, tô màu theo tầng trong hierarchy, kèm tên hình nhận dạng được" src="https://www.phamduytung.com/blog/2019-05-26-contours/contour-shapes.webp" loading="lazy"  title="Contour của 6 vật, tô màu theo tầng trong hierarchy, kèm tên hình nhận dạng được"
   
    />
 
+<strong>Hình 1: Biên ngoài tô màu cyan, biên lỗ màu tím, vật nằm trong lỗ màu hồng. Nhãn bên dưới mỗi vật là kết quả nhận dạng ở phần tiếp theo.</strong></p>
+<h2 id="đo-đặc-trưng-và-nhận-dạng-hình">Đo đặc trưng và nhận dạng hình<a class="anchor ms-1" href="#đo-đặc-trưng-và-nhận-dạng-hình"><i class="fas fa-link"></i></a></h2>
+<p>Một số đặc trưng hay dùng:</p>
+<ul>
+<li><strong>Diện tích</strong> <code>cv2.contourArea(c)</code> và <strong>chu vi</strong> <code>cv2.arcLength(c, True)</code>.</li>
+<li><strong>Tâm</strong> tính từ moment ảnh: $c_x = M_{10}/M_{00}$ và $c_y = M_{01}/M_{00}$, trong đó $M_{00}$ chính là diện tích.</li>
+<li><strong>Độ tròn</strong> (circularity) bằng $4\pi A / P^2$, với $A$ là diện tích và $P$ là chu vi. Giá trị này bằng 1 với hình tròn hoàn hảo và nhỏ dần khi hình càng dẹt hoặc càng nhiều góc.</li>
+<li><strong>Solidity</strong>: diện tích chia cho diện tích bao lồi. Vật lõm hoặc có khía có solidity thấp.</li>
+<li><strong>Rút gọn đa giác</strong> <code>cv2.approxPolyDP(c, epsilon, True)</code> dùng thuật toán Douglas–Peucker: bỏ bớt điểm sao cho đường mới không lệch khỏi contour quá <code>epsilon</code> điểm ảnh. Lấy <code>epsilon</code> bằng khoảng 2% chu vi thì số đỉnh còn lại cho biết hình có mấy cạnh.</li>
+</ul>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="k">def</span> <span class="nf">describe</span><span class="p">(</span><span class="n">c</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">    <span class="n">area</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">contourArea</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">    <span class="n">peri</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">arcLength</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">    <span class="n">approx</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">approxPolyDP</span><span class="p">(</span><span class="n">c</span><span class="p">,</span> <span class="mf">0.02</span> <span class="o">*</span> <span class="n">peri</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>          <span class="c1"># Douglas-Peucker, sai lệch tối đa 2% chu vi</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">    <span class="n">circularity</span> <span class="o">=</span> <span class="mi">4</span> <span class="o">*</span> <span class="n">math</span><span class="o">.</span><span class="n">pi</span> <span class="o">*</span> <span class="n">area</span> <span class="o">/</span> <span class="n">peri</span> <span class="o">**</span> <span class="mi">2</span>              <span class="c1"># = 1 với hình tròn hoàn hảo</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="p">(</span><span class="n">_</span><span class="p">,</span> <span class="n">_</span><span class="p">),</span> <span class="p">(</span><span class="n">rw</span><span class="p">,</span> <span class="n">rh</span><span class="p">),</span> <span class="n">_</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">minAreaRect</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="n">v</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">approx</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="k">if</span> <span class="n">v</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">        <span class="n">shape</span> <span class="o">=</span> <span class="s2">&#34;tam giác&#34;</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">    <span class="k">elif</span> <span class="n">v</span> <span class="o">==</span> <span class="mi">4</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">        <span class="n">shape</span> <span class="o">=</span> <span class="s2">&#34;hình vuông&#34;</span> <span class="k">if</span> <span class="mf">0.9</span> <span class="o">&lt;=</span> <span class="n">rw</span> <span class="o">/</span> <span class="n">rh</span> <span class="o">&lt;=</span> <span class="mf">1.1</span> <span class="k">else</span> <span class="s2">&#34;hình chữ nhật&#34;</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">    <span class="k">elif</span> <span class="n">v</span> <span class="o">==</span> <span class="mi">5</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">        <span class="n">shape</span> <span class="o">=</span> <span class="s2">&#34;ngũ giác&#34;</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">    <span class="k">elif</span> <span class="n">circularity</span> <span class="o">&gt;</span> <span class="mf">0.85</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">        <span class="n">shape</span> <span class="o">=</span> <span class="s2">&#34;hình tròn&#34;</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">    <span class="k">else</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">        <span class="n">shape</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&#34;đa giác </span><span class="si">{</span><span class="n">v</span><span class="si">}</span><span class="s2"> cạnh&#34;</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">    <span class="n">M</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">moments</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">    <span class="n">cx</span><span class="p">,</span> <span class="n">cy</span> <span class="o">=</span> <span class="n">M</span><span class="p">[</span><span class="s2">&#34;m10&#34;</span><span class="p">]</span> <span class="o">/</span> <span class="n">M</span><span class="p">[</span><span class="s2">&#34;m00&#34;</span><span class="p">],</span> <span class="n">M</span><span class="p">[</span><span class="s2">&#34;m01&#34;</span><span class="p">]</span> <span class="o">/</span> <span class="n">M</span><span class="p">[</span><span class="s2">&#34;m00&#34;</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">    <span class="n">solidity</span> <span class="o">=</span> <span class="n">area</span> <span class="o">/</span> <span class="n">cv2</span><span class="o">.</span><span class="n">contourArea</span><span class="p">(</span><span class="n">cv2</span><span class="o">.</span><span class="n">convexHull</span><span class="p">(</span><span class="n">c</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">    <span class="k">return</span> <span class="n">shape</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">area</span><span class="p">,</span> <span class="n">peri</span><span class="p">,</span> <span class="p">(</span><span class="n">cx</span><span class="p">,</span> <span class="n">cy</span><span class="p">),</span> <span class="n">circularity</span><span class="p">,</span> <span class="n">solidity</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">
+</span></span><span class="line"><span class="ln">23</span><span class="cl">
+</span></span><span class="line"><span class="ln">24</span><span class="cl"><span class="n">contours</span><span class="p">,</span> <span class="n">hierarchy</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">findContours</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">RETR_CCOMP</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">CHAIN_APPROX_SIMPLE</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl"><span class="n">outer</span> <span class="o">=</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">contours</span><span class="p">))</span> <span class="k">if</span> <span class="n">hierarchy</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="mi">3</span><span class="p">]</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span> <span class="ow">and</span> <span class="n">cv2</span><span class="o">.</span><span class="n">contourArea</span><span class="p">(</span><span class="n">contours</span><span class="p">[</span><span class="n">i</span><span class="p">])</span> <span class="o">&gt;</span> <span class="mi">2000</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl"><span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">outer</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">i</span><span class="p">:</span> <span class="n">cv2</span><span class="o">.</span><span class="n">boundingRect</span><span class="p">(</span><span class="n">contours</span><span class="p">[</span><span class="n">i</span><span class="p">])[</span><span class="mi">0</span><span class="p">]):</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">    <span class="n">shape</span><span class="p">,</span> <span class="n">v</span><span class="p">,</span> <span class="n">area</span><span class="p">,</span> <span class="n">peri</span><span class="p">,</span> <span class="p">(</span><span class="n">cx</span><span class="p">,</span> <span class="n">cy</span><span class="p">),</span> <span class="n">circ</span><span class="p">,</span> <span class="n">sol</span> <span class="o">=</span> <span class="n">describe</span><span class="p">(</span><span class="n">contours</span><span class="p">[</span><span class="n">i</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">    <span class="n">hole</span> <span class="o">=</span> <span class="s2">&#34; (có lỗ)&#34;</span> <span class="k">if</span> <span class="n">hierarchy</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="n">i</span><span class="p">][</span><span class="mi">2</span><span class="p">]</span> <span class="o">!=</span> <span class="o">-</span><span class="mi">1</span> <span class="k">else</span> <span class="s2">&#34;&#34;</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="n">shape</span> <span class="o">+</span> <span class="n">hole</span><span class="si">:</span><span class="s2">&lt;24</span><span class="si">}</span><span class="s2"> đỉnh=</span><span class="si">{</span><span class="n">v</span><span class="si">}</span><span class="s2">  diện tích=</span><span class="si">{</span><span class="n">area</span><span class="si">:</span><span class="s2">8.0f</span><span class="si">}</span><span class="s2">  chu vi=</span><span class="si">{</span><span class="n">peri</span><span class="si">:</span><span class="s2">6.1f</span><span class="si">}</span><span class="s2">  &#34;</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl">          <span class="sa">f</span><span class="s2">&#34;tâm=(</span><span class="si">{</span><span class="n">cx</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">,</span><span class="si">{</span><span class="n">cy</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">)  độ tròn=</span><span class="si">{</span><span class="n">circ</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">  solidity=</span><span class="si">{</span><span class="n">sol</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">)</span>
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">hình chữ nhật (có lỗ)    đỉnh=4  diện tích=   18000  chu vi= 540.0  tâm=(115,80)  độ tròn=0.78  solidity=1.00
+</span></span><span class="line"><span class="ln">2</span><span class="cl">tam giác                 đỉnh=3  diện tích=   14400  chu vi= 574.6  tâm=(150,277)  độ tròn=0.55  solidity=0.99
+</span></span><span class="line"><span class="ln">3</span><span class="cl">hình chữ nhật            đỉnh=4  diện tích=   17110  chu vi= 585.3  tâm=(390,250)  độ tròn=0.63  solidity=0.99
+</span></span><span class="line"><span class="ln">4</span><span class="cl">ngũ giác                 đỉnh=5  diện tích=   17020  chu vi= 523.7  tâm=(600,249)  độ tròn=0.78  solidity=0.99
+</span></span><span class="line"><span class="ln">5</span><span class="cl">hình tròn (có lỗ)        đỉnh=8  diện tích=   15176  chu vi= 461.6  tâm=(780,320)  độ tròn=0.90  solidity=0.99
+</span></span><span class="line"><span class="ln">6</span><span class="cl">hình tròn                đỉnh=8  diện tích=   13090  chu vi= 428.6  tâm=(780,120)  độ tròn=0.90  solidity=0.99
+</span></span></code></pre></div><p>Một số điểm đáng chú ý:</p>
+<ul>
+<li><strong>Hình chữ nhật xoay vẫn được nhận đúng</strong>, vì tỉ lệ cạnh lấy từ <code>minAreaRect</code> (khung bao xoay theo vật) chứ không từ <code>boundingRect</code> (khung thẳng).</li>
+<li><strong>Hình tròn còn 8 đỉnh sau khi rút gọn</strong>, nên không thể nhận ra chỉ bằng số đỉnh. Phải dùng thêm độ tròn: 0,90 so với 0,55–0,78 của các đa giác.</li>
+<li><strong>Diện tích của contour ngoài không trừ phần lỗ.</strong> Khung vuông có diện tích 18.000 điểm ảnh dù phần giữa bị khoét. Muốn có diện tích thật, lấy diện tích biên ngoài trừ diện tích các lỗ (contour con), rồi cộng lại phần vật nằm trong lỗ nếu có.</li>
+<li><strong>Điều kiện <code>contourArea &gt; 2000</code> là một bộ lọc theo diện tích.</strong> Trong ảnh thật, bộ lọc kiểu này là cách đơn giản nhất để bỏ qua nhiễu.</li>
+</ul>
+<h2 id="ví-dụ-thực-tế-đếm-viên-thuốc-trên-khay">Ví dụ thực tế: đếm viên thuốc trên khay<a class="anchor ms-1" href="#ví-dụ-thực-tế-đếm-viên-thuốc-trên-khay"><i class="fas fa-link"></i></a></h2>
+<p>Bài toán đếm (viên thuốc, linh kiện, đồng xu, tế bào) là ứng dụng hay gặp nhất của contour. Ảnh dưới đây được tạo bằng code để biết chính xác đáp án: 24 viên thuốc màu tối trên nền sáng, có nhiễu, có bụi, và có hai viên dính vào nhau.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="n">rng</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="n">H</span><span class="p">,</span> <span class="n">W</span> <span class="o">=</span> <span class="mi">420</span><span class="p">,</span> <span class="mi">640</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="n">pills</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="n">H</span><span class="p">,</span> <span class="n">W</span><span class="p">),</span> <span class="mi">214</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="n">pair</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">300</span><span class="p">,</span> <span class="mi">210</span><span class="p">),</span> <span class="p">(</span><span class="mi">346</span><span class="p">,</span> <span class="mi">210</span><span class="p">)]</span>                              <span class="c1"># hai viên dính nhau</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="n">centers</span> <span class="o">=</span> <span class="p">[]</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="k">while</span> <span class="nb">len</span><span class="p">(</span><span class="n">centers</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">22</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="n">c</span> <span class="o">=</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="mi">40</span><span class="p">,</span> <span class="n">W</span> <span class="o">-</span> <span class="mi">40</span><span class="p">)),</span> <span class="nb">int</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="mi">40</span><span class="p">,</span> <span class="n">H</span> <span class="o">-</span> <span class="mi">40</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="k">if</span> <span class="nb">all</span><span class="p">((</span><span class="n">c</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="n">d</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="n">c</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">-</span> <span class="n">d</span><span class="p">[</span><span class="mi">1</span><span class="p">])</span> <span class="o">**</span> <span class="mi">2</span> <span class="o">&gt;</span> <span class="mi">70</span> <span class="o">**</span> <span class="mi">2</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">centers</span> <span class="o">+</span> <span class="n">pair</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">        <span class="n">centers</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">c</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">centers</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">    <span class="n">cv2</span><span class="o">.</span><span class="n">ellipse</span><span class="p">(</span><span class="n">pills</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="p">(</span><span class="mi">26</span><span class="p">,</span> <span class="mi">15</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">uniform</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">180</span><span class="p">)),</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">360</span><span class="p">,</span> <span class="mi">70</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">LINE_AA</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl"><span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">pair</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">    <span class="n">cv2</span><span class="o">.</span><span class="n">ellipse</span><span class="p">(</span><span class="n">pills</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="p">(</span><span class="mi">26</span><span class="p">,</span> <span class="mi">15</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">360</span><span class="p">,</span> <span class="mi">70</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">LINE_AA</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl"><span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">40</span><span class="p">):</span>                                          <span class="c1"># bụi</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">    <span class="n">cv2</span><span class="o">.</span><span class="n">circle</span><span class="p">(</span><span class="n">pills</span><span class="p">,</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">W</span><span class="p">)),</span> <span class="nb">int</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">H</span><span class="p">))),</span> <span class="nb">int</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">integers</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">3</span><span class="p">)),</span> <span class="mi">90</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl"><span class="n">pills</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">pills</span> <span class="o">+</span> <span class="n">rng</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="n">pills</span><span class="o">.</span><span class="n">shape</span><span class="p">),</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;số viên thật:&#34;</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">centers</span><span class="p">)</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">pair</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">
+</span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="n">blur</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">GaussianBlur</span><span class="p">(</span><span class="n">pills</span><span class="p">,</span> <span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl"><span class="n">t</span><span class="p">,</span> <span class="n">binary</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">threshold</span><span class="p">(</span><span class="n">blur</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">THRESH_BINARY_INV</span> <span class="o">+</span> <span class="n">cv2</span><span class="o">.</span><span class="n">THRESH_OTSU</span><span class="p">)</span>   <span class="c1"># viên tối trên nền sáng</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl"><span class="n">raw</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">findContours</span><span class="p">(</span><span class="n">binary</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">RETR_EXTERNAL</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">CHAIN_APPROX_SIMPLE</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;Otsu T=</span><span class="si">{</span><span class="n">t</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">, đếm ngay: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">raw</span><span class="p">)</span><span class="si">}</span><span class="s2"> contour&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">
+</span></span><span class="line"><span class="ln">24</span><span class="cl"><span class="n">opened</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">morphologyEx</span><span class="p">(</span><span class="n">binary</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">MORPH_OPEN</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">getStructuringElement</span><span class="p">(</span><span class="n">cv2</span><span class="o">.</span><span class="n">MORPH_ELLIPSE</span><span class="p">,</span> <span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl"><span class="n">blobs</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">findContours</span><span class="p">(</span><span class="n">opened</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">RETR_EXTERNAL</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">CHAIN_APPROX_SIMPLE</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl"><span class="n">areas</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="n">cv2</span><span class="o">.</span><span class="n">contourArea</span><span class="p">(</span><span class="n">c</span><span class="p">)</span> <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="n">blobs</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl"><span class="n">median</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">median</span><span class="p">(</span><span class="n">areas</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;sau phép mở: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">blobs</span><span class="p">)</span><span class="si">}</span><span class="s2"> contour, diện tích trung vị </span><span class="si">{</span><span class="n">median</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">, &#34;</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">      <span class="sa">f</span><span class="s2">&#34;số khối lớn hơn 1,6 lần trung vị: </span><span class="si">{</span><span class="p">(</span><span class="n">areas</span> <span class="o">&gt;</span> <span class="mf">1.6</span> <span class="o">*</span> <span class="n">median</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;ước lượng theo diện tích:&#34;</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">a</span> <span class="o">/</span> <span class="n">median</span><span class="p">))</span> <span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="n">areas</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl">
+</span></span><span class="line"><span class="ln">32</span><span class="cl"><span class="n">dist</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">distanceTransform</span><span class="p">(</span><span class="n">opened</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">DIST_L2</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>        <span class="c1"># khoảng cách tới điểm nền gần nhất</span>
+</span></span><span class="line"><span class="ln">33</span><span class="cl"><span class="n">_</span><span class="p">,</span> <span class="n">cores</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">threshold</span><span class="p">(</span><span class="n">dist</span><span class="p">,</span> <span class="mf">0.6</span> <span class="o">*</span> <span class="n">dist</span><span class="o">.</span><span class="n">max</span><span class="p">(),</span> <span class="mi">255</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">THRESH_BINARY</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">34</span><span class="cl"><span class="n">n_cores</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">connectedComponents</span><span class="p">(</span><span class="n">cores</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">))[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">35</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;đếm bằng distance transform:&#34;</span><span class="p">,</span> <span class="n">n_cores</span><span class="p">)</span>
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">số viên thật: 24
+</span></span><span class="line"><span class="ln">2</span><span class="cl">Otsu T=144, đếm ngay: 40 contour
+</span></span><span class="line"><span class="ln">3</span><span class="cl">sau phép mở: 23 contour, diện tích trung vị 1249, số khối lớn hơn 1,6 lần trung vị: 1
+</span></span><span class="line"><span class="ln">4</span><span class="cl">ước lượng theo diện tích: 24
+</span></span><span class="line"><span class="ln">5</span><span class="cl">đếm bằng distance transform: 24
+</span></span></code></pre></div><p><img class="img-fluid" alt="Đếm viên thuốc: contour ngay sau phân ngưỡng và kết quả sau khi dọn nhiễu, tách viên dính nhau" src="https://www.phamduytung.com/blog/2019-05-26-contours/contour-dem-vien-thuoc.webp" loading="lazy"  title="Đếm viên thuốc: contour ngay sau phân ngưỡng và kết quả sau khi dọn nhiễu, tách viên dính nhau"
+  
+   />
 
-<strong>Contour màu xanh là đường curve bao quanh dữ liệu được rút trích được</strong></p>
-<p>Cảm ơn các bạn đã theo dõi. Hẹn gặp bạn ở những bài viết tiếp theo.</p>
+<strong>Hình 2: Bên trái, đếm ngay sau Otsu ra 40 contour vì bụi và nhiễu. Bên phải, sau phép mở và distance transform, đếm đúng 24 viên, kể cả hai viên dính nhau (số 10 và 11).</strong></p>
+<p>Đi qua từng bước:</p>
+<ol>
+<li><strong>Đếm ngay sau khi phân ngưỡng cho 40 contour thay vì 24.</strong> 16 contour thừa là bụi và các điểm nhiễu.</li>
+<li><strong>Phép mở với kernel elip 5x5 xóa hết bụi</strong>, nhưng chỉ còn 23 vật, vì hai viên dính nhau tạo thành một khối. Với viên thuốc dày khoảng 30 điểm ảnh, kernel 5x5 không làm hỏng hình dạng. Đây là trường hợp ngược với nét chữ mảnh trong bài 1.</li>
+<li><strong>Cách nhanh để phát hiện vật dính nhau là nhìn diện tích</strong>: có đúng một khối lớn hơn 1,6 lần trung vị. Chia diện tích mỗi khối cho diện tích trung vị rồi làm tròn cho ra 24. Cách này chỉ đúng khi các vật có kích thước gần nhau.</li>
+<li><strong>Distance transform</strong> tính khoảng cách từ mỗi điểm của vật tới điểm nền gần nhất. Phần &ldquo;lõi&rdquo; ở giữa mỗi viên có khoảng cách lớn nhất, còn chỗ hai viên chạm nhau thì hẹp. Giữ lại các điểm có khoảng cách trên 60% giá trị lớn nhất sẽ còn một lõi riêng cho mỗi viên. Đếm lõi cho ra đúng 24.</li>
+</ol>
+<p>Khi vật dính nhau nhiều hơn hoặc có kích thước khác nhau, bước tiếp theo là thuật toán watershed, dùng chính các lõi này làm điểm xuất phát; OpenCV có hướng dẫn riêng cho cách làm này.</p>
+<h2 id="những-lỗi-thường-gặp">Những lỗi thường gặp<a class="anchor ms-1" href="#những-lỗi-thường-gặp"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li><strong><code>ValueError: not enough values to unpack</code></strong> (hoặc <code>too many values to unpack</code>): code viết cho OpenCV 3 chạy trên OpenCV 4 trở lên, hoặc ngược lại. Dùng <code>contours, hierarchy = ...</code> cho OpenCV 4 và 5, hoặc <code>cv2.findContours(...)[-2]</code> cho cả hai.</li>
+<li><strong>Vật tối trên nền sáng</strong>: <code>findContours</code> coi điểm ảnh khác 0 là vật, nên sẽ lấy cả nền làm một contour lớn. Dùng <code>THRESH_BINARY_INV</code> khi phân ngưỡng.</li>
+<li><strong>Đưa ảnh xám chưa phân ngưỡng vào</strong>: mọi điểm khác 0 đều thành vật, kết quả gần như vô nghĩa.</li>
+<li><strong>Dùng thẳng kết quả Canny</strong>: cạnh từ Canny thường bị đứt, nên contour không khép kín và vật bị tách thành nhiều mảnh. Có thể nối cạnh bằng phép đóng (<code>MORPH_CLOSE</code>) trước, hoặc dùng phân ngưỡng thay cho Canny khi nền đơn giản.</li>
+<li><strong>Không lọc nhiễu</strong>: luôn có các contour rất nhỏ từ nhiễu. Lọc theo diện tích, hoặc theo tỉ lệ so với diện tích trung vị như ví dụ trên.</li>
+<li><strong>Vẽ màu lên ảnh xám</strong>: <code>drawContours</code> với màu <code>(0, 255, 0)</code> trên ảnh một kênh chỉ vẽ ra mức xám. Chuyển ảnh sang BGR trước khi vẽ.</li>
+<li><strong>Quên rằng diện tích contour ngoài không trừ lỗ</strong> khi đo vật có lỗ.</li>
+</ul>
+<h2 id="câu-hỏi-thường-gặp">Câu hỏi thường gặp<a class="anchor ms-1" href="#câu-hỏi-thường-gặp"><i class="fas fa-link"></i></a></h2>
+<p><strong>Contour trong OpenCV là gì?</strong>
+Là danh sách các điểm tạo thành đường biên khép kín của một vùng điểm ảnh liền nhau trong ảnh nhị phân. Contour dùng để đo, nhận dạng hình và đếm vật thể.</p>
+<p><strong>findContours trả về gì?</strong>
+Từ OpenCV 4: một danh sách contour (mỗi contour là một mảng điểm) và mảng <code>hierarchy</code> mô tả quan hệ cha con giữa các contour. OpenCV 3 trả về thêm ảnh ở vị trí đầu tiên.</p>
+<p><strong>RETR_EXTERNAL và RETR_TREE khác nhau thế nào?</strong>
+<code>RETR_EXTERNAL</code> chỉ lấy biên ngoài cùng của mỗi vật, hợp với việc đếm và đo. <code>RETR_TREE</code> lấy mọi biên, kể cả biên lỗ, và cho biết quan hệ lồng nhau đầy đủ.</p>
+<p><strong>Làm sao đếm số vật thể trong ảnh bằng OpenCV?</strong>
+Phân ngưỡng để có ảnh nhị phân, dọn nhiễu, tìm contour với <code>RETR_EXTERNAL</code>, lọc theo diện tích rồi đếm. Nếu vật dính nhau, dùng distance transform hoặc watershed để tách.</p>
+<p><strong>Làm sao nhận dạng hình tam giác, hình vuông, hình tròn?</strong>
+Rút gọn contour bằng <code>approxPolyDP</code> với <code>epsilon</code> khoảng 2% chu vi rồi đếm số đỉnh: 3 là tam giác, 4 là tứ giác (phân biệt vuông và chữ nhật bằng tỉ lệ cạnh của <code>minAreaRect</code>). Hình tròn nhận ra bằng độ tròn $4\pi A / P^2$ gần 1.</p>
+<h2 id="đọc-thêm-trên-blog">Đọc thêm trên blog<a class="anchor ms-1" href="#đọc-thêm-trên-blog"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li>Bài trước trong loạt: <a href="/blog/2020-12-24-thresholding/">Phân ngưỡng ảnh (thresholding) trong OpenCV</a></li>
+<li>Toàn bộ chủ đề: <a href="/chu-de/machine-learning-deep-learning/">Nền tảng Machine Learning &amp; Deep Learning</a></li>
+<li><a href="/blog/2018-10-04-deep-learning-base-human-pose-estimation/">Deep Learning based Human Pose Estimation using OpenCV</a></li>
+<li><a href="/blog/2019-05-26-mobilenetv1/">Tìm hiểu mạng MobileNetV1</a></li>
+</ul>
+<h2 id="tài-liệu-tham-khảo">Tài liệu tham khảo<a class="anchor ms-1" href="#tài-liệu-tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ol>
+<li>OpenCV. <em>Contours: Getting Started</em>. <a href="https://docs.opencv.org/4.x/d4/d73/tutorial_py_contours_begin.html" target="_blank" rel="noopener noreferrer">docs.opencv.org</a></li>
+<li>OpenCV. <em>Contour Features</em>. <a href="https://docs.opencv.org/4.x/dd/d49/tutorial_py_contour_features.html" target="_blank" rel="noopener noreferrer">docs.opencv.org</a></li>
+<li>OpenCV. <em>Contour Properties</em>. <a href="https://docs.opencv.org/4.x/d1/d32/tutorial_py_contour_properties.html" target="_blank" rel="noopener noreferrer">docs.opencv.org</a></li>
+<li>OpenCV. <em>Contours Hierarchy</em>. <a href="https://docs.opencv.org/4.x/d9/d8b/tutorial_py_contours_hierarchy.html" target="_blank" rel="noopener noreferrer">docs.opencv.org</a></li>
+<li>OpenCV. <em>Structural Analysis and Shape Descriptors</em>: <code>findContours</code>, <code>approxPolyDP</code>. <a href="https://docs.opencv.org/4.x/d3/dc0/group__imgproc__shape.html" target="_blank" rel="noopener noreferrer">docs.opencv.org</a></li>
+<li>OpenCV. <em>Image Segmentation with Watershed Algorithm</em>. <a href="https://docs.opencv.org/4.13.0/d3/db4/tutorial_py_watershed.html" target="_blank" rel="noopener noreferrer">docs.opencv.org</a></li>
+<li>Satoshi Suzuki, Keiichi Abe (1985). <em>Topological structural analysis of digitized binary images by border following</em>. Computer Vision, Graphics, and Image Processing 30(1), 32–46. <a href="https://dblp.uni-trier.de/rec/bibtex/journals/cvgip/SuzukiA85" target="_blank" rel="noopener noreferrer">dblp.org</a></li>
+<li>David H. Douglas, Thomas K. Peucker (1973). <em>Algorithms for the reduction of the number of points required to represent a digitized line or its caricature</em>. The Canadian Cartographer 10(2), 112–122. <a href="https://doi.org/10.3138/FM57-6770-U75U-7727" target="_blank" rel="noopener noreferrer">doi.org/10.3138/FM57-6770-U75U-7727</a></li>
+</ol>
 </div></div>
   <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
     <i class="fas fa-fw fa-chevron-left"></i>
-    <a href="https://www.phamduytung.com/blog/2019-05-26-mobilenetv1/">Tìm hiểu mạng MobileNetV1
+    <a href="/blog/2019-05-26-mobilenetv1/">Tìm hiểu mạng MobileNetV1
 </a>
   </div><div class="post-nav post-next">
-    <a href="https://www.phamduytung.com/blog/2019-05-27-alexnet/">Tìm hiểu mạng AlexNet, mô hình giành chiến thắng tại cuộc thi ILSVRC 2012
+    <a href="/blog/2019-05-27-alexnet/">Tìm hiểu mạng AlexNet, mô hình giành chiến thắng tại cuộc thi ILSVRC 2012
 </a>
     <i class="fas fa-fw fa-chevron-right"></i>
   </div></div></div>
@@ -374,9 +524,14 @@ try {
     </div>
     <div class="card-body">
       <ul class="post-list"><li>
-          <a href="https://www.phamduytung.com/blog/2020-12-24-thresholding/">Ngưỡng (thresholding) trong opencv
+          <a href="https://www.phamduytung.com/blog/2020-12-24-thresholding/">Phân ngưỡng ảnh (thresholding) trong OpenCV: threshold, Otsu, adaptive threshold và inRange
 </a>
           <span class="float-end post-date">25/12/2020
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2020-12-25---tetric/">Xây dựng game xếp gạch bằng opencv và python
+</a>
+          <span class="float-end post-date">26/12/2020
 </span>
         </li><li>
           <a href="https://www.phamduytung.com/blog/2018-10-05-deep-learning-base-multiple-human-pose-estimation/">Deep Learning based Multiple Human Pose Estimation using OpenCV
@@ -393,11 +548,6 @@ try {
 </a>
           <span class="float-end post-date">25/12/2019
 </span>
-        </li><li>
-          <a href="https://www.phamduytung.com/blog/2019-05-27-alexnet/">Tìm hiểu mạng AlexNet, mô hình giành chiến thắng tại cuộc thi ILSVRC 2012
-</a>
-          <span class="float-end post-date">27/05/2019
-</span>
         </li></ul>
     </div>
   </section><div class="card component row post-comments" id="post-comments">
@@ -408,7 +558,7 @@ try {
   repo="AlexBlack2202/utterances"
   issue-term="pathname"
   label="comment"
-  theme="github-dark"
+  theme="preferred-color-scheme"
   crossorigin="anonymous"
   async>
 </script></div>
@@ -416,30 +566,57 @@ try {
 </div><aside class="col-lg-3 col-md-4 sidebar d-flex">
   <div class="container d-flex flex-column">
     
-    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" loading="lazy" decoding="async" width="235" height="50" /></a>
-<section class="recent-posts row card component">
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+<div class="post-toc row mb-4 card component" id="postTOC">
+  <div class="card-header">
+    <h2 class="card-title">Mục lục</h2>
+  </div>
+  <div class="card-body">
+    <nav id="TableOfContents"><ul>
+        <li><a href="#tóm-tắt-nhanh">Tóm tắt nhanh</a></li>
+        <li><a href="#chuẩn-bị-ảnh-nhị-phân">Chuẩn bị ảnh nhị phân</a></li>
+        <li><a href="#findcontours-và-các-chế-độ-tìm-contour">findContours và các chế độ tìm contour</a></li>
+        <li><a href="#hierarchy-quan-hệ-cha-con-giữa-các-contour">Hierarchy: quan hệ cha con giữa các contour</a></li>
+        <li><a href="#chain_approx_none-và-chain_approx_simple">CHAIN_APPROX_NONE và CHAIN_APPROX_SIMPLE</a></li>
+        <li><a href="#vẽ-contour">Vẽ contour</a></li>
+        <li><a href="#đo-đặc-trưng-và-nhận-dạng-hình">Đo đặc trưng và nhận dạng hình</a></li>
+        <li><a href="#ví-dụ-thực-tế-đếm-viên-thuốc-trên-khay">Ví dụ thực tế: đếm viên thuốc trên khay</a></li>
+        <li><a href="#những-lỗi-thường-gặp">Những lỗi thường gặp</a></li>
+        <li><a href="#câu-hỏi-thường-gặp">Câu hỏi thường gặp</a></li>
+        <li><a href="#đọc-thêm-trên-blog">Đọc thêm trên blog</a></li>
+        <li><a href="#tài-liệu-tham-khảo">Tài liệu tham khảo</a></li>
+      </ul></nav>
+  </div>
+</div>
+
+  
+  <section class="recent-posts row card component">
   <div class="card-header">
     <h2 class="card-title">Bài gần đây</h2>
   </div>
   <div class="card-body">
     <ul class="post-list"><li>
-        <a href="https://www.phamduytung.com/blog/2026-09-02-ly-thuyet-becker-kinh-te-hoc-toi-pham/">Lý thuyết Becker: Khi tội phạm cũng là một bài toán kinh tế
+        <a href="/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/">Gộp phương sai từ nhiều tệp log bằng Welford và Python
 </a>
       </li><li>
-        <a href="https://www.phamduytung.com/blog/2026-09-02-bien-doi-fourier-song-hinh-sin/">Biến đổi Fourier: xé một đường cong hỗn loạn thành những con sóng hình sin
+        <a href="/blog/2026-11-28-do-do-tre-tao-video-ltx-2-5-tren-trainium3/">Tạo video 10 giây với LTX-2.5 trên Trainium3 mất bao lâu?
 </a>
       </li><li>
-        <a href="https://www.phamduytung.com/blog/2026-09-02-dinh-luat-festinger-10-90-bat-hoa-nhan-thuc/">“Định luật Festinger” 10/90: một cú gán nhầm và bất hòa nhận thức
+        <a href="/blog/2026-11-27-cua-so-thoi-gian-sqlite-dac-trung-hoc-may-log-den-muon/">Tính đặc trưng 60 phút bằng SQLite khi log đến muộn
 </a>
       </li><li>
-        <a href="https://www.phamduytung.com/blog/2026-08-24-ly-thuyet-tro-choi-tu-te-khong-thanh-con-moi/">Lý thuyết trò chơi: Tử tế mà không biến mình thành con mồi
+        <a href="/blog/2026-11-25-chon-nguong-phan-loai-theo-chi-phi-va-gioi-han-kiem-tra/">Chọn ngưỡng phân loại theo chi phí bỏ sót và giới hạn kiểm tra
 </a>
       </li><li>
-        <a href="https://www.phamduytung.com/blog/2026-08-23-webaudio-im-lang-van-giu-tai-nghe-bluetooth/">WebAudio im lặng: Vì sao một trang web vẫn giữ tai nghe Bluetooth của bạn
+        <a href="/blog/2026-11-24-recall-at-k-he-goi-y-theo-nguoi-dung-va-tinh-gop/">Recall@K trong hệ gợi ý: vì sao hai cách tính đảo thứ hạng mô hình?
 </a>
       </li></ul>
   </div>
-</section><section class="categories-taxonomies row card component">
+</section>
+
+<section class="categories-taxonomies row card component">
       <div class="card-header">
         <h2 class="card-title">
           <a href="https://www.phamduytung.com/categories">categories</a>
@@ -458,59 +635,49 @@ try {
         </h2>
       </div>
       <div class="card-body">
-        <div class="py-2"><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
-            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">29</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
-            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">25</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
-            Llm<span class="badge badge-sm text-white bg-accent ms-1">17</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
-            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">16</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
-            Python<span class="badge badge-sm text-white bg-accent ms-1">14</span></a><a href="https://www.phamduytung.com/tags/mathematics/" class="badge rounded post-taxonomy" title="Mathematics">
-            Mathematics<span class="badge badge-sm text-white bg-accent ms-1">12</span></a><a href="https://www.phamduytung.com/tags/ai-agent/" class="badge rounded post-taxonomy" title="AI Agent">
-            AI Agent<span class="badge badge-sm text-white bg-accent ms-1">10</span></a><a href="https://www.phamduytung.com/tags/to%C3%A1n-h%E1%BB%8Dc/" class="badge rounded post-taxonomy" title="Toán Học">
-            Toán Học<span class="badge badge-sm text-white bg-accent ms-1">8</span></a><a href="https://www.phamduytung.com/tags/tri%E1%BA%BFt-h%E1%BB%8Dc/" class="badge rounded post-taxonomy" title="Triết Học">
-            Triết Học<span class="badge badge-sm text-white bg-accent ms-1">8</span></a><a href="https://www.phamduytung.com/tags/ai/" class="badge rounded post-taxonomy" title="Ai">
-            Ai<span class="badge badge-sm text-white bg-accent ms-1">7</span></a></div>
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">37</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">34</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
+            Llm<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Vật Lý Lượng Tử">
+            Vật Lý Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
       </div>
     </section>
+
     
   </div>
 </aside>
 </div>
     </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
       <li class="nav-item">
-        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community
-</a>
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
       </li><li class="nav-item">
-            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group
-</a>
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
         </li><li class="nav-item">
-            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub
-</a>
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
         </li><li class="nav-item">
-            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle"></i>Contact Us
-</a>
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
         </li><li class="nav-item">
-            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle"></i>Câu hỏi thường gặp
-</a>
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
         </li><li class="nav-item">
-            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả
-</a>
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
         </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
       <li class="nav-item">
-        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs
-</a>
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
       </li><li class="nav-item">
-            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng
-</a>
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
         </li><li class="nav-item">
-            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật
-</a>
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
         </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
       <li class="nav-item">
-        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features
-</a>
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
       </li><li class="nav-item">
-            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên
-</a>
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
         </li></ul></li></ul>
 <div class="copyright mb-2">
   Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
@@ -518,7 +685,7 @@ try {
 <div class="powered-by mb-2">
   Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
 </div></footer>
-<script src="https://www.phamduytung.com/js/main.e788bab0969e53541289578e23a0f66a2ec1102872a9d44b994c80d0601d588a.js" integrity="sha256-54i6sJaeU1QSiVeOI6D2ai7BEChyqdRLmUyA0GAdWIo=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -548,6 +715,5 @@ if ('serviceWorker' in navigator) {
 <script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
     data-ad-client="ca-pub-4644989745435991"
     data-side-slot="2141904911"
-    data-article-slot="2141904911"></script>
-</body>
+    data-article-slot="2141904911"></script></body>
 </html>

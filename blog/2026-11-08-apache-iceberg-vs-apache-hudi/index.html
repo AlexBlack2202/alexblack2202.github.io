@@ -1,0 +1,1544 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Apache Iceberg vs Apache Hudi: Khi nào chọn cái nào, và tại sao chúng khác nhau từ tận ruột? - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Apache Iceberg phù hợp với phân tích đa engine, còn Hudi ưu tiên CDC và cập nhật theo khóa. So sánh snapshot, index, COW, MOR và chi phí vận hành." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Apache Iceberg vs Apache Hudi: Khi nào chọn cái nào, và tại sao chúng khác nhau từ tận ruột?">
+<meta property="og:description" content="Apache Iceberg phù hợp với phân tích đa engine, còn Hudi ưu tiên CDC và cập nhật theo khóa. So sánh snapshot, index, COW, MOR và chi phí vận hành.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-11-08-apache-iceberg-vs-apache-hudi/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-11-08-apache-iceberg-vs-apache-hudi/cover-pearl-glass-v1_hu_5b0439f09238fd86.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Apache Iceberg vs Apache Hudi: Khi nào chọn cái nào, và tại sao chúng khác nhau từ tận ruột?">
+<meta name="twitter:description" content="Apache Iceberg phù hợp với phân tích đa engine, còn Hudi ưu tiên CDC và cập nhật theo khóa. So sánh snapshot, index, COW, MOR và chi phí vận hành.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-11-08-apache-iceberg-vs-apache-hudi/cover-pearl-glass-v1_hu_5b0439f09238fd86.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-11-08T00:00:00&#43;07:00"><meta property="article:modified_time" content="2026-11-08T00:00:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="apache-iceberg"><meta property="article:tag" content="apache-hudi"><meta property="article:tag" content="lakehouse"><meta property="article:tag" content="data-engineering"><meta property="article:tag" content="big-data"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-11-08-apache-iceberg-vs-apache-hudi/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-11-08-apache-iceberg-vs-apache-hudi/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-11-08T00:00:00+07:00","datePublished":"2026-11-08T00:00:00+07:00","description":"Apache Iceberg phù hợp với phân tích đa engine, còn Hudi ưu tiên CDC và cập nhật theo khóa. So sánh snapshot, index, COW, MOR và chi phí vận hành.","headline":"Apache Iceberg vs Apache Hudi: Khi nào chọn cái nào, và tại sao chúng khác nhau từ tận ruột?","image":["https://www.phamduytung.com/site-images/posts/2026-11-08-apache-iceberg-vs-apache-hudi/cover-pearl-glass-v1_hu_5b0439f09238fd86.webp"],"inLanguage":"vi","keywords":"apache-iceberg, apache-hudi, lakehouse, data-engineering, big-data","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-11-08-apache-iceberg-vs-apache-hudi/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-11-08-apache-iceberg-vs-apache-hudi/","wordCount":4987},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-11-08-apache-iceberg-vs-apache-hudi/","name":"Apache Iceberg vs Apache Hudi: Khi nào chọn cái nào, và tại sao chúng khác nhau từ tận ruột?","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=Apache%20Iceberg%20vs%20Apache%20Hudi%3a%20Khi%20n%c3%a0o%20ch%e1%bb%8dn%20c%c3%a1i%20n%c3%a0o%2c%20v%c3%a0%20t%e1%ba%a1i%20sao%20ch%c3%bang%20kh%c3%a1c%20nhau%20t%e1%bb%ab%20t%e1%ba%adn%20ru%e1%bb%99t%3f&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-11-08-apache-iceberg-vs-apache-hudi%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-11-08-apache-iceberg-vs-apache-hudi%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Apache Iceberg vs Apache Hudi: Khi nào chọn cái nào, và tại sao chúng khác nhau từ tận ruột?</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+    
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+    
+
+    
+    
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+    
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-11-08-apache-iceberg-vs-apache-hudi/cover-pearl-glass-v1_hu_5b0439f09238fd86.webp" alt="Apache Iceberg vs Apache Hudi: Khi nào chọn cái nào, và tại sao chúng khác nhau từ tận ruột?" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-11-08-apache-iceberg-vs-apache-hudi/cover-pearl-glass-v1_hu_51245e54f223e1c7.webp 480w, /site-images/posts/2026-11-08-apache-iceberg-vs-apache-hudi/cover-pearl-glass-v1_hu_1e68da79bcca685e.webp 768w, /site-images/posts/2026-11-08-apache-iceberg-vs-apache-hudi/cover-pearl-glass-v1_hu_5b0439f09238fd86.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Apache Iceberg vs Apache Hudi: Khi nào chọn cái nào, và tại sao chúng khác nhau từ tận ruột?
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-11-08 00:00:00 &#43;0700 &#43;07.">
+    08/11/2026
+  </span><span class="post-reading-time">
+    24 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/apache-iceberg/" class="badge post-taxonomy">apache-iceberg</a><a href="https://www.phamduytung.com/tags/apache-hudi/" class="badge post-taxonomy">apache-hudi</a><a href="https://www.phamduytung.com/tags/lakehouse/" class="badge post-taxonomy">lakehouse</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data engineering</a><a href="https://www.phamduytung.com/tags/big-data/" class="badge post-taxonomy">big data</a></span>
+</div>
+<div class="post-content mb-3"><div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#đặt-vấn-đề">Đặt vấn đề</a></li>
+        <li><a href="#bài-toán-chính">Bài toán chính</a></li>
+        <li><a href="#apache-iceberg-nhìn-dữ-liệu-như-thế-nào">Apache Iceberg nhìn dữ liệu như thế nào?</a>
+          <ul>
+            <li><a href="#snapshot-chính-là-trạng-thái-của-bảng">Snapshot chính là trạng thái của bảng</a></li>
+          </ul>
+        </li>
+        <li><a href="#nhưng-update-một-record-trong-iceberg-thì-sao">Nhưng update một record trong Iceberg thì sao?</a></li>
+        <li><a href="#apache-hudi-nhìn-dữ-liệu-khác-một-chút">Apache Hudi nhìn dữ liệu khác một chút</a></li>
+        <li><a href="#file-group-và-file-slice">File Group và File Slice</a></li>
+        <li><a href="#copy-on-write-và-merge-on-read">Copy-on-Write và Merge-on-Read</a>
+          <ul>
+            <li><a href="#copy-on-write">Copy-on-Write</a></li>
+            <li><a href="#merge-on-read">Merge-on-Read</a></li>
+          </ul>
+        </li>
+        <li><a href="#cùng-một-update-iceberg-và-hudi-làm-gì">Cùng một update, Iceberg và Hudi làm gì?</a>
+          <ul>
+            <li><a href="#với-iceberg">Với Iceberg</a></li>
+            <li><a href="#với-hudi">Với Hudi</a></li>
+          </ul>
+        </li>
+        <li><a href="#timeline-trái-tim-của-hudi">Timeline: trái tim của Hudi</a></li>
+        <li><a href="#iceberg-lại-khá-thanh-lịch-ở-metadata">Iceberg lại khá thanh lịch ở metadata</a></li>
+        <li><a href="#hidden-partitioning-một-điểm-mình-rất-thích-ở-iceberg">Hidden Partitioning: một điểm mình rất thích ở Iceberg</a></li>
+        <li><a href="#read-path-iceberg-thường-dễ-thở-hơn">Read path: Iceberg thường dễ thở hơn</a></li>
+        <li><a href="#incremental-processing-hudi-rất-mạnh-ở-đây">Incremental processing: Hudi rất mạnh ở đây</a></li>
+        <li><a href="#compaction-và-clustering-của-hudi-không-phải-một-thứ">Compaction và Clustering của Hudi không phải một thứ</a>
+          <ul>
+            <li><a href="#compaction">Compaction</a></li>
+            <li><a href="#clustering">Clustering</a></li>
+          </ul>
+        </li>
+        <li><a href="#maintenance-iceberg-ít-machinery-hơn-nhưng-không-phải-không-cần-chăm">Maintenance: Iceberg ít machinery hơn, nhưng không phải không cần chăm</a></li>
+        <li><a href="#một-bảng-so-sánh-nhanh">Một bảng so sánh nhanh</a></li>
+        <li><a href="#khi-nào-mình-chọn-iceberg">Khi nào mình chọn Iceberg?</a>
+          <ul>
+            <li><a href="#1-data-chủ-yếu-append">1. Data chủ yếu append</a></li>
+            <li><a href="#2-analytics-là-workload-chính">2. Analytics là workload chính</a></li>
+            <li><a href="#3-có-rất-nhiều-query-engine">3. Có rất nhiều query engine</a></li>
+            <li><a href="#4-partition-layout-sẽ-thay-đổi-theo-thời-gian">4. Partition layout sẽ thay đổi theo thời gian</a></li>
+            <li><a href="#5-muốn-architecture-đơn-giản">5. Muốn architecture đơn giản</a></li>
+          </ul>
+        </li>
+        <li><a href="#khi-nào-mình-chọn-hudi">Khi nào mình chọn Hudi?</a>
+          <ul>
+            <li><a href="#1-cdc-rất-nặng">1. CDC rất nặng</a></li>
+            <li><a href="#2-cần-dữ-liệu-mới-vào-lake-rất-nhanh">2. Cần dữ liệu mới vào lake rất nhanh</a></li>
+            <li><a href="#3-downstream-cũng-incremental">3. Downstream cũng incremental</a></li>
+            <li><a href="#4-late-arriving-data-và-record-ordering-quan-trọng">4. Late arriving data và record ordering quan trọng</a></li>
+          </ul>
+        </li>
+        <li><a href="#nếu-dùng-hudi-thì-chọn-cow-hay-mor">Nếu dùng Hudi thì chọn COW hay MOR?</a>
+          <ul>
+            <li><a href="#chọn-hudi-cow-nếu">Chọn Hudi COW nếu</a></li>
+            <li><a href="#chọn-hudi-mor-nếu">Chọn Hudi MOR nếu</a></li>
+          </ul>
+        </li>
+        <li><a href="#một-ví-dụ-thực-tế-hơn">Một ví dụ thực tế hơn</a></li>
+        <li><a href="#một-nguyên-tắc-mình-hay-dùng">Một nguyên tắc mình hay dùng</a>
+          <ul>
+            <li><a href="#câu-1">Câu 1</a></li>
+            <li><a href="#câu-2">Câu 2</a></li>
+            <li><a href="#câu-3">Câu 3</a></li>
+            <li><a href="#câu-4">Câu 4</a></li>
+          </ul>
+        </li>
+        <li><a href="#iceberg-v3-có-làm-khoảng-cách-với-hudi-nhỏ-lại-không">Iceberg v3 có làm khoảng cách với Hudi nhỏ lại không?</a></li>
+        <li><a href="#còn-concurrency-thì-sao">Còn concurrency thì sao?</a></li>
+        <li><a href="#một-decision-tree-ngắn-gọn">Một decision tree ngắn gọn</a></li>
+        <li><a href="#kết-luận">Kết luận</a></li>
+        <li><a href="#đọc-thêm">Đọc thêm</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="đặt-vấn-đề">Đặt vấn đề<a class="anchor ms-1" href="#đặt-vấn-đề"><i class="fas fa-link"></i></a></h2>
+<p>Không có cái gọi là một file Parquet “được update”.</p>
+<p>Nghe hơi kỳ.</p>
+<p>Mình có một file:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">orders/part-0001.parquet
+</span></span></code></pre></div><p>bên trong chứa một triệu đơn hàng.</p>
+<p>Bây giờ khách hàng đổi địa chỉ của đúng <strong>một đơn hàng</strong>.</p>
+<p>Nếu đây là PostgreSQL thì rất bình thường:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sql" data-lang="sql"><span class="line"><span class="ln">1</span><span class="cl"><span class="k">UPDATE</span><span class="w"> </span><span class="n">orders</span><span class="w">
+</span></span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="k">SET</span><span class="w"> </span><span class="n">address</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;123 Nguyễn Văn A&#39;</span><span class="w">
+</span></span></span><span class="line"><span class="ln">3</span><span class="cl"><span class="k">WHERE</span><span class="w"> </span><span class="n">order_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">42</span><span class="p">;</span><span class="w">
+</span></span></span></code></pre></div><p>Một dòng thay đổi.</p>
+<p>Xong.</p>
+<p>Nhưng Parquet không phải PostgreSQL.</p>
+<p>Parquet giống một cuốn sách đã đóng bìa cứng. Muốn sửa một chữ nằm giữa trang 237, cách đơn giản nhất không phải là lấy bút tẩy chữ đó đi, mà thường là <strong>viết lại một phần cuốn sách</strong>.</p>
+<p>Nếu data lake chứa vài TB thì chuyện này còn khá vui.</p>
+<p>Nếu nó chứa:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">10 TB
+</span></span><span class="line"><span class="ln">2</span><span class="cl">100 TB
+</span></span><span class="line"><span class="ln">3</span><span class="cl">1 PB
+</span></span><span class="line"><span class="ln">4</span><span class="cl">10 PB
+</span></span></code></pre></div><p>thì mỗi lần có vài nghìn record thay đổi mà hệ thống cứ chạy đi đọc, shuffle rồi viết lại hàng GB dữ liệu, cụm Spark sẽ bắt đầu thở như con trâu kéo xe lên đèo.</p>
+<p>Đây chính là mảnh đất mà các <strong>lakehouse table format</strong> xuất hiện.</p>
+<p>Ba cái tên thường được nhắc đến nhất là:</p>
+<ul>
+<li>Apache Iceberg</li>
+<li>Apache Hudi</li>
+<li>Delta Lake</li>
+</ul>
+<p>Ở bài này mình chỉ tập trung vào:</p>
+<p><strong>Apache Iceberg vs Apache Hudi.</strong></p>
+<p>Khi so sánh, mình tách phiên bản của đặc tả bảng khỏi phiên bản thư viện và engine. Phần về Iceberg đề cập format v2 và v3. Phần về Hudi dựa trên technical specification cho table version 9. <a href="https://iceberg.apache.org/spec/" target="_blank" rel="noopener noreferrer">Đặc tả Iceberg</a> · <a href="https://hudi.apache.org/learn/tech-specs/" target="_blank" rel="noopener noreferrer">Đặc tả Hudi</a>.</p>
+<p>Nhìn bên ngoài, chúng khá giống nhau.</p>
+<p>Cả hai đều có:</p>
+<ul>
+<li>transaction</li>
+<li>snapshot</li>
+<li>time travel</li>
+<li>schema evolution</li>
+<li>update/delete</li>
+<li>chạy trên object storage như S3</li>
+<li>Spark/Flink integration</li>
+<li>compaction</li>
+<li>metadata để tránh phải <code>list</code> cả núi file</li>
+</ul>
+<p>Nhưng nếu chỉ nhìn bảng feature rồi tick ô:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Iceberg: ✓
+</span></span><span class="line"><span class="ln">2</span><span class="cl">Hudi:    ✓
+</span></span></code></pre></div><p>thì rất dễ chọn sai.</p>
+<p>Bởi vì khác biệt quan trọng nhất nằm sâu hơn:</p>
+<blockquote>
+<p><strong>Iceberg tư duy chủ yếu theo file và snapshot.</strong></p>
+</blockquote>
+<p>Còn:</p>
+<blockquote>
+<p><strong>Hudi tư duy mạnh theo record, file group và dòng thời gian thay đổi.</strong></p>
+</blockquote>
+<p>Đây là một khác biệt nhỏ trên giấy nhưng khi dataset lên hàng chục TB và mỗi giây vài chục nghìn update, nó trở thành khác biệt rất lớn.</p>
+<h2 id="bài-toán-chính">Bài toán chính<a class="anchor ms-1" href="#bài-toán-chính"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử chúng ta có bảng:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">orders
+</span></span></code></pre></div><p>với:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">10 tỷ records
+</span></span><span class="line"><span class="ln">2</span><span class="cl">10 TB dữ liệu
+</span></span><span class="line"><span class="ln">3</span><span class="cl">100.000 file Parquet
+</span></span></code></pre></div><p>Mỗi 5 phút Kafka gửi vào:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">100.000 thay đổi
+</span></span></code></pre></div><p>bao gồm:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">INSERT
+</span></span><span class="line"><span class="ln">2</span><span class="cl">UPDATE
+</span></span><span class="line"><span class="ln">3</span><span class="cl">DELETE
+</span></span></code></pre></div><p>Ví dụ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">order_id=1001 UPDATE status=&#39;DELIVERED&#39;
+</span></span><span class="line"><span class="ln">2</span><span class="cl">order_id=8921 UPDATE address=&#39;...&#39;
+</span></span><span class="line"><span class="ln">3</span><span class="cl">order_id=4432 DELETE
+</span></span><span class="line"><span class="ln">4</span><span class="cl">...
+</span></span></code></pre></div><p>Câu hỏi đầu tiên không phải:</p>
+<blockquote>
+<p>Làm sao update?</p>
+</blockquote>
+<p>Mà là:</p>
+<blockquote>
+<p>Record <code>order_id=8921</code> đang nằm trong file Parquet nào?</p>
+</blockquote>
+<p>Đây là câu hỏi nghe như trẻ con hỏi:</p>
+<blockquote>
+<p>“Con gấu bông của con đâu?”</p>
+</blockquote>
+<p>Nhưng nếu nhà bạn rộng 10 PB và có 100 triệu cái tủ thì vấn đề bắt đầu hơi căng.</p>
+<p>Và đây là chỗ Iceberg và Hudi bắt đầu rẽ sang hai con đường khác nhau.</p>
+<h2 id="apache-iceberg-nhìn-dữ-liệu-như-thế-nào">Apache Iceberg nhìn dữ liệu như thế nào?<a class="anchor ms-1" href="#apache-iceberg-nhìn-dữ-liệu-như-thế-nào"><i class="fas fa-link"></i></a></h2>
+<p>Một bảng Iceberg đại khái có cấu trúc:</p>
+<div class="mermaid">
+flowchart TD
+    A[Catalog] --> B[metadata.json]
+    B --> C[Snapshot]
+    C --> D[Manifest List]
+
+    D --> E1[Manifest 1]
+    D --> E2[Manifest 2]
+    D --> E3[Manifest 3]
+
+    E1 --> F1[Parquet File]
+    E1 --> F2[Parquet File]
+    E2 --> F3[Parquet File]
+    E3 --> F4[Parquet File]
+</div>
+
+<p>Điểm quan trọng:</p>
+<p><strong>Iceberg không quản lý dữ liệu bằng directory listing.</strong></p>
+<p>Nó biết chính xác snapshot hiện tại gồm những file nào.</p>
+<p>Trong Iceberg v2 và v3, một snapshot trỏ tới một <code>manifest list</code>. Danh sách này trỏ tới các manifest, mỗi manifest mô tả data files hoặc delete files. Với data file, metadata có thể gồm:</p>
+<ul>
+<li>partition</li>
+<li>số record</li>
+<li>min/max của column</li>
+<li>null count</li>
+<li>file path</li>
+<li>file size</li>
+</ul>
+<p>Iceberg dùng thống kê partition ở manifest list để lọc các manifest, rồi dùng thông tin partition và thống kê cột trong từng manifest để loại các file không thể khớp điều kiện truy vấn. <a href="https://iceberg.apache.org/spec/" target="_blank" rel="noopener noreferrer">Đặc tả Iceberg về manifest và scan planning</a>.</p>
+<p>Ví dụ query:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sql" data-lang="sql"><span class="line"><span class="ln">1</span><span class="cl"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w">
+</span></span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w">
+</span></span></span><span class="line"><span class="ln">3</span><span class="cl"><span class="k">WHERE</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="s1">&#39;2026-08-01&#39;</span><span class="w">
+</span></span></span><span class="line"><span class="ln">4</span><span class="cl"><span class="k">AND</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="s1">&#39;2026-08-02&#39;</span><span class="p">;</span><span class="w">
+</span></span></span></code></pre></div><p>Iceberg có thể đi:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln"> 1</span><span class="cl">Snapshot
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">   ↓
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">Manifest List
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">   ↓
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">lọc manifest
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">   ↓
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">Manifest
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">   ↓
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">lọc data file
+</span></span><span class="line"><span class="ln">10</span><span class="cl">   ↓
+</span></span><span class="line"><span class="ln">11</span><span class="cl">Parquet
+</span></span></code></pre></div><p>Thay vì:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Ê S3.
+</span></span><span class="line"><span class="ln">2</span><span class="cl">
+</span></span><span class="line"><span class="ln">3</span><span class="cl">Cho tao list 100 triệu file ra đây.
+</span></span></code></pre></div><p>Object storage chắc cũng muốn khóc.</p>
+<h3 id="snapshot-chính-là-trạng-thái-của-bảng">Snapshot chính là trạng thái của bảng<a class="anchor ms-1" href="#snapshot-chính-là-trạng-thái-của-bảng"><i class="fas fa-link"></i></a></h3>
+<p>Giả sử snapshot đầu:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Snapshot 100
+</span></span><span class="line"><span class="ln">2</span><span class="cl">
+</span></span><span class="line"><span class="ln">3</span><span class="cl">A.parquet
+</span></span><span class="line"><span class="ln">4</span><span class="cl">B.parquet
+</span></span><span class="line"><span class="ln">5</span><span class="cl">C.parquet
+</span></span></code></pre></div><p>Sau một operation:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Snapshot 101
+</span></span><span class="line"><span class="ln">2</span><span class="cl">
+</span></span><span class="line"><span class="ln">3</span><span class="cl">A.parquet
+</span></span><span class="line"><span class="ln">4</span><span class="cl">B2.parquet
+</span></span><span class="line"><span class="ln">5</span><span class="cl">C.parquet
+</span></span></code></pre></div><p><code>B.parquet</code> không cần bị chỉnh sửa tại chỗ.</p>
+<p>Iceberg tạo file mới:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">B2.parquet
+</span></span></code></pre></div><p>rồi commit một metadata tree mới.</p>
+<p>Đây là tư tưởng:</p>
+<blockquote>
+<p><strong>Data file bất biến. Table state thay đổi bằng metadata.</strong></p>
+</blockquote>
+<p>Iceberg commit bằng optimistic concurrency: writer tạo metadata mới rồi cố atomic-swap metadata hiện tại. Nếu writer khác commit trước, operation có thể được kiểm tra lại trên trạng thái mới và thử commit lại.</p>
+<p>Nhìn từ xa nó hơi giống Git.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">commit A
+</span></span><span class="line"><span class="ln">2</span><span class="cl">   |
+</span></span><span class="line"><span class="ln">3</span><span class="cl">commit B
+</span></span><span class="line"><span class="ln">4</span><span class="cl">   |
+</span></span><span class="line"><span class="ln">5</span><span class="cl">commit C
+</span></span></code></pre></div><p>Mỗi commit không cần photocopy toàn bộ repository.</p>
+<p>Nó chỉ mô tả:</p>
+<blockquote>
+<p>Trạng thái mới khác trạng thái cũ chỗ nào.</p>
+</blockquote>
+<h2 id="nhưng-update-một-record-trong-iceberg-thì-sao">Nhưng update một record trong Iceberg thì sao?<a class="anchor ms-1" href="#nhưng-update-một-record-trong-iceberg-thì-sao"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">B.parquet
+</span></span></code></pre></div><p>có một triệu record.</p>
+<p>Ta chạy:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sql" data-lang="sql"><span class="line"><span class="ln">1</span><span class="cl"><span class="n">MERGE</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="n">t</span><span class="w">
+</span></span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="k">USING</span><span class="w"> </span><span class="n">updates</span><span class="w"> </span><span class="n">u</span><span class="w">
+</span></span></span><span class="line"><span class="ln">3</span><span class="cl"><span class="k">ON</span><span class="w"> </span><span class="n">t</span><span class="p">.</span><span class="n">order_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">u</span><span class="p">.</span><span class="n">order_id</span><span class="w">
+</span></span></span><span class="line"><span class="ln">4</span><span class="cl"><span class="w">
+</span></span></span><span class="line"><span class="ln">5</span><span class="cl"><span class="k">WHEN</span><span class="w"> </span><span class="n">MATCHED</span><span class="w"> </span><span class="k">THEN</span><span class="w">
+</span></span></span><span class="line"><span class="ln">6</span><span class="cl"><span class="k">UPDATE</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="o">*</span><span class="w">
+</span></span></span></code></pre></div><p>Vấn đề vẫn quay về câu hỏi:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">order_id=8921 nằm trong file nào?
+</span></span></code></pre></div><p>Metadata của Iceberg cho phép engine loại file dựa trên những điều kiện như:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">File nào có khả năng chứa:
+</span></span><span class="line"><span class="ln">2</span><span class="cl">
+</span></span><span class="line"><span class="ln">3</span><span class="cl">created_at &gt;= 2026-08-01
+</span></span><span class="line"><span class="ln">4</span><span class="cl">price BETWEEN 10 AND 20
+</span></span><span class="line"><span class="ln">5</span><span class="cl">country = VN
+</span></span></code></pre></div><p>chứ Iceberg không có một built-in record index kiểu:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">8921 → file-group-873
+</span></span></code></pre></div><p>Hudi thì có.</p>
+<p>Đây là khác biệt rất lớn.</p>
+<p>Spark có thể chạy <code>MERGE INTO</code>, <code>UPDATE</code> và <code>DELETE</code> khi bật Iceberg Spark extensions theo yêu cầu của từng lệnh. Với copy-on-write, <code>MERGE INTO</code> ghi lại những data file có record bị ảnh hưởng. Iceberg v2 cũng định nghĩa delete files để biểu diễn row-level deletes. V3 bổ sung deletion vector và row lineage. Cách engine thực thi phụ thuộc vào engine, phiên bản format và cấu hình ghi của bảng. <a href="https://iceberg.apache.org/docs/latest/spark-writes/" target="_blank" rel="noopener noreferrer">Spark Writes</a> · <a href="https://iceberg.apache.org/spec/" target="_blank" rel="noopener noreferrer">Đặc tả Iceberg</a>.</p>
+<p>Đây là chi tiết khá quan trọng.</p>
+<p>Đừng đọc:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Iceberg supports UPDATE
+</span></span></code></pre></div><p>rồi suy ra:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Iceberg update giống PostgreSQL UPDATE
+</span></span></code></pre></div><p>Hai việc hoàn toàn khác nhau.</p>
+<h2 id="apache-hudi-nhìn-dữ-liệu-khác-một-chút">Apache Hudi nhìn dữ liệu khác một chút<a class="anchor ms-1" href="#apache-hudi-nhìn-dữ-liệu-khác-một-chút"><i class="fas fa-link"></i></a></h2>
+<p>Hudi ban đầu được tạo ra để giải quyết một vấn đề rất cụ thể:</p>
+<blockquote>
+<p>Data lake có rất nhiều record liên tục thay đổi thì sao?</p>
+</blockquote>
+<p>Do đó Hudi có hơi hướng giống storage engine hơn.</p>
+<p>Một trong những abstraction quan trọng nhất là:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">record
+</span></span><span class="line"><span class="ln">2</span><span class="cl">  ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">file group
+</span></span></code></pre></div><p>Index của Hudi ánh xạ khóa tới file group. Với index toàn cục, phạm vi tra cứu là cả bảng. Với index theo partition, việc tra cứu dựa trên cặp partition path và record key. Hudi hỗ trợ Bloom, bucket, simple index và record-level index trong metadata table. <a href="https://hudi.apache.org/docs/indexes/" target="_blank" rel="noopener noreferrer">Các loại index của Hudi</a>.</p>
+<p>Có thể hình dung:</p>
+<div class="mermaid">
+flowchart TD
+    A[order_id = 8921] --> B[Hudi Index]
+    B --> C[File Group 37]
+
+    C --> D[Base File]
+    C --> E[Log File 1]
+    C --> F[Log File 2]
+    C --> G[Log File 3]
+</div>
+
+<p>Thay vì hỏi:</p>
+<blockquote>
+<p>Trong 100.000 file kia record 8921 nằm đâu?</p>
+</blockquote>
+<p>Hudi cố gắng trả lời:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">8921
+</span></span><span class="line"><span class="ln">2</span><span class="cl"> ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">file group 37
+</span></span></code></pre></div><p>Đột nhiên bài toán thay đổi.</p>
+<p>Ta không còn phải mò kim trong cả cánh đồng.</p>
+<p>Ta đã biết cái kim nằm trong cái hộp nào.</p>
+<h2 id="file-group-và-file-slice">File Group và File Slice<a class="anchor ms-1" href="#file-group-và-file-slice"><i class="fas fa-link"></i></a></h2>
+<p>Một <code>file group</code> của Hudi có thể tồn tại qua nhiều phiên bản.</p>
+<p>Trong đó tại một thời điểm ta có một <code>file slice</code>.</p>
+<p>Ví dụ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">File Group A
+</span></span><span class="line"><span class="ln">2</span><span class="cl">
+</span></span><span class="line"><span class="ln">3</span><span class="cl">base_001.parquet
+</span></span><span class="line"><span class="ln">4</span><span class="cl">    +
+</span></span><span class="line"><span class="ln">5</span><span class="cl">log_002
+</span></span><span class="line"><span class="ln">6</span><span class="cl">    +
+</span></span><span class="line"><span class="ln">7</span><span class="cl">log_003
+</span></span></code></pre></div><p>Một file slice có thể gồm base file và các log file đi kèm. Một số slice của bảng Merge-on-Read chỉ chứa log file. <a href="https://hudi.apache.org/learn/tech-specs/" target="_blank" rel="noopener noreferrer">Đặc tả Hudi về file group và file slice</a>.</p>
+<p>Ở ví dụ trên, file slice gồm:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Base file
+</span></span><span class="line"><span class="ln">2</span><span class="cl">+
+</span></span><span class="line"><span class="ln">3</span><span class="cl">những delta log áp dụng lên nó
+</span></span></code></pre></div><p>Và từ đây Hudi đưa ra hai chiến thuật.</p>
+<h2 id="copy-on-write-và-merge-on-read">Copy-on-Write và Merge-on-Read<a class="anchor ms-1" href="#copy-on-write-và-merge-on-read"><i class="fas fa-link"></i></a></h2>
+<h3 id="copy-on-write">Copy-on-Write<a class="anchor ms-1" href="#copy-on-write"><i class="fas fa-link"></i></a></h3>
+<p>Copy-on-Write hay COW khá dễ hiểu.</p>
+<p>Có:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">file.parquet
+</span></span></code></pre></div><p>Record bên trong bị update.</p>
+<p>Hudi tạo:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">file-v2.parquet
+</span></span></code></pre></div><p>đã chứa dữ liệu mới.</p>
+<p>Sau commit:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">file-v1.parquet
+</span></span></code></pre></div><p>trở thành phiên bản cũ.</p>
+<p>Ưu điểm:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Query rất đơn giản
+</span></span><span class="line"><span class="ln">2</span><span class="cl">↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">đọc Parquet
+</span></span></code></pre></div><p>Nhược điểm:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">UPDATE
+</span></span><span class="line"><span class="ln">2</span><span class="cl">↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">rewrite Parquet
+</span></span></code></pre></div><p>Nếu update rất thường xuyên thì write amplification bắt đầu lớn.</p>
+<h3 id="merge-on-read">Merge-on-Read<a class="anchor ms-1" href="#merge-on-read"><i class="fas fa-link"></i></a></h3>
+<p>Merge-on-Read hay MOR thì láu cá hơn.</p>
+<p>Thay vì ngay lập tức viết lại:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">500 MB Parquet
+</span></span></code></pre></div><p>chỉ vì:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">100 KB update
+</span></span></code></pre></div><p>Hudi ghi update vào log.</p>
+<div class="mermaid">
+flowchart LR
+    A[Base Parquet 500 MB]
+    B[Update 100 KB]
+    C[Update 200 KB]
+    D[Update 50 KB]
+
+    A --> E[Snapshot Reader]
+    B --> E
+    C --> E
+    D --> E
+
+    E --> F[Latest State]
+</div>
+
+<p>Viết nhanh hơn.</p>
+<p>Nhưng món nợ không biến mất.</p>
+<p>Nó chỉ được dời sang tương lai.</p>
+<p>Khi đọc snapshot:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Base
+</span></span><span class="line"><span class="ln">2</span><span class="cl">+
+</span></span><span class="line"><span class="ln">3</span><span class="cl">Log
+</span></span><span class="line"><span class="ln">4</span><span class="cl">+
+</span></span><span class="line"><span class="ln">5</span><span class="cl">Log
+</span></span><span class="line"><span class="ln">6</span><span class="cl">+
+</span></span><span class="line"><span class="ln">7</span><span class="cl">Log
+</span></span></code></pre></div><p>phải được merge.</p>
+<p>Và sau một thời gian Hudi chạy:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">COMPACTION
+</span></span></code></pre></div><p>để biến:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">base + log + log + log
+</span></span></code></pre></div><p>thành:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">base-new.parquet
+</span></span></code></pre></div><p>Compaction hợp nhất delta log với base file để giảm lượng dữ liệu snapshot reader phải đọc và gộp. <a href="https://hudi.apache.org/docs/compaction/" target="_blank" rel="noopener noreferrer">Compaction của Hudi</a>.</p>
+<p>Nó khá giống việc bạn không rửa chén ngay.</p>
+<p>Ăn xong:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">bỏ chén vào bồn
+</span></span></code></pre></div><p>Ăn tiếp:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">bỏ thêm
+</span></span></code></pre></div><p>Tối:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">COMPACTION()
+</span></span></code></pre></div><p>Không phải không rửa.</p>
+<p>Chỉ là <strong>rửa theo batch</strong>.</p>
+<h2 id="cùng-một-update-iceberg-và-hudi-làm-gì">Cùng một update, Iceberg và Hudi làm gì?<a class="anchor ms-1" href="#cùng-một-update-iceberg-và-hudi-làm-gì"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Dataset: 10 TB
+</span></span><span class="line"><span class="ln">2</span><span class="cl">Updates: 100.000 records
+</span></span></code></pre></div><h3 id="với-iceberg">Với Iceberg<a class="anchor ms-1" href="#với-iceberg"><i class="fas fa-link"></i></a></h3>
+<p>Một cách triển khai <code>MERGE</code> thường có hình dạng logic:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">incoming updates
+</span></span><span class="line"><span class="ln">2</span><span class="cl">       ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">join với target
+</span></span><span class="line"><span class="ln">4</span><span class="cl">       ↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">tìm affected files
+</span></span><span class="line"><span class="ln">6</span><span class="cl">       ↓
+</span></span><span class="line"><span class="ln">7</span><span class="cl">rewrite / delete representation
+</span></span><span class="line"><span class="ln">8</span><span class="cl">       ↓
+</span></span><span class="line"><span class="ln">9</span><span class="cl">new snapshot
+</span></span></code></pre></div><p>Có thể tách chi phí ghi theo copy-on-write thành bốn nhóm:</p>
+$$
+C_{\mathrm{Iceberg,COW}} = C_{\mathrm{locate}} + C_{\mathrm{shuffle}} + C_{\mathrm{rewrite}} + C_{\mathrm{commit}}
+$$<p>Không phải lúc nào cũng scan 10 TB.</p>
+<p>Partition pruning, metadata statistics và engine optimization có thể loại bỏ rất nhiều file.</p>
+<p>Nhưng nếu khóa dùng trong điều kiện join là:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">order_id
+</span></span></code></pre></div><p>phân bố khắp bảng và update chạm vào rất nhiều partition thì việc tìm record có thể trở nên đắt.</p>
+<h3 id="với-hudi">Với Hudi<a class="anchor ms-1" href="#với-hudi"><i class="fas fa-link"></i></a></h3>
+<p>Hudi có thể đi:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">incoming update
+</span></span><span class="line"><span class="ln">2</span><span class="cl">      ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">index lookup
+</span></span><span class="line"><span class="ln">4</span><span class="cl">      ↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">file group
+</span></span><span class="line"><span class="ln">6</span><span class="cl">      ↓
+</span></span><span class="line"><span class="ln">7</span><span class="cl">update
+</span></span></code></pre></div><p>Nếu là COW:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">index lookup
+</span></span><span class="line"><span class="ln">2</span><span class="cl">     ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">affected file groups
+</span></span><span class="line"><span class="ln">4</span><span class="cl">     ↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">rewrite base files
+</span></span></code></pre></div><p>Nếu là MOR:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">index lookup
+</span></span><span class="line"><span class="ln">2</span><span class="cl">     ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">affected file groups
+</span></span><span class="line"><span class="ln">4</span><span class="cl">     ↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">append delta log
+</span></span></code></pre></div><p>Nếu tính cả phần bảo trì phát sinh sau khi ghi, chi phí của MOR có thể được tách như sau:</p>
+$$
+C_{\mathrm{Hudi,MOR}} = C_{\mathrm{index}} + C_{\mathrm{log\text{-}write}} + C_{\mathrm{commit}} + C_{\mathrm{future\text{-}compaction}}
+$$<p>Đó chính là lý do Hudi hấp dẫn với CDC.</p>
+<p>Hudi được thiết kế để index record key tới file group, nhờ đó incoming update không nhất thiết phải join với toàn bộ target table để xác định vị trí record.</p>
+<p>Nhưng nhớ một điều:</p>
+<blockquote>
+<p>Không có bữa trưa miễn phí.</p>
+</blockquote>
+<p>Iceberg trả nhiều chi phí ở write/merge.</p>
+<p>Hudi MOR đẩy một phần chi phí về:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">index maintenance
+</span></span><span class="line"><span class="ln">2</span><span class="cl">compaction
+</span></span><span class="line"><span class="ln">3</span><span class="cl">log merging
+</span></span><span class="line"><span class="ln">4</span><span class="cl">clustering
+</span></span><span class="line"><span class="ln">5</span><span class="cl">cleaning
+</span></span></code></pre></div><p>Vật lý không cho chúng ta chạy thoát.</p>
+<p>Ta chỉ chuyển cái giá từ túi quần trái sang túi quần phải.</p>
+<h2 id="timeline-trái-tim-của-hudi">Timeline: trái tim của Hudi<a class="anchor ms-1" href="#timeline-trái-tim-của-hudi"><i class="fas fa-link"></i></a></h2>
+<p>Nếu snapshot là một abstraction trung tâm của Iceberg thì một abstraction cực kỳ quan trọng của Hudi là:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Timeline
+</span></span></code></pre></div><p>Trong <code>.hoodie/timeline</code>, Hudi lưu các action như:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">COMMIT
+</span></span><span class="line"><span class="ln">2</span><span class="cl">DELTA_COMMIT
+</span></span><span class="line"><span class="ln">3</span><span class="cl">COMPACTION
+</span></span><span class="line"><span class="ln">4</span><span class="cl">CLUSTERING
+</span></span><span class="line"><span class="ln">5</span><span class="cl">CLEAN
+</span></span><span class="line"><span class="ln">6</span><span class="cl">INDEXING
+</span></span><span class="line"><span class="ln">7</span><span class="cl">ROLLBACK
+</span></span><span class="line"><span class="ln">8</span><span class="cl">SAVEPOINT
+</span></span><span class="line"><span class="ln">9</span><span class="cl">RESTORE
+</span></span></code></pre></div><p>Một action đi qua các trạng thái:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">REQUESTED
+</span></span><span class="line"><span class="ln">2</span><span class="cl">   ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">INFLIGHT
+</span></span><span class="line"><span class="ln">4</span><span class="cl">   ↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">COMPLETED
+</span></span></code></pre></div><p>Timeline ghi lịch sử các thao tác và trạng thái của bảng. Hudi dùng nó để quản lý cả thao tác ghi lẫn các table service như compaction và clustering. <a href="https://hudi.apache.org/docs/timeline/" target="_blank" rel="noopener noreferrer">Timeline của Hudi</a>.</p>
+<p>Đây là lý do mình nói Hudi có cảm giác giống:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">storage engine
+</span></span></code></pre></div><p>hơn là chỉ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">file format
+</span></span></code></pre></div><p>Nó có rất nhiều thứ đang chạy bên dưới sàn nhà.</p>
+<h2 id="iceberg-lại-khá-thanh-lịch-ở-metadata">Iceberg lại khá thanh lịch ở metadata<a class="anchor ms-1" href="#iceberg-lại-khá-thanh-lịch-ở-metadata"><i class="fas fa-link"></i></a></h2>
+<p>Iceberg đi theo con đường khác.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">metadata.json
+</span></span><span class="line"><span class="ln">2</span><span class="cl">    ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">snapshot
+</span></span><span class="line"><span class="ln">4</span><span class="cl">    ↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">manifest list
+</span></span><span class="line"><span class="ln">6</span><span class="cl">    ↓
+</span></span><span class="line"><span class="ln">7</span><span class="cl">manifest
+</span></span><span class="line"><span class="ln">8</span><span class="cl">    ↓
+</span></span><span class="line"><span class="ln">9</span><span class="cl">data files
+</span></span></code></pre></div><p>Metadata tree chính là index ở cấp <strong>file</strong>.</p>
+<p>Ví dụ một file có:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">min(order_id) = 1
+</span></span><span class="line"><span class="ln">2</span><span class="cl">max(order_id) = 100000
+</span></span></code></pre></div><p>query:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sql" data-lang="sql"><span class="line"><span class="ln">1</span><span class="cl"><span class="k">WHERE</span><span class="w"> </span><span class="n">order_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">900000000</span><span class="w">
+</span></span></span></code></pre></div><p>thì Iceberg có thể biết:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">không cần đọc file này
+</span></span></code></pre></div><p>Các file-level statistics và partition statistics được dùng ngay trong bước planning để loại file không thể chứa kết quả.</p>
+<p>Đây là kiểu index cực kỳ hợp với analytics.</p>
+<p>Một OLAP query hiếm khi hỏi:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">record 812731892 ở đâu?
+</span></span></code></pre></div><p>Nó thường hỏi:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sql" data-lang="sql"><span class="line"><span class="ln">1</span><span class="cl"><span class="k">SELECT</span><span class="w"> </span><span class="n">category</span><span class="p">,</span><span class="w">
+</span></span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="w">       </span><span class="k">SUM</span><span class="p">(</span><span class="n">revenue</span><span class="p">)</span><span class="w">
+</span></span></span><span class="line"><span class="ln">3</span><span class="cl"><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w">
+</span></span></span><span class="line"><span class="ln">4</span><span class="cl"><span class="k">WHERE</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="p">...</span><span class="w">
+</span></span></span><span class="line"><span class="ln">5</span><span class="cl"><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">category</span><span class="p">;</span><span class="w">
+</span></span></span></code></pre></div><p>Tức là:</p>
+<blockquote>
+<p>Hãy loại bỏ càng nhiều file càng tốt rồi scan một cục dữ liệu lớn thật nhanh.</p>
+</blockquote>
+<p>Iceberg cực kỳ hợp với triết lý đó.</p>
+<h2 id="hidden-partitioning-một-điểm-mình-rất-thích-ở-iceberg">Hidden Partitioning: một điểm mình rất thích ở Iceberg<a class="anchor ms-1" href="#hidden-partitioning-một-điểm-mình-rất-thích-ở-iceberg"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử bảng ban đầu partition:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">day(created_at)
+</span></span></code></pre></div><p>Sau vài năm dữ liệu lớn hơn.</p>
+<p>Ta muốn đổi thành:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">hour(created_at)
+</span></span></code></pre></div><p>Trong kiểu Hive truyền thống, application thường phải biết partition column:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">created_date
+</span></span></code></pre></div><p>và query có thể bị gắn chặt vào physical layout.</p>
+<p>Iceberg tách:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">logical data
+</span></span></code></pre></div><p>khỏi:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">physical partition
+</span></span></code></pre></div><p>Ta chỉ query:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sql" data-lang="sql"><span class="line"><span class="ln">1</span><span class="cl"><span class="k">WHERE</span><span class="w"> </span><span class="n">created_at</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="p">...</span><span class="w">
+</span></span></span></code></pre></div><p>Iceberg tự transform predicate sang partition tương ứng.</p>
+<p>Đây gọi là:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">hidden partitioning
+</span></span></code></pre></div><p>Khi partition spec đổi từ ngày sang giờ, file cũ vẫn có thể giữ cách phân vùng theo ngày và file mới dùng cách phân vùng theo giờ. Truy vấn tiếp tục lọc theo <code>created_at</code>, còn Iceberg diễn giải điều kiện theo spec áp dụng cho từng nhóm file. <a href="https://iceberg.apache.org/docs/latest/partitioning/" target="_blank" rel="noopener noreferrer">Partitioning trong Iceberg</a>.</p>
+<p>Với hệ thống tồn tại 5-10 năm, đây không phải chuyện trang trí.</p>
+<p>Nó là một món quà gửi cho thằng developer tương lai.</p>
+<p>Mà rất có thể thằng developer tương lai đó vẫn là mình.</p>
+<h2 id="read-path-iceberg-thường-dễ-thở-hơn">Read path: Iceberg thường dễ thở hơn<a class="anchor ms-1" href="#read-path-iceberg-thường-dễ-thở-hơn"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử workload chủ yếu:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">INSERT
+</span></span><span class="line"><span class="ln">2</span><span class="cl">INSERT
+</span></span><span class="line"><span class="ln">3</span><span class="cl">INSERT
+</span></span><span class="line"><span class="ln">4</span><span class="cl">INSERT
+</span></span><span class="line"><span class="ln">5</span><span class="cl">QUERY
+</span></span><span class="line"><span class="ln">6</span><span class="cl">QUERY
+</span></span><span class="line"><span class="ln">7</span><span class="cl">QUERY
+</span></span></code></pre></div><p>Iceberg rất hợp.</p>
+<p>Query engine:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">snapshot
+</span></span><span class="line"><span class="ln">2</span><span class="cl">↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">manifest pruning
+</span></span><span class="line"><span class="ln">4</span><span class="cl">↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">Parquet pruning
+</span></span><span class="line"><span class="ln">6</span><span class="cl">↓
+</span></span><span class="line"><span class="ln">7</span><span class="cl">vectorized scan
+</span></span></code></pre></div><p>Rất sạch.</p>
+<p>Hudi COW cũng tương tự:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Parquet
+</span></span><span class="line"><span class="ln">2</span><span class="cl">↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">query
+</span></span></code></pre></div><p>Nhưng Hudi MOR snapshot query có thể cần:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">base file
+</span></span><span class="line"><span class="ln">2</span><span class="cl">+
+</span></span><span class="line"><span class="ln">3</span><span class="cl">delta logs
+</span></span><span class="line"><span class="ln">4</span><span class="cl">↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">merge
+</span></span><span class="line"><span class="ln">6</span><span class="cl">↓
+</span></span><span class="line"><span class="ln">7</span><span class="cl">result
+</span></span></code></pre></div><p>Đồng nghĩa read path có thêm việc.</p>
+<p>Chế độ read-optimized của Hudi đọc base files, nên có thể bỏ lỡ các thay đổi vẫn nằm trong delta logs. <a href="https://hudi.apache.org/docs/table_types/" target="_blank" rel="noopener noreferrer">Các kiểu truy vấn của Hudi</a>.</p>
+<p>Đây là trade-off rất rõ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Freshness ←──────────────→ Query speed
+</span></span></code></pre></div><p>MOR cho phép ta lựa chọn mình muốn đứng đâu trên cái dây đó.</p>
+<h2 id="incremental-processing-hudi-rất-mạnh-ở-đây">Incremental processing: Hudi rất mạnh ở đây<a class="anchor ms-1" href="#incremental-processing-hudi-rất-mạnh-ở-đây"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử bảng <code>orders</code> có:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">10 tỷ records
+</span></span></code></pre></div><p>Nhưng từ 12:00 đến 12:05 chỉ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">200.000 records
+</span></span></code></pre></div><p>thay đổi.</p>
+<p>Pipeline tiếp theo không muốn chạy:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sql" data-lang="sql"><span class="line"><span class="ln">1</span><span class="cl"><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w">
+</span></span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="p">;</span><span class="w">
+</span></span></span></code></pre></div><p>nữa.</p>
+<p>Nó chỉ muốn:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Cho tao những gì thay đổi từ checkpoint X.
+</span></span></code></pre></div><p>Hudi coi incremental processing là first-class concept.</p>
+<p>Có thể đọc:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">changes between commit A and commit B
+</span></span></code></pre></div><p>Hudi hỗ trợ incremental query và CDC query. Chế độ incremental thông thường trả về giá trị mới nhất của các record đã ghi trong khoảng truy vấn. CDC dùng khi downstream cần từng sự kiện thay đổi, kể cả cập nhật hoặc xóa. Ảnh trước và sau thay đổi phụ thuộc cấu hình supplemental logging. <a href="https://hudi.apache.org/docs/sql_queries/" target="_blank" rel="noopener noreferrer">Hudi SQL Queries</a>.</p>
+<p>Iceberg cũng có incremental/streaming read.</p>
+<p>Nhưng cần nhìn kỹ semantics.</p>
+<p>Với Spark Structured Streaming, luồng đọc incremental chuẩn của Iceberg xử lý append snapshots. Overwrite và delete snapshots mặc định làm truy vấn báo lỗi. Cấu hình bỏ qua các snapshot đó chỉ phù hợp khi consumer có thể bỏ qua những thay đổi tương ứng. Nếu downstream chạy theo batch, thủ tục <code>create_changelog_view</code> của Spark có thể dựng một view các thay đổi giữa hai snapshot. <a href="https://iceberg.apache.org/docs/latest/spark-structured-streaming/" target="_blank" rel="noopener noreferrer">Iceberg Spark Structured Streaming</a> · <a href="https://iceberg.apache.org/docs/latest/spark-procedures/" target="_blank" rel="noopener noreferrer">Iceberg Spark Procedures</a>.</p>
+<p>Đây là một khác biệt rất đáng quan tâm nếu kiến trúc của ta kiểu:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln"> 1</span><span class="cl">MySQL
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">  ↓
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">Debezium
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">  ↓
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">Kafka
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">  ↓
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">Lakehouse
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">  ↓
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">Incremental downstream ETL
+</span></span><span class="line"><span class="ln">10</span><span class="cl">  ↓
+</span></span><span class="line"><span class="ln">11</span><span class="cl">Serving
+</span></span></code></pre></div><p>Trong kiến trúc này mình sẽ bắt đầu nhìn Hudi nghiêm túc.</p>
+<h2 id="compaction-và-clustering-của-hudi-không-phải-một-thứ">Compaction và Clustering của Hudi không phải một thứ<a class="anchor ms-1" href="#compaction-và-clustering-của-hudi-không-phải-một-thứ"><i class="fas fa-link"></i></a></h2>
+<p>Hai khái niệm này rất dễ bị trộn.</p>
+<h3 id="compaction">Compaction<a class="anchor ms-1" href="#compaction"><i class="fas fa-link"></i></a></h3>
+<p>Dành cho MOR.</p>
+<p>Nó biến:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">base.parquet
+</span></span><span class="line"><span class="ln">2</span><span class="cl">+
+</span></span><span class="line"><span class="ln">3</span><span class="cl">log1
+</span></span><span class="line"><span class="ln">4</span><span class="cl">+
+</span></span><span class="line"><span class="ln">5</span><span class="cl">log2
+</span></span><span class="line"><span class="ln">6</span><span class="cl">+
+</span></span><span class="line"><span class="ln">7</span><span class="cl">log3
+</span></span></code></pre></div><p>thành:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">base-new.parquet
+</span></span></code></pre></div><p>Mục tiêu chủ yếu:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">giảm merge-on-read cost
+</span></span></code></pre></div><h3 id="clustering">Clustering<a class="anchor ms-1" href="#clustering"><i class="fas fa-link"></i></a></h3>
+<p>Clustering thì khác.</p>
+<p>Ví dụ hiện tại:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">file1 = 20 MB
+</span></span><span class="line"><span class="ln">2</span><span class="cl">file2 = 13 MB
+</span></span><span class="line"><span class="ln">3</span><span class="cl">file3 = 45 MB
+</span></span><span class="line"><span class="ln">4</span><span class="cl">file4 = 17 MB
+</span></span></code></pre></div><p>Ta muốn:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">fileA ≈ 95 MB
+</span></span></code></pre></div><p>hoặc muốn dữ liệu được sort theo:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">created_at
+</span></span><span class="line"><span class="ln">2</span><span class="cl">customer_id
+</span></span><span class="line"><span class="ln">3</span><span class="cl">region
+</span></span></code></pre></div><p>để query có locality tốt hơn.</p>
+<p>Đó là clustering.</p>
+<p>Clustering thay đổi cách dữ liệu được bố trí trong các file, chẳng hạn gộp file nhỏ hoặc sắp xếp lại record. <a href="https://hudi.apache.org/docs/clustering/" target="_blank" rel="noopener noreferrer">Clustering của Hudi</a>.</p>
+<h2 id="maintenance-iceberg-ít-machinery-hơn-nhưng-không-phải-không-cần-chăm">Maintenance: Iceberg ít machinery hơn, nhưng không phải không cần chăm<a class="anchor ms-1" href="#maintenance-iceberg-ít-machinery-hơn-nhưng-không-phải-không-cần-chăm"><i class="fas fa-link"></i></a></h2>
+<p>Một ngộ nhận khá phổ biến:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Iceberg = không maintenance
+</span></span></code></pre></div><p>Không.</p>
+<p>Streaming writer mỗi phút commit một snapshot.</p>
+<p>Một ngày:</p>
+$$
+24 \times 60 = 1440
+$$<p>snapshots.</p>
+<p>30 ngày:</p>
+$$
+43\,200
+$$<p>snapshots.</p>
+<p>Rồi:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">small files
+</span></span><span class="line"><span class="ln">2</span><span class="cl">small manifests
+</span></span><span class="line"><span class="ln">3</span><span class="cl">old snapshots
+</span></span><span class="line"><span class="ln">4</span><span class="cl">orphan files
+</span></span></code></pre></div><p>bắt đầu mọc như nấm sau mưa.</p>
+<p>Iceberg khuyến nghị các maintenance operation như:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">expire snapshots
+</span></span><span class="line"><span class="ln">2</span><span class="cl">remove old metadata
+</span></span><span class="line"><span class="ln">3</span><span class="cl">delete orphan files
+</span></span><span class="line"><span class="ln">4</span><span class="cl">rewrite data files
+</span></span><span class="line"><span class="ln">5</span><span class="cl">rewrite manifests
+</span></span></code></pre></div><p>để kiểm soát số snapshot, metadata và file nhỏ. Cần đặt thời hạn giữ snapshot và orphan file đủ dài để không xóa dữ liệu còn được writer hoặc consumer sử dụng. <a href="https://iceberg.apache.org/docs/latest/maintenance/" target="_blank" rel="noopener noreferrer">Maintenance trong Iceberg</a>.</p>
+<p>Hudi thường nhiều table service hơn:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">cleaning
+</span></span><span class="line"><span class="ln">2</span><span class="cl">clustering
+</span></span><span class="line"><span class="ln">3</span><span class="cl">compaction
+</span></span><span class="line"><span class="ln">4</span><span class="cl">index maintenance
+</span></span><span class="line"><span class="ln">5</span><span class="cl">timeline maintenance
+</span></span></code></pre></div><p>Đặc biệt MOR cần quản lý compaction policy khá cẩn thận.</p>
+<h2 id="một-bảng-so-sánh-nhanh">Một bảng so sánh nhanh<a class="anchor ms-1" href="#một-bảng-so-sánh-nhanh"><i class="fas fa-link"></i></a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Tiêu chí</th>
+					<th>Apache Iceberg</th>
+					<th>Apache Hudi</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Triết lý chính</td>
+					<td>Analytic table format</td>
+					<td>Mutable data lake/storage engine</td>
+			</tr>
+			<tr>
+					<td>Abstraction mạnh nhất</td>
+					<td>Snapshot + manifest + file</td>
+					<td>Timeline + record + file group</td>
+			</tr>
+			<tr>
+					<td>Append-heavy</td>
+					<td>Rất tốt</td>
+					<td>Rất tốt</td>
+			</tr>
+			<tr>
+					<td>Full analytical scans</td>
+					<td>Rất mạnh</td>
+					<td>Mạnh</td>
+			</tr>
+			<tr>
+					<td>Record-level upsert</td>
+					<td>Có</td>
+					<td>Rất mạnh</td>
+			</tr>
+			<tr>
+					<td>Built-in record index</td>
+					<td>Không theo mô hình Hudi</td>
+					<td>Có</td>
+			</tr>
+			<tr>
+					<td>CDC ingestion</td>
+					<td>Làm được</td>
+					<td>Rất hợp</td>
+			</tr>
+			<tr>
+					<td>Incremental downstream processing</td>
+					<td>Có nhưng phụ thuộc semantics/engine</td>
+					<td>First-class</td>
+			</tr>
+			<tr>
+					<td>Copy-on-Write</td>
+					<td>Có</td>
+					<td>Có</td>
+			</tr>
+			<tr>
+					<td>Merge-on-Read</td>
+					<td>Delete files/DV tùy spec và engine</td>
+					<td>Base file + delta log là mô hình cốt lõi</td>
+			</tr>
+			<tr>
+					<td>Compaction</td>
+					<td>Có</td>
+					<td>Quan trọng đặc biệt với MOR</td>
+			</tr>
+			<tr>
+					<td>Clustering</td>
+					<td>Có rewrite/sort strategies</td>
+					<td>First-class table service</td>
+			</tr>
+			<tr>
+					<td>Hidden partitioning</td>
+					<td>Rất mạnh</td>
+					<td>Không phải abstraction trung tâm như Iceberg</td>
+			</tr>
+			<tr>
+					<td>Partition evolution</td>
+					<td>Rất mạnh</td>
+					<td>Có khả năng evolution nhưng cách tiếp cận khác</td>
+			</tr>
+			<tr>
+					<td>Branch/tag</td>
+					<td><a href="https://iceberg.apache.org/docs/latest/branching/" target="_blank" rel="noopener noreferrer">Snapshot references</a></td>
+					<td>Timeline/savepoint/restore là abstraction nổi bật</td>
+			</tr>
+			<tr>
+					<td>Operational complexity</td>
+					<td>Thường thấp hơn</td>
+					<td>Thường cao hơn</td>
+			</tr>
+			<tr>
+					<td>Multi-engine analytics</td>
+					<td>Điểm rất mạnh</td>
+					<td>Tốt nhưng feature parity tùy engine/table type</td>
+			</tr>
+			<tr>
+					<td>Update-heavy workload</td>
+					<td>Tùy workload</td>
+					<td>Điểm mạnh</td>
+			</tr>
+	</tbody>
+</table>
+<p>Đừng coi bảng này như luật vật lý.</p>
+<p>Nó là hướng suy nghĩ.</p>
+<h2 id="khi-nào-mình-chọn-iceberg">Khi nào mình chọn Iceberg?<a class="anchor ms-1" href="#khi-nào-mình-chọn-iceberg"><i class="fas fa-link"></i></a></h2>
+<h3 id="1-data-chủ-yếu-append">1. Data chủ yếu append<a class="anchor ms-1" href="#1-data-chủ-yếu-append"><i class="fas fa-link"></i></a></h3>
+<p>Ví dụ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">clickstream
+</span></span><span class="line"><span class="ln">2</span><span class="cl">application logs
+</span></span><span class="line"><span class="ln">3</span><span class="cl">web events
+</span></span><span class="line"><span class="ln">4</span><span class="cl">IoT telemetry
+</span></span><span class="line"><span class="ln">5</span><span class="cl">transaction history
+</span></span></code></pre></div><p>Pipeline:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Kafka
+</span></span><span class="line"><span class="ln">2</span><span class="cl"> ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">Flink/Spark
+</span></span><span class="line"><span class="ln">4</span><span class="cl"> ↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">Iceberg
+</span></span><span class="line"><span class="ln">6</span><span class="cl"> ↓
+</span></span><span class="line"><span class="ln">7</span><span class="cl">Trino/Spark/BI
+</span></span></code></pre></div><p>và phần lớn operation là:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">append
+</span></span><span class="line"><span class="ln">2</span><span class="cl">append
+</span></span><span class="line"><span class="ln">3</span><span class="cl">append
+</span></span><span class="line"><span class="ln">4</span><span class="cl">scan
+</span></span><span class="line"><span class="ln">5</span><span class="cl">scan
+</span></span><span class="line"><span class="ln">6</span><span class="cl">scan
+</span></span></code></pre></div><p>Iceberg rất đẹp.</p>
+<h3 id="2-analytics-là-workload-chính">2. Analytics là workload chính<a class="anchor ms-1" href="#2-analytics-là-workload-chính"><i class="fas fa-link"></i></a></h3>
+<p>Nếu 90% workload là:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sql" data-lang="sql"><span class="line"><span class="ln">1</span><span class="cl"><span class="k">SELECT</span><span class="w">
+</span></span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w">
+</span></span></span><span class="line"><span class="ln">3</span><span class="cl"><span class="k">JOIN</span><span class="w">
+</span></span></span><span class="line"><span class="ln">4</span><span class="cl"><span class="n">WINDOW</span><span class="w">
+</span></span></span><span class="line"><span class="ln">5</span><span class="cl"><span class="k">AGGREGATE</span><span class="w">
+</span></span></span></code></pre></div><p>còn update chỉ xảy ra mỗi vài giờ hoặc vài ngày:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Iceberg
+</span></span></code></pre></div><p>thường là lựa chọn mình sẽ xem đầu tiên.</p>
+<h3 id="3-có-rất-nhiều-query-engine">3. Có rất nhiều query engine<a class="anchor ms-1" href="#3-có-rất-nhiều-query-engine"><i class="fas fa-link"></i></a></h3>
+<p>Ví dụ cùng dataset được đọc bởi:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Spark
+</span></span><span class="line"><span class="ln">2</span><span class="cl">Flink
+</span></span><span class="line"><span class="ln">3</span><span class="cl">Trino
+</span></span><span class="line"><span class="ln">4</span><span class="cl">Presto
+</span></span><span class="line"><span class="ln">5</span><span class="cl">Snowflake
+</span></span><span class="line"><span class="ln">6</span><span class="cl">Dremio
+</span></span><span class="line"><span class="ln">7</span><span class="cl">BigQuery
+</span></span><span class="line"><span class="ln">8</span><span class="cl">Athena
+</span></span></code></pre></div><p>Iceberg có lợi thế lớn nhờ thiết kế như một open table specification tập trung mạnh vào interoperability. Official Iceberg ecosystem duy trì integration trực tiếp với Spark, Flink và Hive, trong khi nhiều query engine khác triển khai Iceberg support ở phía engine.</p>
+<h3 id="4-partition-layout-sẽ-thay-đổi-theo-thời-gian">4. Partition layout sẽ thay đổi theo thời gian<a class="anchor ms-1" href="#4-partition-layout-sẽ-thay-đổi-theo-thời-gian"><i class="fas fa-link"></i></a></h3>
+<p>Nếu hôm nay:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">100 GB/day
+</span></span></code></pre></div><p>nhưng ba năm sau:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">10 TB/day
+</span></span></code></pre></div><p>hidden partitioning + partition evolution của Iceberg cực kỳ đáng giá.</p>
+<h3 id="5-muốn-architecture-đơn-giản">5. Muốn architecture đơn giản<a class="anchor ms-1" href="#5-muốn-architecture-đơn-giản"><i class="fas fa-link"></i></a></h3>
+<p>Iceberg vẫn cần maintenance.</p>
+<p>Nhưng mental model thường khá sạch:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">files
+</span></span><span class="line"><span class="ln">2</span><span class="cl">+
+</span></span><span class="line"><span class="ln">3</span><span class="cl">metadata
+</span></span><span class="line"><span class="ln">4</span><span class="cl">+
+</span></span><span class="line"><span class="ln">5</span><span class="cl">snapshots
+</span></span></code></pre></div><p>Không phải lúc nào cũng phải suy nghĩ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">log size bao nhiêu?
+</span></span><span class="line"><span class="ln">2</span><span class="cl">compaction trigger thế nào?
+</span></span><span class="line"><span class="ln">3</span><span class="cl">index nào?
+</span></span><span class="line"><span class="ln">4</span><span class="cl">cleaning policy?
+</span></span><span class="line"><span class="ln">5</span><span class="cl">file group distribution?
+</span></span></code></pre></div><p>Đôi khi sự đơn giản đáng tiền hơn benchmark.</p>
+<h2 id="khi-nào-mình-chọn-hudi">Khi nào mình chọn Hudi?<a class="anchor ms-1" href="#khi-nào-mình-chọn-hudi"><i class="fas fa-link"></i></a></h2>
+<h3 id="1-cdc-rất-nặng">1. CDC rất nặng<a class="anchor ms-1" href="#1-cdc-rất-nặng"><i class="fas fa-link"></i></a></h3>
+<p>Ví dụ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">PostgreSQL
+</span></span><span class="line"><span class="ln">2</span><span class="cl">     ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">Debezium
+</span></span><span class="line"><span class="ln">4</span><span class="cl">     ↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">Kafka
+</span></span><span class="line"><span class="ln">6</span><span class="cl">     ↓
+</span></span><span class="line"><span class="ln">7</span><span class="cl">Hudi
+</span></span></code></pre></div><p>Mỗi giây:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">20.000 UPDATE
+</span></span><span class="line"><span class="ln">2</span><span class="cl">5.000 INSERT
+</span></span><span class="line"><span class="ln">3</span><span class="cl">2.000 DELETE
+</span></span></code></pre></div><p>và dataset:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">50 TB
+</span></span></code></pre></div><p>Lúc này việc biết:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">record key → file group
+</span></span></code></pre></div><p>có giá trị rất lớn.</p>
+<p>Hudi được thiết kế ngay từ đầu quanh indexed upsert/delete và mutable data.</p>
+<h3 id="2-cần-dữ-liệu-mới-vào-lake-rất-nhanh">2. Cần dữ liệu mới vào lake rất nhanh<a class="anchor ms-1" href="#2-cần-dữ-liệu-mới-vào-lake-rất-nhanh"><i class="fas fa-link"></i></a></h3>
+<p>Nếu SLA:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">database change
+</span></span><span class="line"><span class="ln">2</span><span class="cl">↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">lake queryable
+</span></span><span class="line"><span class="ln">4</span><span class="cl">&lt; 1 phút
+</span></span></code></pre></div><p>MOR rất hấp dẫn.</p>
+<p>Thay vì rewrite Parquet ngay:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">write log
+</span></span></code></pre></div><p>rồi compaction sau.</p>
+<h3 id="3-downstream-cũng-incremental">3. Downstream cũng incremental<a class="anchor ms-1" href="#3-downstream-cũng-incremental"><i class="fas fa-link"></i></a></h3>
+<p>Ví dụ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">orders
+</span></span><span class="line"><span class="ln">2</span><span class="cl"> ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">customer_features
+</span></span><span class="line"><span class="ln">4</span><span class="cl"> ↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">recommendation_features
+</span></span><span class="line"><span class="ln">6</span><span class="cl"> ↓
+</span></span><span class="line"><span class="ln">7</span><span class="cl">daily_metrics
+</span></span></code></pre></div><p>Nếu mỗi layer chỉ muốn xử lý:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">what changed since last checkpoint
+</span></span></code></pre></div><p>thì Hudi incremental query tạo ra một mô hình pipeline khá tự nhiên.</p>
+<h3 id="4-late-arriving-data-và-record-ordering-quan-trọng">4. Late arriving data và record ordering quan trọng<a class="anchor ms-1" href="#4-late-arriving-data-và-record-ordering-quan-trọng"><i class="fas fa-link"></i></a></h3>
+<p>Data thực tế thường không ngoan.</p>
+<p>Event:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">10:05
+</span></span></code></pre></div><p>có thể tới trước event:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">10:03
+</span></span></code></pre></div><p>Hudi cho phép chọn cách gộp record theo thời điểm commit hoặc theo trường thứ tự của sự kiện. Nếu chọn event-time ordering, cần chọn trường thứ tự phản ánh đúng phiên bản nghiệp vụ của record. <a href="https://hudi.apache.org/docs/record_merger/" target="_blank" rel="noopener noreferrer">Record Merger của Hudi</a>.</p>
+<h2 id="nếu-dùng-hudi-thì-chọn-cow-hay-mor">Nếu dùng Hudi thì chọn COW hay MOR?<a class="anchor ms-1" href="#nếu-dùng-hudi-thì-chọn-cow-hay-mor"><i class="fas fa-link"></i></a></h2>
+<p>Đây lại là một câu hỏi nữa.</p>
+<h3 id="chọn-hudi-cow-nếu">Chọn Hudi COW nếu<a class="anchor ms-1" href="#chọn-hudi-cow-nếu"><i class="fas fa-link"></i></a></h3>
+<p>Update có nhưng không quá nhiều:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">100 GB table
+</span></span><span class="line"><span class="ln">2</span><span class="cl">2 GB updates/hour
+</span></span></code></pre></div><p>và query latency quan trọng.</p>
+<p>Ta chấp nhận:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">write đắt hơn
+</span></span></code></pre></div><p>để có:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">read đơn giản hơn
+</span></span></code></pre></div><h3 id="chọn-hudi-mor-nếu">Chọn Hudi MOR nếu<a class="anchor ms-1" href="#chọn-hudi-mor-nếu"><i class="fas fa-link"></i></a></h3>
+<p>Update liên tục:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">CDC
+</span></span><span class="line"><span class="ln">2</span><span class="cl">streaming
+</span></span><span class="line"><span class="ln">3</span><span class="cl">late updates
+</span></span><span class="line"><span class="ln">4</span><span class="cl">frequent deletes
+</span></span></code></pre></div><p>và ingest latency quan trọng.</p>
+<p>Ta chấp nhận:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">read amplification
+</span></span><span class="line"><span class="ln">2</span><span class="cl">+
+</span></span><span class="line"><span class="ln">3</span><span class="cl">compaction
+</span></span></code></pre></div><p>để đổi lấy:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">write nhanh
+</span></span></code></pre></div><p>Nói bằng tiếng đời thường:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">COW:
+</span></span><span class="line"><span class="ln">2</span><span class="cl">dọn nhà ngay mỗi khi có rác.
+</span></span><span class="line"><span class="ln">3</span><span class="cl">
+</span></span><span class="line"><span class="ln">4</span><span class="cl">MOR:
+</span></span><span class="line"><span class="ln">5</span><span class="cl">gom rác vào một góc rồi tối dọn một lần.
+</span></span></code></pre></div><p>Nhà kiểu hai lúc chiều có hơi bừa.</p>
+<p>Nhưng bạn không phải cầm chổi 300 lần một ngày.</p>
+<h2 id="một-ví-dụ-thực-tế-hơn">Một ví dụ thực tế hơn<a class="anchor ms-1" href="#một-ví-dụ-thực-tế-hơn"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử ta có bảng:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">customer_profile
+</span></span></code></pre></div><p>với:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">1 tỷ khách hàng
+</span></span><span class="line"><span class="ln">2</span><span class="cl">2 TB
+</span></span></code></pre></div><p>Mỗi ngày có:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">5 triệu customer updates
+</span></span></code></pre></div><p>Nếu mỗi update chạm một khách hàng khác nhau, tỷ lệ record thay đổi là:</p>
+$$
+\frac{5\,000\,000}{1\,000\,000\,000} = 0{,}5\%
+$$<p>dataset thay đổi mỗi ngày.</p>
+<p>Nếu update chạy một batch lúc:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">02:00 AM
+</span></span></code></pre></div><p>và sau đó cả ngày chỉ BI query:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Iceberg
+</span></span></code></pre></div><p>hoàn toàn hợp lý.</p>
+<p>Nhưng nếu 5 triệu update đó trải đều suốt ngày:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">xấp xỉ 58 updates/second
+</span></span></code></pre></div><p>và có:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">20 downstream pipelines
+</span></span></code></pre></div><p>đều muốn biết record nào vừa thay đổi:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Hudi
+</span></span></code></pre></div><p>bắt đầu hấp dẫn hơn nhiều.</p>
+<p>Cùng một con số:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">5 triệu updates/day
+</span></span></code></pre></div><p>nhưng distribution theo thời gian và cách downstream sử dụng dữ liệu đã thay đổi quyết định.</p>
+<p>Đó là lý do benchmark kiểu:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Iceberg nhanh hơn Hudi
+</span></span></code></pre></div><p>hay:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Hudi nhanh hơn Iceberg
+</span></span></code></pre></div><p>không có nhiều ý nghĩa nếu chưa nói workload.</p>
+<h2 id="một-nguyên-tắc-mình-hay-dùng">Một nguyên tắc mình hay dùng<a class="anchor ms-1" href="#một-nguyên-tắc-mình-hay-dùng"><i class="fas fa-link"></i></a></h2>
+<p>Nếu chưa biết chọn gì, mình hỏi bốn câu.</p>
+<h3 id="câu-1">Câu 1<a class="anchor ms-1" href="#câu-1"><i class="fas fa-link"></i></a></h3>
+<p>Dữ liệu chủ yếu là:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">append
+</span></span></code></pre></div><p>hay:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">update/delete
+</span></span></code></pre></div><p>Append chiếm áp đảo:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">→ nghiêng Iceberg
+</span></span></code></pre></div><p>Mutation chiếm lớn:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">→ nghiêng Hudi
+</span></span></code></pre></div><h3 id="câu-2">Câu 2<a class="anchor ms-1" href="#câu-2"><i class="fas fa-link"></i></a></h3>
+<p>Consumer muốn:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">snapshot hiện tại
+</span></span></code></pre></div><p>hay:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">những record đã thay đổi?
+</span></span></code></pre></div><p>Nếu downstream ETL sống bằng change stream:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">→ Hudi rất đáng xem
+</span></span></code></pre></div><h3 id="câu-3">Câu 3<a class="anchor ms-1" href="#câu-3"><i class="fas fa-link"></i></a></h3>
+<p>Bao nhiêu query engine cần đọc bảng?</p>
+<p>Nếu có rất nhiều engine độc lập:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">→ Iceberg thường dễ sống hơn
+</span></span></code></pre></div><p>Đặc biệt cần kiểm tra kỹ engine support cho Hudi MOR, vì snapshot/read-optimized/incremental support không giống nhau giữa Spark, Flink, Trino, Athena và các engine khác. Đối chiếu từng kiểu truy vấn với phiên bản engine cụ thể trước khi chọn kiến trúc. <a href="https://hudi.apache.org/docs/sql_queries/#support-matrix" target="_blank" rel="noopener noreferrer">Ma trận hỗ trợ truy vấn Hudi</a>.</p>
+<h3 id="câu-4">Câu 4<a class="anchor ms-1" href="#câu-4"><i class="fas fa-link"></i></a></h3>
+<p>Team có muốn vận hành một storage engine phức tạp hơn không?</p>
+<p>Hudi MOR rất mạnh.</p>
+<p>Nhưng sức mạnh đó đi kèm:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">compaction
+</span></span><span class="line"><span class="ln">2</span><span class="cl">clustering
+</span></span><span class="line"><span class="ln">3</span><span class="cl">index
+</span></span><span class="line"><span class="ln">4</span><span class="cl">cleaner
+</span></span><span class="line"><span class="ln">5</span><span class="cl">timeline
+</span></span><span class="line"><span class="ln">6</span><span class="cl">file groups
+</span></span></code></pre></div><p>Nếu workload không cần những thứ này thì:</p>
+<blockquote>
+<p>Đừng mua máy xúc chỉ để trồng một cây hành.</p>
+</blockquote>
+<h2 id="iceberg-v3-có-làm-khoảng-cách-với-hudi-nhỏ-lại-không">Iceberg v3 có làm khoảng cách với Hudi nhỏ lại không?<a class="anchor ms-1" href="#iceberg-v3-có-làm-khoảng-cách-với-hudi-nhỏ-lại-không"><i class="fas fa-link"></i></a></h2>
+<p>Có.</p>
+<p>Iceberg spec v3 bổ sung những thứ khá thú vị như:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">row lineage
+</span></span><span class="line"><span class="ln">2</span><span class="cl">deletion vectors
+</span></span></code></pre></div><p>Deletion vector có thể biểu diễn:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Trong file A:
+</span></span><span class="line"><span class="ln">2</span><span class="cl">
+</span></span><span class="line"><span class="ln">3</span><span class="cl">row 5   deleted
+</span></span><span class="line"><span class="ln">4</span><span class="cl">row 21  deleted
+</span></span><span class="line"><span class="ln">5</span><span class="cl">row 97  deleted
+</span></span></code></pre></div><p>bằng bitmap thay vì rewrite cả data file ngay lập tức.</p>
+<p>Về mặt vật lý, đây là một bước rất quan trọng.</p>
+<p>Với một cập nhật theo merge-on-read dùng deletion vector, engine ghi bản mới vào data file mới và đánh dấu vị trí của bản cũ trong deletion vector. Row lineage theo dõi danh tính và lần cập nhật của hàng khi được hỗ trợ. <a href="https://iceberg.apache.org/spec/" target="_blank" rel="noopener noreferrer">Đặc tả Iceberg v3</a>.</p>
+<p>Nhưng vẫn nên phân biệt:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">format capability
+</span></span></code></pre></div><p>với:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">end-to-end database-style mutation architecture
+</span></span></code></pre></div><p>Iceberg v3 có deletion vector không tự động biến Iceberg thành Hudi.</p>
+<p>Hudi vẫn có:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">record index
+</span></span><span class="line"><span class="ln">2</span><span class="cl">file group
+</span></span><span class="line"><span class="ln">3</span><span class="cl">delta log
+</span></span><span class="line"><span class="ln">4</span><span class="cl">timeline
+</span></span><span class="line"><span class="ln">5</span><span class="cl">incremental query
+</span></span><span class="line"><span class="ln">6</span><span class="cl">table services
+</span></span></code></pre></div><p>được thiết kế như một hệ thống thống nhất xoay quanh mutable data.</p>
+<p>Iceberg thì vẫn giữ DNA:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">open analytic table format
+</span></span></code></pre></div><p>Đó là hai con đường đang tiến gần nhau, nhưng chưa biến thành cùng một con đường.</p>
+<h2 id="còn-concurrency-thì-sao">Còn concurrency thì sao?<a class="anchor ms-1" href="#còn-concurrency-thì-sao"><i class="fas fa-link"></i></a></h2>
+<p>Iceberg dùng optimistic concurrency.</p>
+<p>Hai writer cùng bắt đầu:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Writer A ──────┐
+</span></span><span class="line"><span class="ln">2</span><span class="cl">               ├─ current snapshot 100
+</span></span><span class="line"><span class="ln">3</span><span class="cl">Writer B ──────┘
+</span></span></code></pre></div><p>A commit trước:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">snapshot 101
+</span></span></code></pre></div><p>B commit sau sẽ phát hiện metadata pointer thay đổi.</p>
+<p>Nếu operation vẫn hợp lệ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">retry/rebase
+</span></span></code></pre></div><p>Nếu conflict thật:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">fail
+</span></span></code></pre></div><p>Iceberg xây transaction isolation quanh atomic metadata replacement và validation khi retry.</p>
+<p>Hudi dùng timeline và MVCC. Với nhiều writer, có thể cấu hình optimistic concurrency control và một lock provider dùng chung, chẳng hạn DynamoDB hoặc ZooKeeper. Hudi cũng có chế độ non-blocking concurrency control cho một số cấu hình MOR. <a href="https://hudi.apache.org/docs/concurrency_control/" target="_blank" rel="noopener noreferrer">Concurrency control trong Hudi</a>.</p>
+<p>Nếu hệ thống có:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">multiple concurrent writers
+</span></span><span class="line"><span class="ln">2</span><span class="cl">+
+</span></span><span class="line"><span class="ln">3</span><span class="cl">compaction
+</span></span><span class="line"><span class="ln">4</span><span class="cl">+
+</span></span><span class="line"><span class="ln">5</span><span class="cl">clustering
+</span></span><span class="line"><span class="ln">6</span><span class="cl">+
+</span></span><span class="line"><span class="ln">7</span><span class="cl">stream ingestion
+</span></span></code></pre></div><p>đây là phần tuyệt đối không nên chỉ chạy default config rồi cầu nguyện.</p>
+<h2 id="một-decision-tree-ngắn-gọn">Một decision tree ngắn gọn<a class="anchor ms-1" href="#một-decision-tree-ngắn-gọn"><i class="fas fa-link"></i></a></h2>
+<div class="mermaid">
+flowchart TD
+    A[Dataset của bạn] --> B{Update hoặc delete thường xuyên?}
+
+    B -->|Không, chủ yếu append| C[Ưu tiên thử Iceberg]
+
+    B -->|Có| D{CDC / upsert liên tục?}
+
+    D -->|Không, batch update định kỳ| E{Multi-engine analytics quan trọng?}
+
+    E -->|Có| C
+    E -->|Không| F[Iceberg hoặc Hudi COW]
+
+    D -->|Có| G{Cần ingest latency thấp?}
+
+    G -->|Có| H[Ưu tiên thử Hudi MOR]
+    G -->|Không| I[So sánh Hudi COW với Iceberg]
+
+    H --> J{Downstream incremental processing?}
+    J -->|Có| K[Hudi càng hợp]
+    J -->|Không| L[Benchmark Iceberg vs Hudi thực tế]
+</div>
+
+<h2 id="kết-luận">Kết luận<a class="anchor ms-1" href="#kết-luận"><i class="fas fa-link"></i></a></h2>
+<p>Nếu phải cô đặc cả bài thành hai câu thì mình sẽ dùng:</p>
+<blockquote>
+<p><strong>Iceberg phù hợp khi data lake của bạn về bản chất vẫn là một hệ thống analytics lớn, nơi append và scan là hoạt động chính, còn update chỉ là một khả năng cần có.</strong></p>
+</blockquote>
+<p>Còn:</p>
+<blockquote>
+<p><strong>Hudi phù hợp khi data lake bắt đầu cư xử giống một database khổng lồ: record liên tục thay đổi, CDC chảy vào không ngừng và downstream muốn biết chính xác cái gì vừa thay đổi.</strong></p>
+</blockquote>
+<p>Iceberg hỏi:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Snapshot này gồm những file nào?
+</span></span></code></pre></div><p>Hudi hỏi thêm:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Record này nằm ở file group nào?
+</span></span><span class="line"><span class="ln">2</span><span class="cl">Nó vừa thay đổi lúc nào?
+</span></span><span class="line"><span class="ln">3</span><span class="cl">Delta của nó đang nằm đâu?
+</span></span><span class="line"><span class="ln">4</span><span class="cl">Bao giờ cần compact?
+</span></span><span class="line"><span class="ln">5</span><span class="cl">Consumer nào cần đọc thay đổi đó?
+</span></span></code></pre></div><p>Không có cái nào “xịn hơn” tuyệt đối.</p>
+<p>Nếu bảng 100 TB chỉ append log mà chọn một architecture mutation-heavy, chúng ta đang trả operational complexity cho một vấn đề không tồn tại.</p>
+<p>Nếu bảng 100 TB nhận CDC cả ngày mà dùng một architecture chủ yếu tối ưu cho scan rồi liên tục <code>MERGE</code> bằng những join khổng lồ, chúng ta lại bắt hàng tỷ electron chạy marathon chỉ để tìm vài nghìn record vừa đổi trạng thái.</p>
+<p>Và đó mới là thứ đáng quan tâm.</p>
+<p>Không phải logo Apache nào đẹp hơn.</p>
+<p>Mà là mỗi lần một record đổi từ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">PROCESSING
+</span></span></code></pre></div><p>sang:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">DELIVERED
+</span></span></code></pre></div><p>ở tầng vật lý bên dưới, có bao nhiêu metadata bị đọc, bao nhiêu file bị mở, bao nhiêu byte chạy qua network, bao nhiêu Parquet block bị viết lại và bao nhiêu công việc được âm thầm đẩy sang tương lai.</p>
+<p>Chọn đúng table format thực chất là chọn:</p>
+<blockquote>
+<p><strong>Mình muốn trả cái giá đó ở đâu.</strong></p>
+</blockquote>
+<p>Cảm ơn các bạn đã quan tâm và theo dõi bài viết, hẹn gặp lại ở các bài viết tiếp theo.</p>
+<h2 id="đọc-thêm">Đọc thêm<a class="anchor ms-1" href="#đọc-thêm"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li><a href="/blog/2026-07-22-apache-iceberg/">Kiến trúc Apache Iceberg từ snapshot đến manifest</a></li>
+<li><a href="/blog/2026-07-28-grab-apache-iceberg-migration/">Cách Grab chuyển Data Lake sang Apache Iceberg</a></li>
+<li><a href="/blog/2026-07-24-lakehouse-v2/">Kiến trúc Lakehouse 2.0 với table format, catalog và compute tách rời</a></li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-11-08-kiem-chung-hinh-thuc-bang-lean-4/">Kiểm chứng hình thức bằng Lean 4: Khi máy tính bắt con người phải chứng minh mình đúng
+</a>
+  </div><div class="post-nav post-next">
+    <a href="/blog/2026-11-08-duckdb-phan-tich-csv-vuot-ngan-sach-bo-nho/">Phân tích CSV vượt ngân sách bộ nhớ với DuckDB: đo thời gian và dữ liệu ghi tạm
+</a>
+    <i class="fas fa-fw fa-chevron-right"></i>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-07-28-grab-apache-iceberg-migration/">Grab chuyển Data Lake sang Apache Iceberg: Bài học không nằm ở việc đổi định dạng file
+</a>
+          <span class="float-end post-date">28/07/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-07-23-lakehouse-v1/">Lakehouse 1.0: Từ hồ dữ liệu hỗn loạn đến Bronze, Silver và Gold
+</a>
+          <span class="float-end post-date">23/07/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-07-22-apache-iceberg/">Apache Iceberg: Tấm sổ đỏ biến Data Lake thành Lakehouse
+</a>
+          <span class="float-end post-date">22/07/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+    
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+  
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/">Gộp phương sai từ nhiều tệp log bằng Welford và Python
+</a>
+      </li><li>
+        <a href="/blog/2026-11-28-do-do-tre-tao-video-ltx-2-5-tren-trainium3/">Tạo video 10 giây với LTX-2.5 trên Trainium3 mất bao lâu?
+</a>
+      </li><li>
+        <a href="/blog/2026-11-27-cua-so-thoi-gian-sqlite-dac-trung-hoc-may-log-den-muon/">Tính đặc trưng 60 phút bằng SQLite khi log đến muộn
+</a>
+      </li><li>
+        <a href="/blog/2026-11-25-chon-nguong-phan-loai-theo-chi-phi-va-gioi-han-kiem-tra/">Chọn ngưỡng phân loại theo chi phí bỏ sót và giới hạn kiểm tra
+</a>
+      </li><li>
+        <a href="/blog/2026-11-24-recall-at-k-he-goi-y-theo-nguoi-dung-va-tinh-gop/">Recall@K trong hệ gợi ý: vì sao hai cách tính đảo thứ hạng mô hình?
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">37</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">34</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
+            Llm<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Vật Lý Lượng Tử">
+            Vật Lý Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+    
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+<script defer src="https://www.phamduytung.com/js/mermaid.min.6cf5158136a6491b52a3f3abb62e79be2f44a858dfa68bafdaa90479aca468d3.js" integrity="sha256-bPUVgTamSRtSo/Orti55vi9EqFjfpouv2qkEeaykaNM=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>

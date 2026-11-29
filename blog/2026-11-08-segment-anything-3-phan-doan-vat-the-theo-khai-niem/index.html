@@ -1,0 +1,1185 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>SAM 3: Khi máy tính không chỉ nhìn thấy vật thể, mà bắt đầu hiểu ta đang nói về thứ gì - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="SAM 3 tìm, phân đoạn và theo dõi các vật thể khớp với một cụm từ hoặc hình mẫu. Bài viết giải thích cách mô hình dùng detector, tracker và presence token." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="SAM 3: Khi máy tính không chỉ nhìn thấy vật thể, mà bắt đầu hiểu ta đang nói về thứ gì">
+<meta property="og:description" content="SAM 3 tìm, phân đoạn và theo dõi các vật thể khớp với một cụm từ hoặc hình mẫu. Bài viết giải thích cách mô hình dùng detector, tracker và presence token.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-11-08-segment-anything-3-phan-doan-vat-the-theo-khai-niem/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-11-08-segment-anything-3-phan-doan-vat-the-theo-khai-niem/cover-pearl-glass-v1_hu_3b92adc33e0e6d5.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="SAM 3: Khi máy tính không chỉ nhìn thấy vật thể, mà bắt đầu hiểu ta đang nói về thứ gì">
+<meta name="twitter:description" content="SAM 3 tìm, phân đoạn và theo dõi các vật thể khớp với một cụm từ hoặc hình mẫu. Bài viết giải thích cách mô hình dùng detector, tracker và presence token.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-11-08-segment-anything-3-phan-doan-vat-the-theo-khai-niem/cover-pearl-glass-v1_hu_3b92adc33e0e6d5.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-11-08T00:00:00&#43;07:00"><meta property="article:modified_time" content="2026-11-08T00:00:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="SAM 3"><meta property="article:tag" content="Computer Vision"><meta property="article:tag" content="Segmentation"><meta property="article:tag" content="Meta AI"><meta property="article:tag" content="Deep Learning"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-11-08-segment-anything-3-phan-doan-vat-the-theo-khai-niem/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-11-08-segment-anything-3-phan-doan-vat-the-theo-khai-niem/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-11-08T00:00:00+07:00","datePublished":"2026-11-08T00:00:00+07:00","description":"SAM 3 tìm, phân đoạn và theo dõi các vật thể khớp với một cụm từ hoặc hình mẫu. Bài viết giải thích cách mô hình dùng detector, tracker và presence token.","headline":"SAM 3: Khi máy tính không chỉ nhìn thấy vật thể, mà bắt đầu hiểu ta đang nói về thứ gì","image":["https://www.phamduytung.com/site-images/posts/2026-11-08-segment-anything-3-phan-doan-vat-the-theo-khai-niem/cover-pearl-glass-v1_hu_3b92adc33e0e6d5.webp"],"inLanguage":"vi","keywords":"SAM 3, Computer Vision, Segmentation, Meta AI, Deep Learning","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-11-08-segment-anything-3-phan-doan-vat-the-theo-khai-niem/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-11-08-segment-anything-3-phan-doan-vat-the-theo-khai-niem/","wordCount":4297},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-11-08-segment-anything-3-phan-doan-vat-the-theo-khai-niem/","name":"SAM 3: Khi máy tính không chỉ nhìn thấy vật thể, mà bắt đầu hiểu ta đang nói về thứ gì","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=SAM%203%3a%20Khi%20m%c3%a1y%20t%c3%adnh%20kh%c3%b4ng%20ch%e1%bb%89%20nh%c3%acn%20th%e1%ba%a5y%20v%e1%ba%adt%20th%e1%bb%83%2c%20m%c3%a0%20b%e1%ba%aft%20%c4%91%e1%ba%a7u%20hi%e1%bb%83u%20ta%20%c4%91ang%20n%c3%b3i%20v%e1%bb%81%20th%e1%bb%a9%20g%c3%ac&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-11-08-segment-anything-3-phan-doan-vat-the-theo-khai-niem%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-11-08-segment-anything-3-phan-doan-vat-the-theo-khai-niem%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">SAM 3: Khi máy tính không chỉ nhìn thấy vật thể, mà bắt đầu hiểu ta đang nói về thứ gì</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+    
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+    
+
+    
+    
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+    
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-11-08-segment-anything-3-phan-doan-vat-the-theo-khai-niem/cover-pearl-glass-v1_hu_3b92adc33e0e6d5.webp" alt="SAM 3: Khi máy tính không chỉ nhìn thấy vật thể, mà bắt đầu hiểu ta đang nói về thứ gì" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-11-08-segment-anything-3-phan-doan-vat-the-theo-khai-niem/cover-pearl-glass-v1_hu_c328fbe827b3f0f8.webp 480w, /site-images/posts/2026-11-08-segment-anything-3-phan-doan-vat-the-theo-khai-niem/cover-pearl-glass-v1_hu_5f25e390c3ba77e9.webp 768w, /site-images/posts/2026-11-08-segment-anything-3-phan-doan-vat-the-theo-khai-niem/cover-pearl-glass-v1_hu_3b92adc33e0e6d5.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>SAM 3: Khi máy tính không chỉ nhìn thấy vật thể, mà bắt đầu hiểu ta đang nói về thứ gì
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-11-08 00:00:00 &#43;0700 &#43;07.">
+    08/11/2026
+  </span><span class="post-reading-time">
+    21 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/sam-3/" class="badge post-taxonomy">SAM 3</a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge post-taxonomy">computer vision</a><a href="https://www.phamduytung.com/tags/segmentation/" class="badge post-taxonomy">Segmentation</a><a href="https://www.phamduytung.com/tags/meta-ai/" class="badge post-taxonomy">Meta AI</a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge post-taxonomy">Deep Learning</a></span>
+</div>
+<div class="post-content mb-3"><div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#đặt-vấn-đề">Đặt vấn đề</a></li>
+        <li><a href="#từ-sam-đến-sam-3-chỉ-thêm-chữ-thôi-sao">Từ SAM đến SAM 3: chỉ thêm chữ thôi sao?</a>
+          <ul>
+            <li><a href="#sam-1-tôi-chỉ-cái-nào-thì-cắt-cái-đó">SAM 1: &ldquo;Tôi chỉ cái nào thì cắt cái đó&rdquo;</a></li>
+            <li><a href="#sam-2-và-nhớ-theo-dõi-nó">SAM 2: &ldquo;Và nhớ theo dõi nó&rdquo;</a></li>
+          </ul>
+        </li>
+        <li><a href="#promptable-concept-segmentation">Promptable Concept Segmentation</a>
+          <ul>
+            <li><a href="#promptable-visual-segmentation">Promptable Visual Segmentation</a></li>
+            <li><a href="#promptable-concept-segmentation-1">Promptable Concept Segmentation</a></li>
+          </ul>
+        </li>
+        <li><a href="#text-prompt-chưa-phải-điều-thú-vị-nhất">Text prompt chưa phải điều thú vị nhất</a></li>
+        <li><a href="#kiến-trúc-sam-3">Kiến trúc SAM 3</a></li>
+        <li><a href="#detector-và-tracker-thực-ra-muốn-hai-thứ-trái-ngược-nhau">Detector và Tracker thực ra muốn hai thứ trái ngược nhau</a></li>
+        <li><a href="#presence-token-một-chi-tiết-nhỏ-nhưng-rất-hay">Presence Token: một chi tiết nhỏ nhưng rất hay</a></li>
+        <li><a href="#data-engine-con-quái-vật-phía-sau-model">Data Engine: con quái vật phía sau model</a></li>
+        <li><a href="#hard-negative-không-có-đôi-khi-quan-trọng-hơn-có">Hard negative: &ldquo;không có&rdquo; đôi khi quan trọng hơn &ldquo;có&rdquo;</a></li>
+        <li><a href="#sa-co-benchmark-cho-một-thế-giới-có-quá-nhiều-khái-niệm">SA-Co: benchmark cho một thế giới có quá nhiều khái niệm</a></li>
+        <li><a href="#sam-3-nhanh-tới-đâu">SAM 3 nhanh tới đâu?</a></li>
+        <li><a href="#sam-3-agent-khi-llm-trở-thành-người-phiên-dịch-cho-vision-model">SAM 3 Agent: khi LLM trở thành người phiên dịch cho vision model</a></li>
+        <li><a href="#một-ví-dụ-gần-với-hệ-thống-bán-lẻ">Một ví dụ gần với hệ thống bán lẻ</a></li>
+        <li><a href="#interactive-segmentation-vẫn-chưa-chết">Interactive segmentation vẫn chưa chết</a></li>
+        <li><a href="#hạn-chế">Hạn chế</a>
+          <ul>
+            <li><a href="#domain-chuyên-môn-sâu-vẫn-khó">Domain chuyên môn sâu vẫn khó</a></li>
+            <li><a href="#không-phải-llm">Không phải LLM</a></li>
+            <li><a href="#video-vẫn-tốn-compute-theo-số-object">Video vẫn tốn compute theo số object</a></li>
+          </ul>
+        </li>
+        <li><a href="#điều-quan-trọng-nhất-của-sam-3-không-phải-segmentation">Điều quan trọng nhất của SAM 3 không phải segmentation</a></li>
+        <li><a href="#tổng-kết">Tổng kết</a></li>
+        <li><a href="#đọc-thêm">Đọc thêm</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="đặt-vấn-đề">Đặt vấn đề<a class="anchor ms-1" href="#đặt-vấn-đề"><i class="fas fa-link"></i></a></h2>
+<p>Một đứa trẻ sáu tuổi nhìn vào bức ảnh sân trường và chúng ta hỏi:</p>
+<blockquote>
+<p>&ldquo;Con chỉ cho chú tất cả những bạn đang mặc áo đỏ.&rdquo;</p>
+</blockquote>
+<p>Nó có thể mất vài giây.</p>
+<p>Nó không cần biết <code>bounding box</code> là gì.</p>
+<p>Không cần huấn luyện lại não bằng 20.000 bức ảnh người mặc áo đỏ.</p>
+<p>Không cần ai vẽ trước một danh sách gồm <code>person</code>, <code>shirt</code>, <code>red-shirt-person</code>, <code>student-red-shirt</code>.</p>
+<p>Nó nghe câu nói, nhìn hình, rồi hiểu:</p>
+<p><strong>à, chú đang hỏi về những người có một đặc điểm như thế này.</strong></p>
+<p>Máy tính thì lâu nay khổ hơn nhiều.</p>
+<p>Một object detector truyền thống thường giống như anh bảo vệ được phát một cuốn sổ:</p>
+<ul>
+<li>đây là người,</li>
+<li>đây là xe,</li>
+<li>đây là chó,</li>
+<li>đây là ghế,</li>
+<li>ngoài danh sách thì&hellip; anh không biết.</li>
+</ul>
+<p>SAM đời đầu giải quyết một vấn đề khác. Ta có thể click vào một thứ và nói đại khái rằng:</p>
+<blockquote>
+<p>&ldquo;Cái này.&rdquo;</p>
+</blockquote>
+<p>Máy sẽ tách nó ra.</p>
+<p>SAM 2 tiến thêm một bước:</p>
+<blockquote>
+<p>&ldquo;Cái này, và nhớ theo nó suốt đoạn video.&rdquo;</p>
+</blockquote>
+<p>Đến SAM 3, câu hỏi thay đổi.</p>
+<p>Không còn chỉ là:</p>
+<blockquote>
+<p>&ldquo;Cái này.&rdquo;</p>
+</blockquote>
+<p>Mà có thể là:</p>
+<blockquote>
+<p>&ldquo;Tất cả những chiếc ô màu đỏ có sọc.&rdquo;</p>
+</blockquote>
+<p>Hoặc:</p>
+<blockquote>
+<p>&ldquo;Mấy con chó giống con này.&rdquo;</p>
+</blockquote>
+<p>Hoặc đơn giản:</p>
+<blockquote>
+<p>&ldquo;yellow school bus&rdquo;.</p>
+</blockquote>
+<p>Máy tính từ chỗ nhận tọa độ bắt đầu nhận <strong>khái niệm</strong>.</p>
+<p>Và đây mới là thay đổi quan trọng nhất của <strong>Meta Segment Anything Model 3 — SAM 3</strong>.</p>
+<p>Meta gọi bài toán này là <strong>Promptable Concept Segmentation (PCS)</strong>. Đầu vào là một cụm từ chỉ khái niệm, một hình mẫu hoặc cả hai. Mô hình tìm và phân đoạn mọi vật thể phù hợp trong ảnh hay video. <a href="https://arxiv.org/html/2511.16719v2" target="_blank" rel="noopener noreferrer">Bài báo SAM 3 của Meta</a>.</p>
+<figure>
+  <img src="/images/posts/2026-11-08-segment-anything-3-phan-doan-vat-the-theo-khai-niem/phan-doan-theo-diem-va-khai-niem.svg" alt="Một điểm chọn một quả táo, còn cụm từ táo đỏ chọn cả hai quả màu đỏ." width="800" height="350" loading="lazy">
+  <figcaption>Hai loại prompt của SAM 3. Với prompt theo vị trí, người dùng chỉ một vật thể. Với prompt theo khái niệm, mô hình tìm mọi vật thể phù hợp trong cảnh.</figcaption>
+</figure>
+<h2 id="từ-sam-đến-sam-3-chỉ-thêm-chữ-thôi-sao">Từ SAM đến SAM 3: chỉ thêm chữ thôi sao?<a class="anchor ms-1" href="#từ-sam-đến-sam-3-chỉ-thêm-chữ-thôi-sao"><i class="fas fa-link"></i></a></h2>
+<p>Nghe qua thì có vẻ đơn giản.</p>
+<p>SAM 2 đã biết segment.</p>
+<p>Giờ gắn thêm cái text encoder.</p>
+<p>Xong thuật toán, quá dễ.</p>
+<p>Tiếc là cuộc đời không vận hành như slide PowerPoint.</p>
+<h3 id="sam-1-tôi-chỉ-cái-nào-thì-cắt-cái-đó">SAM 1: “Tôi chỉ cái nào thì cắt cái đó”<a class="anchor ms-1" href="#sam-1-tôi-chỉ-cái-nào-thì-cắt-cái-đó"><i class="fas fa-link"></i></a></h3>
+<p>SAM đầu tiên được Meta giới thiệu năm 2023 như một foundation model cho image segmentation.</p>
+<p>Thay vì phải train riêng một mạng segmentation cho chó, một mạng cho xe, một mạng cho tế bào&hellip;, SAM nhận <strong>prompt trực quan</strong> như point hoặc bounding box rồi dự đoán mask.</p>
+<p>Ví dụ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Ảnh
+</span></span><span class="line"><span class="ln">2</span><span class="cl"> ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">Click vào con mèo
+</span></span><span class="line"><span class="ln">4</span><span class="cl"> ↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">SAM
+</span></span><span class="line"><span class="ln">6</span><span class="cl"> ↓
+</span></span><span class="line"><span class="ln">7</span><span class="cl">Mask của con mèo
+</span></span></code></pre></div><p>SAM không nhất thiết phải biết tên nó là &ldquo;mèo&rdquo;.</p>
+<p>Điều quan trọng là người dùng đã chỉ cho model:</p>
+<blockquote>
+<p>&ldquo;Tao đang nói tới cái vật thể ở đây.&rdquo;</p>
+</blockquote>
+<p>Đó là một bước nhảy lớn.</p>
+<h3 id="sam-2-và-nhớ-theo-dõi-nó">SAM 2: “Và nhớ theo dõi nó”<a class="anchor ms-1" href="#sam-2-và-nhớ-theo-dõi-nó"><i class="fas fa-link"></i></a></h3>
+<p>Video lại có thêm một vấn đề.</p>
+<p>Con mèo ở frame 1 chạy sang trái.</p>
+<p>Frame 20 nó quay lưng.</p>
+<p>Frame 40 nó bị cái ghế che mất.</p>
+<p>Frame 60 nó xuất hiện trở lại.</p>
+<p>SAM 2 bổ sung memory để giữ thông tin về đối tượng qua thời gian, từ đó biến segmentation thành segmentation + tracking cho cả ảnh và video.</p>
+<p>Ta có thể hình dung:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln"> 1</span><span class="cl">Frame 1
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">   │
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">   ├── người dùng click con mèo
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">   │
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">   ▼
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">SAM 2
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">   │
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">   ├── mask frame 1
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">   ├── memory
+</span></span><span class="line"><span class="ln">10</span><span class="cl">   │
+</span></span><span class="line"><span class="ln">11</span><span class="cl">   ▼
+</span></span><span class="line"><span class="ln">12</span><span class="cl">Frame 2 → Frame 3 → Frame 4 → ...
+</span></span><span class="line"><span class="ln">13</span><span class="cl">               │
+</span></span><span class="line"><span class="ln">14</span><span class="cl">               └── tiếp tục theo con mèo
+</span></span></code></pre></div><p>Nhưng có một câu hỏi SAM 2 vẫn chưa giải quyết thật đẹp.</p>
+<p>Giả sử camera quay một bãi đậu xe chứa 500 chiếc xe và ta nói:</p>
+<blockquote>
+<p>&ldquo;Tìm tất cả xe tải màu trắng.&rdquo;</p>
+</blockquote>
+<p>Ta không muốn click 73 lần.</p>
+<p>Ta muốn máy tính <strong>hiểu &ldquo;xe tải màu trắng&rdquo; là một concept</strong>, sau đó tự tìm hết.</p>
+<p>Đó chính là khoảng trống mà SAM 3 nhảy vào.</p>
+<h2 id="promptable-concept-segmentation">Promptable Concept Segmentation<a class="anchor ms-1" href="#promptable-concept-segmentation"><i class="fas fa-link"></i></a></h2>
+<p>Meta phân biệt hai loại bài toán khá quan trọng.</p>
+<h3 id="promptable-visual-segmentation">Promptable Visual Segmentation<a class="anchor ms-1" href="#promptable-visual-segmentation"><i class="fas fa-link"></i></a></h3>
+<p>Đây là thế giới SAM cũ.</p>
+<p>Prompt nói:</p>
+<blockquote>
+<p>&ldquo;Vật thể <strong>này</strong>.&rdquo;</p>
+</blockquote>
+<p>Ví dụ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">[point]
+</span></span><span class="line"><span class="ln">2</span><span class="cl">[box]
+</span></span><span class="line"><span class="ln">3</span><span class="cl">[mask]
+</span></span></code></pre></div><p>Đầu vào đã cho model một manh mối rất mạnh về vị trí.</p>
+<h3 id="promptable-concept-segmentation-1">Promptable Concept Segmentation<a class="anchor ms-1" href="#promptable-concept-segmentation-1"><i class="fas fa-link"></i></a></h3>
+<p>SAM 3 thêm một câu hỏi rộng hơn:</p>
+<blockquote>
+<p>&ldquo;Mọi thứ <strong>giống khái niệm này</strong>.&rdquo;</p>
+</blockquote>
+<p>Concept prompt có thể là:</p>
+<ul>
+<li>một noun phrase ngắn như <code>red apple</code>,</li>
+<li><code>striped cat</code>,</li>
+<li><code>yellow school bus</code>,</li>
+<li>một hình mẫu (exemplar),</li>
+<li>hoặc text + exemplar cùng lúc.</li>
+</ul>
+<p>Model phải:</p>
+<ol>
+<li>hiểu concept;</li>
+<li>quyết định concept đó có xuất hiện hay không;</li>
+<li>tìm tất cả instance;</li>
+<li>tạo mask cho từng instance;</li>
+<li>nếu là video, giữ identity của từng instance qua các frame.</li>
+</ol>
+<p>Đây là khác biệt rất lớn.</p>
+<p>Giả sử ảnh có 50 quả táo.</p>
+<p>Với visual prompt:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Click vào quả táo số 17
+</span></span><span class="line"><span class="ln">2</span><span class="cl">             ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">        mask quả 17
+</span></span></code></pre></div><p>Với concept prompt:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">&#34;red apple&#34;
+</span></span><span class="line"><span class="ln">2</span><span class="cl">      ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">tìm tất cả quả táo đỏ
+</span></span><span class="line"><span class="ln">4</span><span class="cl">      ↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">mask 1
+</span></span><span class="line"><span class="ln">6</span><span class="cl">mask 2
+</span></span><span class="line"><span class="ln">7</span><span class="cl">mask 3
+</span></span><span class="line"><span class="ln">8</span><span class="cl">...
+</span></span></code></pre></div><p>SAM 3 không chỉ hỏi:</p>
+<blockquote>
+<p>pixel nào thuộc vật thể tôi chỉ?</p>
+</blockquote>
+<p>Nó phải hỏi thêm một câu rất giống cách con người suy nghĩ:</p>
+<blockquote>
+<p><strong>Trong thế giới trước mặt mình, những thứ nào thuộc về khái niệm mà người kia vừa nói?</strong></p>
+</blockquote>
+<h2 id="text-prompt-chưa-phải-điều-thú-vị-nhất">Text prompt chưa phải điều thú vị nhất<a class="anchor ms-1" href="#text-prompt-chưa-phải-điều-thú-vị-nhất"><i class="fas fa-link"></i></a></h2>
+<p>Ví dụ text khá dễ hình dung.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">&#34;dog&#34;
+</span></span></code></pre></div><p>SAM 3 tìm chó.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">&#34;red car&#34;
+</span></span></code></pre></div><p>SAM 3 tìm xe đỏ.</p>
+<p>Nhưng chuyện thú vị hơn xuất hiện khi vật thể rất khó diễn đạt bằng chữ.</p>
+<p>Giả sử trong dây chuyền sản xuất có 200 con ốc.</p>
+<p>Có ba loại nhìn gần giống nhau.</p>
+<p>Người vận hành cũng chẳng biết tên kỹ thuật của loại cần tìm là:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">M5x16 DIN 7985 Phillips Pan Head
+</span></span></code></pre></div><p>Anh ta chỉ biết:</p>
+<blockquote>
+<p>&ldquo;Tìm mấy cái giống cái này.&rdquo;</p>
+</blockquote>
+<p>SAM 3 hỗ trợ <strong>exemplar prompt</strong>.</p>
+<p>Người dùng khoanh một instance:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">┌──────┐
+</span></span><span class="line"><span class="ln">2</span><span class="cl">│ con  │
+</span></span><span class="line"><span class="ln">3</span><span class="cl">│ ốc A │
+</span></span><span class="line"><span class="ln">4</span><span class="cl">└──────┘
+</span></span></code></pre></div><p>Model sử dụng nó như ví dụ và tìm những instance tương tự.</p>
+<p>Meta còn cho phép kết hợp:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">TEXT
+</span></span><span class="line"><span class="ln">2</span><span class="cl">+
+</span></span><span class="line"><span class="ln">3</span><span class="cl">EXEMPLAR
+</span></span></code></pre></div><p>Ví dụ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">&#34;yellow flower&#34;
+</span></span><span class="line"><span class="ln">2</span><span class="cl">
+</span></span><span class="line"><span class="ln">3</span><span class="cl">        +
+</span></span><span class="line"><span class="ln">4</span><span class="cl">
+</span></span><span class="line"><span class="ln">5</span><span class="cl">[box quanh một bông hoa mẫu]
+</span></span></code></pre></div><p>Đây là một ý tưởng rất đời thường.</p>
+<p>Khi ta không biết tên một món đồ ngoài chợ, ta chẳng cần mở ontology ra đọc.</p>
+<p>Ta giơ nó lên và hỏi:</p>
+<blockquote>
+<p>&ldquo;Có cái nào giống cái này không?&rdquo;</p>
+</blockquote>
+<p>Máy tính cuối cùng cũng bắt đầu được phép giao tiếp kiểu đó.</p>
+<h2 id="kiến-trúc-sam-3">Kiến trúc SAM 3<a class="anchor ms-1" href="#kiến-trúc-sam-3"><i class="fas fa-link"></i></a></h2>
+<p>SAM 3 không phải SAM 2 cộng thêm một LLM.</p>
+<p>Mô hình gồm hai thành phần lớn:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln"> 1</span><span class="cl">                    ┌──────────────┐
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">Image / Video ─────▶│Vision Encoder│
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">                    └──────┬───────┘
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">                           │
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">              ┌────────────┴────────────┐
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">              │                         │
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">              ▼                         ▼
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">        ┌──────────┐              ┌──────────┐
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">Text ──▶│ Detector │              │ Tracker  │
+</span></span><span class="line"><span class="ln">10</span><span class="cl">Image ─▶│          │              │          │
+</span></span><span class="line"><span class="ln">11</span><span class="cl">Prompt  └────┬─────┘              └────┬─────┘
+</span></span><span class="line"><span class="ln">12</span><span class="cl">             │                         │
+</span></span><span class="line"><span class="ln">13</span><span class="cl">             ▼                         ▼
+</span></span><span class="line"><span class="ln">14</span><span class="cl">       detect + masks           identities over time
+</span></span></code></pre></div><p>Detector và tracker dùng chung vision encoder.</p>
+<p>Repository chính thức cho biết SAM 3 có khoảng <strong>848 triệu tham số</strong>. Detector dựa trên DETR và được condition bởi text, geometry cũng như image exemplars; tracker kế thừa kiến trúc transformer encoder-decoder của SAM 2.</p>
+<p>Nhưng điều đáng nói lại nằm ở quyết định <strong>không ép detector và tracker làm cùng một việc</strong>.</p>
+<h2 id="detector-và-tracker-thực-ra-muốn-hai-thứ-trái-ngược-nhau">Detector và Tracker thực ra muốn hai thứ trái ngược nhau<a class="anchor ms-1" href="#detector-và-tracker-thực-ra-muốn-hai-thứ-trái-ngược-nhau"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử video có hai con chó Golden Retriever giống hệt nhau.</p>
+<p>Detector nhận prompt:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">&#34;golden retriever&#34;
+</span></span></code></pre></div><p>Nó phải nghĩ:</p>
+<blockquote>
+<p>Hai thằng này giống nhau.<br>
+Cả hai đều là thứ tao cần.</p>
+</blockquote>
+<p>Tracker lại phải nghĩ:</p>
+<blockquote>
+<p>Không được giống nhau.<br>
+Đây là chó số 1.<br>
+Kia là chó số 2.<br>
+Tao phải nhớ ai là ai.</p>
+</blockquote>
+<p>Một bên cần <strong>gom những thứ giống nhau lại theo concept</strong>.</p>
+<p>Một bên cần <strong>tách những thứ giống nhau ra theo identity</strong>.</p>
+<p>Nói hơi triết một chút thì đây là một cuộc chiến giữa:</p>
+<blockquote>
+<p><strong>bản chất chung của sự vật</strong></p>
+</blockquote>
+<p>và:</p>
+<blockquote>
+<p><strong>cá tính riêng của từng sự vật</strong>.</p>
+</blockquote>
+<p>Detector hỏi:</p>
+<blockquote>
+<p>&ldquo;Nó có phải mèo không?&rdquo;</p>
+</blockquote>
+<p>Tracker hỏi:</p>
+<blockquote>
+<p>&ldquo;Nhưng chính xác nó là con mèo nào?&rdquo;</p>
+</blockquote>
+<p>Nếu ép hai nhiệm vụ đó vào cùng một representation, gradient của hai bài toán có thể kéo model theo hai hướng khác nhau.</p>
+<p>Vì thế SAM 3 dùng thiết kế detector–tracker tách biệt nhưng chia sẻ backbone.</p>
+<p>Paper mô tả chính task conflict này là một trong những lý do quan trọng để tách hai nhánh.</p>
+<h2 id="presence-token-một-chi-tiết-nhỏ-nhưng-rất-hay">Presence Token: một chi tiết nhỏ nhưng rất hay<a class="anchor ms-1" href="#presence-token-một-chi-tiết-nhỏ-nhưng-rất-hay"><i class="fas fa-link"></i></a></h2>
+<p>Đây có lẽ là một trong những phần thú vị nhất về mặt kỹ thuật của SAM 3.</p>
+<p>Giả sử ta hỏi:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">&#34;red panda&#34;
+</span></span></code></pre></div><p>Model tạo ra hàng trăm object queries.</p>
+<p>Cách đơn giản là bắt từng query trả lời:</p>
+<blockquote>
+<p>&ldquo;Tao có phải red panda không?&rdquo;</p>
+</blockquote>
+<p>Nhưng có một vấn đề.</p>
+<p>Để biết một cái bóng mờ trong bụi cây có thực sự là red panda hay không, đôi khi cần nhìn <strong>toàn bộ bức ảnh</strong>.</p>
+<p>Trong khi để vẽ bounding box và mask chuẩn, model lại cần tập trung rất <strong>cục bộ</strong> vào vật thể.</p>
+<p>Meta tách hai chuyện đó ra.</p>
+<p>SAM 3 có một <strong>presence token</strong> để trả lời câu hỏi toàn cục:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Trong ảnh có concept X hay không?
+</span></span></code></pre></div><p>Sau đó object queries tập trung vào:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Nếu X tồn tại, X nằm ở đâu?
+</span></span></code></pre></div><p>Nói theo xác suất:</p>
+$$
+P(q_i \text{ matches concept}) = P(q_i \text{ matches concept} \mid \text{concept exists}) \times P(\text{concept exists})
+$$<p>Tưởng tượng ta đang tìm một con voi trong phòng.</p>
+<p>Thay vì bắt 200 ô nhỏ trên hình cùng hét:</p>
+<blockquote>
+<p>&ldquo;Tôi có phải voi không?&rdquo;</p>
+</blockquote>
+<p>SAM 3 đặt một ông quản lý đứng trên tầng thượng hỏi trước:</p>
+<blockquote>
+<p>&ldquo;Khoan. Trong tòa nhà có voi không?&rdquo;</p>
+</blockquote>
+<p>Nếu câu trả lời là:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">0.001
+</span></span></code></pre></div><p>thì đám object query bên dưới không cần quá hào hứng với những cái ghế trông hơi giống cái tai voi nữa.</p>
+<p>Thiết kế này giúp giảm false positive và đặc biệt hữu ích với <strong>hard negative prompts</strong>.</p>
+<p>Ví dụ ảnh có:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">player wearing red
+</span></span></code></pre></div><p>nhưng prompt là:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">player wearing white
+</span></span></code></pre></div><p>Hai concept gần nhau về semantic.</p>
+<p>Presence head giúp model phân biệt việc:</p>
+<blockquote>
+<p>&ldquo;Có cầu thủ.&rdquo;</p>
+</blockquote>
+<p>với:</p>
+<blockquote>
+<p>&ldquo;Có đúng loại cầu thủ mà người dùng hỏi.&rdquo;</p>
+</blockquote>
+<h2 id="data-engine-con-quái-vật-phía-sau-model">Data Engine: con quái vật phía sau model<a class="anchor ms-1" href="#data-engine-con-quái-vật-phía-sau-model"><i class="fas fa-link"></i></a></h2>
+<p>Một neural network không tự nhiên thức dậy vào sáng thứ Hai và hiểu được bốn triệu khái niệm.</p>
+<p>Phía sau SAM 3 là một data engine khá khổng lồ.</p>
+<p>Theo thống kê dữ liệu huấn luyện của Meta, tập SA-Co/HQ chứa khoảng:</p>
+<ul>
+<li><strong>5,2 triệu ảnh</strong>;</li>
+<li><strong>4 triệu noun phrase độc nhất</strong>.</li>
+</ul>
+<p>Video dataset SA-Co/VIDEO có:</p>
+<ul>
+<li>khoảng <strong>52.500 video</strong>;</li>
+<li><strong>467.000 masklet</strong>;</li>
+<li>khoảng <strong>24.800 noun phrase độc nhất</strong>.</li>
+</ul>
+<p>Con số bốn triệu concept đáng chú ý bởi long-tail của thế giới thị giác là thứ khủng khiếp.</p>
+<p>&ldquo;Dog&rdquo; thì dễ.</p>
+<p>Nhưng đời không chỉ có dog.</p>
+<p>Nó còn có:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">black dog
+</span></span><span class="line"><span class="ln">2</span><span class="cl">small black dog
+</span></span><span class="line"><span class="ln">3</span><span class="cl">wet black dog
+</span></span><span class="line"><span class="ln">4</span><span class="cl">dog wearing red collar
+</span></span><span class="line"><span class="ln">5</span><span class="cl">dog behind wooden fence
+</span></span><span class="line"><span class="ln">6</span><span class="cl">...
+</span></span></code></pre></div><p>Rồi từ chó nhảy sang:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">blood platelet
+</span></span><span class="line"><span class="ln">2</span><span class="cl">industrial connector
+</span></span><span class="line"><span class="ln">3</span><span class="cl">coral species
+</span></span><span class="line"><span class="ln">4</span><span class="cl">microscope component
+</span></span><span class="line"><span class="ln">5</span><span class="cl">yellow school bus
+</span></span><span class="line"><span class="ln">6</span><span class="cl">striped umbrella
+</span></span></code></pre></div><p>Thế giới vật lý có vô số lát cắt semantic khác nhau.</p>
+<p>Không thể ngồi thuê con người vẽ hết.</p>
+<p>Meta xây pipeline kiểu:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln"> 1</span><span class="cl">Media
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">  ↓
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">Mining
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">  ↓
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">Caption
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">  ↓
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">Extract noun phrases
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">  ↓
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">SAM 3 tạo candidate masks
+</span></span><span class="line"><span class="ln">10</span><span class="cl">  ↓
+</span></span><span class="line"><span class="ln">11</span><span class="cl">┌──────────────────────┐
+</span></span><span class="line"><span class="ln">12</span><span class="cl">│ AI verifier          │
+</span></span><span class="line"><span class="ln">13</span><span class="cl">│ Human verifier       │
+</span></span><span class="line"><span class="ln">14</span><span class="cl">└──────────┬───────────┘
+</span></span><span class="line"><span class="ln">15</span><span class="cl">           ↓
+</span></span><span class="line"><span class="ln">16</span><span class="cl">       Correction
+</span></span><span class="line"><span class="ln">17</span><span class="cl">           ↓
+</span></span><span class="line"><span class="ln">18</span><span class="cl">       Training data
+</span></span><span class="line"><span class="ln">19</span><span class="cl">           ↓
+</span></span><span class="line"><span class="ln">20</span><span class="cl">         SAM 3
+</span></span><span class="line"><span class="ln">21</span><span class="cl">           │
+</span></span><span class="line"><span class="ln">22</span><span class="cl">           └──────── quay lại vòng lặp
+</span></span></code></pre></div><p>Có một sự nghịch lý rất đẹp ở đây:</p>
+<blockquote>
+<p><strong>SAM 3 cần dữ liệu tốt để trở nên thông minh.<br>
+Nhưng chính SAM 3 lại được dùng để tạo dữ liệu giúp SAM 3 thông minh hơn.</strong></p>
+</blockquote>
+<p>Con máy bắt đầu tự kéo cái thang mà nó đang đứng lên.</p>
+<p>Tất nhiên vẫn có con người trong vòng lặp.</p>
+<p>Meta cho biết việc đưa AI verifier vào pipeline giúp throughput annotation tăng hơn gấp đôi so với pipeline chỉ dựa vào người. Trong một số bước, annotation negative prompt nhanh hơn con người khoảng 5 lần; với positive prompt trong các domain khó, quy trình lai cũng nhanh hơn. <a href="https://arxiv.org/html/2511.16719v2" target="_blank" rel="noopener noreferrer">Mục Data Engine trong bài báo SAM 3</a>.</p>
+<h2 id="hard-negative-không-có-đôi-khi-quan-trọng-hơn-có">Hard negative: “không có” đôi khi quan trọng hơn “có”<a class="anchor ms-1" href="#hard-negative-không-có-đôi-khi-quan-trọng-hơn-có"><i class="fas fa-link"></i></a></h2>
+<p>Một dataset segmentation thông thường rất thích những ví dụ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Ảnh có mèo
+</span></span><span class="line"><span class="ln">2</span><span class="cl">→ mask mèo
+</span></span></code></pre></div><p>Nhưng với open-vocabulary model, những trường hợp nguy hiểm lại là:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Ảnh có chó
+</span></span><span class="line"><span class="ln">2</span><span class="cl">Prompt: &#34;wolf&#34;
+</span></span></code></pre></div><p>hoặc:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Ảnh có player áo đỏ
+</span></span><span class="line"><span class="ln">2</span><span class="cl">Prompt: &#34;player wearing white&#34;
+</span></span></code></pre></div><p>Nếu model cứ cố tìm bằng được một thứ giống prompt, nó sẽ hallucinate bằng pixel.</p>
+<p>Thế nên dataset của SAM 3 đặc biệt quan tâm tới <strong>hard negatives</strong>:</p>
+<blockquote>
+<p>những concept nghe có vẻ rất hợp với hình, nhưng thực tế lại không tồn tại.</p>
+</blockquote>
+<p>Điều này khá giống cách dạy trẻ con.</p>
+<p>Nếu chỉ đưa cho trẻ 1.000 bức ảnh con mèo và nói:</p>
+<blockquote>
+<p>&ldquo;Đây là mèo.&rdquo;</p>
+</blockquote>
+<p>thì chưa chắc nó hiểu mèo là gì.</p>
+<p>Nó còn phải được thấy:</p>
+<blockquote>
+<p>&ldquo;Đây giống mèo, nhưng là cáo.&rdquo;</p>
+</blockquote>
+<blockquote>
+<p>&ldquo;Đây có bốn chân, nhưng là chó.&rdquo;</p>
+</blockquote>
+<blockquote>
+<p>&ldquo;Đây có tai nhọn, nhưng vẫn không phải mèo.&rdquo;</p>
+</blockquote>
+<p>Ranh giới của một khái niệm không chỉ được hình thành bởi những thứ <strong>thuộc về nó</strong>.</p>
+<p>Nó còn được hình thành bởi những thứ <strong>gần giống nhưng không thuộc về nó</strong>.</p>
+<h2 id="sa-co-benchmark-cho-một-thế-giới-có-quá-nhiều-khái-niệm">SA-Co: benchmark cho một thế giới có quá nhiều khái niệm<a class="anchor ms-1" href="#sa-co-benchmark-cho-một-thế-giới-có-quá-nhiều-khái-niệm"><i class="fas fa-link"></i></a></h2>
+<p>Meta cũng giới thiệu benchmark <strong>Segment Anything with Concepts (SA-Co)</strong>.</p>
+<p>Bản benchmark được mô tả trong paper có:</p>
+<ul>
+<li>khoảng <strong>207.000 phrase độc nhất</strong>;</li>
+<li>khoảng <strong>121.000 ảnh và video</strong>;</li>
+<li>hơn <strong>3 triệu media–phrase pair</strong>;</li>
+<li>bao gồm nhiều hard negative.</li>
+</ul>
+<p>Repository của SAM 3 mô tả phạm vi concept lớn hơn 50 lần các benchmark trước đó và model đạt khoảng 75–80% mức hiệu năng con người tùy thiết lập benchmark.</p>
+<p>Điểm đáng chú ý là benchmark không chỉ hỏi:</p>
+<blockquote>
+<p>mask đẹp không?</p>
+</blockquote>
+<p>Nó còn hỏi:</p>
+<blockquote>
+<p>model có biết concept đó <strong>có thực sự tồn tại trong ảnh không?</strong></p>
+</blockquote>
+<p>Đây là khác biệt quan trọng khi triển khai production.</p>
+<p>Một model segment rất đẹp một vật thể <strong>không tồn tại</strong> vẫn là model sai.</p>
+<h2 id="sam-3-nhanh-tới-đâu">SAM 3 nhanh tới đâu?<a class="anchor ms-1" href="#sam-3-nhanh-tới-đâu"><i class="fas fa-link"></i></a></h2>
+<p>Theo Meta, trên H200, SAM 3 có thể xử lý một ảnh với hơn 100 object được phát hiện trong khoảng <strong>30 ms</strong>.</p>
+<p>Ở video, chi phí tăng theo số lượng object cần track; phiên bản SAM 3 ban đầu có thể giữ near-real-time ở khoảng vài object đồng thời.</p>
+<p>Sau đó câu chuyện còn thú vị hơn.</p>
+<p>Tháng 3/2026 Meta công bố <strong>SAM 3.1</strong>, drop-in replacement cho SAM 3.</p>
+<p>SAM 3.1 thêm <strong>object multiplexing</strong>.</p>
+<p>Thay vì:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">object 1 → SAM
+</span></span><span class="line"><span class="ln">2</span><span class="cl">object 2 → SAM
+</span></span><span class="line"><span class="ln">3</span><span class="cl">object 3 → SAM
+</span></span><span class="line"><span class="ln">4</span><span class="cl">...
+</span></span></code></pre></div><p>model có thể gom nhiều object vào một lần xử lý:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">object 1 ┐
+</span></span><span class="line"><span class="ln">2</span><span class="cl">object 2 ├── MUX → SAM 3.1 → DEMUX
+</span></span><span class="line"><span class="ln">3</span><span class="cl">object 3 ┘
+</span></span></code></pre></div><p>Meta cho biết SAM 3.1 có thể theo dõi tối đa 16 vật thể trong một lượt xử lý. Trong thử nghiệm video với số vật thể ở mức trung bình, throughput trên một H100 tăng từ <strong>16 lên 32 FPS</strong>. <a href="https://ai.meta.com/blog/segment-anything-model-3/" target="_blank" rel="noopener noreferrer">Thông báo SAM 3.1 của Meta</a>.</p>
+<p>Ở đây có một bài học quen thuộc của AI hiện đại:</p>
+<blockquote>
+<p>Model architecture quan trọng.</p>
+</blockquote>
+<p>Nhưng <strong>cách tổ chức computation</strong> cũng quan trọng không kém.</p>
+<p>Đôi khi không cần một model thông minh hơn.</p>
+<p>Chỉ cần đừng bắt GPU làm lại cùng một việc 16 lần.</p>
+<h2 id="sam-3-agent-khi-llm-trở-thành-người-phiên-dịch-cho-vision-model">SAM 3 Agent: khi LLM trở thành người phiên dịch cho vision model<a class="anchor ms-1" href="#sam-3-agent-khi-llm-trở-thành-người-phiên-dịch-cho-vision-model"><i class="fas fa-link"></i></a></h2>
+<p>SAM 3 chủ yếu được thiết kế cho <strong>noun phrase ngắn</strong>.</p>
+<p>Ví dụ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">&#34;red book&#34;
+</span></span></code></pre></div><p>tốt.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">&#34;person wearing a blue shirt&#34;
+</span></span></code></pre></div><p>cũng tương đối tự nhiên.</p>
+<p>Nhưng:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">&#34;cuốn sách thứ hai tính từ bên phải
+</span></span><span class="line"><span class="ln">2</span><span class="cl">trên kệ trên cùng&#34;
+</span></span></code></pre></div><p>lại bắt đầu đòi reasoning.</p>
+<p>SAM 3 không được thiết kế để trực tiếp giải mọi câu dài kiểu này. Meta thừa nhận đây là một limitation của model.</p>
+<p>Thay vào đó, họ thử một kiến trúc thú vị:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln"> 1</span><span class="cl">User
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"> │
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"> │ &#34;Vật nào trong hình được dùng
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"> │  để điều khiển con ngựa?&#34;
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"> ▼
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">MLLM
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"> │
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl"> │ reasoning
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl"> │
+</span></span><span class="line"><span class="ln">10</span><span class="cl"> │ → &#34;horse reins&#34;
+</span></span><span class="line"><span class="ln">11</span><span class="cl"> ▼
+</span></span><span class="line"><span class="ln">12</span><span class="cl">SAM 3
+</span></span><span class="line"><span class="ln">13</span><span class="cl"> │
+</span></span><span class="line"><span class="ln">14</span><span class="cl"> ▼
+</span></span><span class="line"><span class="ln">15</span><span class="cl">Mask
+</span></span></code></pre></div><p>Meta gọi hệ thống thử nghiệm này là <strong>SAM 3 Agent</strong>. Agent có thể gọi SAM 3 nhiều lượt và kiểm tra kết quả khi giải một yêu cầu dài. <a href="https://github.com/facebookresearch/sam3" target="_blank" rel="noopener noreferrer">Kho mã và notebook SAM 3 Agent của Meta</a>.</p>
+<p>MLLM không nhất thiết phải tự vẽ mask.</p>
+<p>Nó suy luận bằng ngôn ngữ rồi gọi SAM 3 như một <strong>perception tool</strong>.</p>
+<p>Đây có lẽ mới là hướng rất đáng chú ý.</p>
+<p>Trong vài năm qua chúng ta thường cố xây một model làm tất cả:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">reasoning
+</span></span><span class="line"><span class="ln">2</span><span class="cl">OCR
+</span></span><span class="line"><span class="ln">3</span><span class="cl">detection
+</span></span><span class="line"><span class="ln">4</span><span class="cl">segmentation
+</span></span><span class="line"><span class="ln">5</span><span class="cl">tracking
+</span></span><span class="line"><span class="ln">6</span><span class="cl">counting
+</span></span></code></pre></div><p>Nhưng hệ thống thực tế có thể đi theo con đường khác:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln"> 1</span><span class="cl">                 ┌──────── LLM ────────┐
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">                 │ hiểu ý định         │
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">                 │ reasoning           │
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">                 │ lập kế hoạch        │
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">                 └────────┬────────────┘
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">                          │
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">             &#34;segment all red boxes&#34;
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">                          │
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">                          ▼
+</span></span><span class="line"><span class="ln">10</span><span class="cl">                       SAM 3
+</span></span><span class="line"><span class="ln">11</span><span class="cl">                          │
+</span></span><span class="line"><span class="ln">12</span><span class="cl">                          ▼
+</span></span><span class="line"><span class="ln">13</span><span class="cl">                        masks
+</span></span></code></pre></div><p>LLM làm bộ não ngôn ngữ.</p>
+<p>SAM làm đôi mắt có độ chính xác tới từng pixel.</p>
+<p>Hai thằng không cần giành việc của nhau.</p>
+<h2 id="một-ví-dụ-gần-với-hệ-thống-bán-lẻ">Một ví dụ gần với hệ thống bán lẻ<a class="anchor ms-1" href="#một-ví-dụ-gần-với-hệ-thống-bán-lẻ"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử có camera nhìn vào một kệ hàng.</p>
+<p>Ảnh chứa:</p>
+<ul>
+<li>40 chai nước,</li>
+<li>12 lon nước ngọt,</li>
+<li>8 hộp sữa,</li>
+<li>5 khoảng trống trên kệ.</li>
+</ul>
+<p>Một detector truyền thống có thể cần taxonomy rõ ràng:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">class_id = 1: bottle
+</span></span><span class="line"><span class="ln">2</span><span class="cl">class_id = 2: can
+</span></span><span class="line"><span class="ln">3</span><span class="cl">class_id = 3: milk_box
+</span></span><span class="line"><span class="ln">4</span><span class="cl">...
+</span></span></code></pre></div><p>Nhưng một agent sử dụng SAM 3 có thể hỏi theo nhu cầu tại thời điểm chạy.</p>
+<p>Ví dụ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">&#34;red beverage cans&#34;
+</span></span></code></pre></div><p>hoặc:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">&#34;products with yellow packaging&#34;
+</span></span></code></pre></div><p>hoặc dùng exemplar:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">[hộp sản phẩm mẫu]
+</span></span></code></pre></div><p>rồi:</p>
+<blockquote>
+<p>tìm mọi sản phẩm giống hộp này.</p>
+</blockquote>
+<p>Flow có thể là:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln"> 1</span><span class="cl">Camera
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">  │
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">  ▼
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">Image
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">  │
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">  ├─────────────────────────┐
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">  │                         │
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">  ▼                         ▼
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">VLM / LLM                SAM 3
+</span></span><span class="line"><span class="ln">10</span><span class="cl">  │                         │
+</span></span><span class="line"><span class="ln">11</span><span class="cl">  │ concept                 │ masks
+</span></span><span class="line"><span class="ln">12</span><span class="cl">  └─────────────┬───────────┘
+</span></span><span class="line"><span class="ln">13</span><span class="cl">                ▼
+</span></span><span class="line"><span class="ln">14</span><span class="cl">          Business Logic
+</span></span><span class="line"><span class="ln">15</span><span class="cl">                │
+</span></span><span class="line"><span class="ln">16</span><span class="cl">       ┌────────┼────────┐
+</span></span><span class="line"><span class="ln">17</span><span class="cl">       ▼        ▼        ▼
+</span></span><span class="line"><span class="ln">18</span><span class="cl">     Count   Shelf Gap  Audit
+</span></span></code></pre></div><p>Đặc biệt với object counting, SAM 3 có một ưu điểm khá buồn cười.</p>
+<p>LLM nhìn hình rồi nói:</p>
+<blockquote>
+<p>&ldquo;Có khoảng 27 quả táo.&rdquo;</p>
+</blockquote>
+<p>SAM 3 có thể trả:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">mask_001
+</span></span><span class="line"><span class="ln">2</span><span class="cl">mask_002
+</span></span><span class="line"><span class="ln">3</span><span class="cl">...
+</span></span><span class="line"><span class="ln">4</span><span class="cl">mask_027
+</span></span></code></pre></div><p>Ta không chỉ nhận được số <code>27</code>.</p>
+<p>Ta còn có bằng chứng vật lý:</p>
+<blockquote>
+<p>27 cái nằm chính xác ở đâu.</p>
+</blockquote>
+<p>Trên CountBench, bài báo SAM 3 báo cáo độ chính xác 93,8% và sai số tuyệt đối trung bình 0,12. Kết quả phân đoạn đi kèm mask cho từng vật thể được đếm. <a href="https://arxiv.org/html/2511.16719v2" target="_blank" rel="noopener noreferrer">Bảng kết quả CountBench trong bài báo SAM 3</a>.</p>
+<h2 id="interactive-segmentation-vẫn-chưa-chết">Interactive segmentation vẫn chưa chết<a class="anchor ms-1" href="#interactive-segmentation-vẫn-chưa-chết"><i class="fas fa-link"></i></a></h2>
+<p>Một điểm khá hay là SAM 3 không vứt SAM 1 và SAM 2 xuống sông.</p>
+<p>Model vẫn hỗ trợ:</p>
+<ul>
+<li>positive click;</li>
+<li>negative click;</li>
+<li>bounding box;</li>
+<li>mask;</li>
+<li>interactive refinement.</li>
+</ul>
+<p>Nếu text:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">&#34;red flowers&#34;
+</span></span></code></pre></div><p>bỏ sót một bông hoa, người dùng có thể click vào nó.</p>
+<p>Nếu model lấy nhầm một vật thể, ta có thể đưa negative exemplar.</p>
+<p>Trong thử nghiệm interactive PCS của paper, việc thêm exemplar giúp model không chỉ sửa <strong>một instance</strong>, mà có thể học từ ví dụ đó để sửa cả các instance tương tự.</p>
+<p>Sau ba exemplar prompts, paper báo cáo cgF1 tăng hơn 21 điểm so với text-only trong thiết lập thử nghiệm đó.</p>
+<p>Đây là khác biệt khá quan trọng.</p>
+<p>PVS truyền thống giống như:</p>
+<blockquote>
+<p>&ldquo;Sai cái này.&rdquo;</p>
+</blockquote>
+<p>Model sửa cái này.</p>
+<p>PCS interactive giống:</p>
+<blockquote>
+<p>&ldquo;Mấy cái kiểu này mới đúng.&rdquo;</p>
+</blockquote>
+<p>Model có thể hiểu quy luật rồi sửa hàng loạt.</p>
+<h2 id="hạn-chế">Hạn chế<a class="anchor ms-1" href="#hạn-chế"><i class="fas fa-link"></i></a></h2>
+<p>Không có mô hình nào thực sự &ldquo;segment anything&rdquo;.</p>
+<p>Cái tên rất đẹp.</p>
+<p>Thế giới thì bẩn hơn.</p>
+<h3 id="domain-chuyên-môn-sâu-vẫn-khó">Domain chuyên môn sâu vẫn khó<a class="anchor ms-1" href="#domain-chuyên-môn-sâu-vẫn-khó"><i class="fas fa-link"></i></a></h3>
+<p>Meta đưa ra ví dụ một concept như:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">&#34;platelet&#34;
+</span></span></code></pre></div><p>trong ảnh y khoa.</p>
+<p>Đây không đơn thuần là bài toán nhìn.</p>
+<p>Để hiểu một vật thể là platelet đôi khi cần kiến thức domain và visual distribution rất khác dữ liệu thông thường.</p>
+<p>SAM 3 vẫn gặp khó với fine-grained concept ngoài distribution.</p>
+<p>Điểm tích cực là Meta cho biết model thích nghi khá nhanh khi fine-tune với một lượng nhỏ dữ liệu chuyên biệt.</p>
+<h3 id="không-phải-llm">Không phải LLM<a class="anchor ms-1" href="#không-phải-llm"><i class="fas fa-link"></i></a></h3>
+<p>Prompt:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">&#34;red book&#34;
+</span></span></code></pre></div><p>ổn.</p>
+<p>Nhưng:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">&#34;cuốn sách thứ hai từ bên phải,
+</span></span><span class="line"><span class="ln">2</span><span class="cl">không tính cuốn đang nằm ngang&#34;
+</span></span></code></pre></div><p>là một bài toán reasoning.</p>
+<p>Đừng thấy có text encoder rồi tưởng model biến thành ChatGPT có mắt.</p>
+<p>SAM 3 nhận biết visual concept rất mạnh.</p>
+<p>Reasoning tổng quát nên để model khác xử lý.</p>
+<h3 id="video-vẫn-tốn-compute-theo-số-object">Video vẫn tốn compute theo số object<a class="anchor ms-1" href="#video-vẫn-tốn-compute-theo-số-object"><i class="fas fa-link"></i></a></h3>
+<p>Tracking một vật thể là một chuyện.</p>
+<p>Tracking hàng trăm vật thể xuyên hàng nghìn frame là chuyện khác.</p>
+<p>SAM 3.1 đã cải thiện đáng kể điều này bằng multiplexing, nhưng khi xây production pipeline vẫn cần tính:</p>
+<ul>
+<li>số object;</li>
+<li>FPS;</li>
+<li>độ phân giải;</li>
+<li>batch;</li>
+<li>GPU memory;</li>
+<li>latency budget.</li>
+</ul>
+<p>Một model 30 ms/image trong benchmark không đồng nghĩa camera 4K × 100 stream sẽ tự nhiên chạy ngon.</p>
+<p>Vũ trụ không phát GPU miễn phí chỉ vì model có chữ &ldquo;Anything&rdquo;.</p>
+<h2 id="điều-quan-trọng-nhất-của-sam-3-không-phải-segmentation">Điều quan trọng nhất của SAM 3 không phải segmentation<a class="anchor ms-1" href="#điều-quan-trọng-nhất-của-sam-3-không-phải-segmentation"><i class="fas fa-link"></i></a></h2>
+<p>Nếu nhìn SAM 3 như một model Computer Vision, ta sẽ thấy:</p>
+<blockquote>
+<p>Một segmentation model tốt hơn.</p>
+</blockquote>
+<p>Nhưng nếu nhìn dài hơn một chút, có một thay đổi thú vị khác.</p>
+<p>Computer Vision từng dựa rất nhiều vào một thế giới được đóng nhãn:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">class 0
+</span></span><span class="line"><span class="ln">2</span><span class="cl">class 1
+</span></span><span class="line"><span class="ln">3</span><span class="cl">class 2
+</span></span><span class="line"><span class="ln">4</span><span class="cl">...
+</span></span><span class="line"><span class="ln">5</span><span class="cl">class 999
+</span></span></code></pre></div><p>Con người phải quyết định trước máy được phép nhìn thấy những gì.</p>
+<p>Thế giới của open-vocabulary model thì khác.</p>
+<p>Ta không cần đóng mọi cánh cửa semantic từ lúc training.</p>
+<p>Người dùng có thể bước tới trước một hình ảnh rồi nói:</p>
+<blockquote>
+<p>&ldquo;Tôi muốn những thứ như thế này.&rdquo;</p>
+</blockquote>
+<p>Ngôn ngữ trở thành API của perception.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Natural language
+</span></span><span class="line"><span class="ln">2</span><span class="cl">       ↓
+</span></span><span class="line"><span class="ln">3</span><span class="cl">Visual concept
+</span></span><span class="line"><span class="ln">4</span><span class="cl">       ↓
+</span></span><span class="line"><span class="ln">5</span><span class="cl">Physical pixels
+</span></span></code></pre></div><p>Một câu chữ mong manh trong đầu con người đi qua text encoder, biến thành vector, chạy xuyên hàng trăm triệu tham số, gặp các tensor đại diện cho ánh sáng đã từng đập vào cảm biến máy ảnh, rồi cuối cùng quay trở lại màn hình dưới dạng một lớp mask phủ chính xác lên từng pixel của một vật thể ngoài đời.</p>
+<p>Cái gọi là &ldquo;hiểu hình ảnh&rdquo; nghe rất trừu tượng.</p>
+<p>Nhưng cuối cùng nó vẫn là chuyện rất vật lý:</p>
+<blockquote>
+<p><strong>con người nói một ý niệm, và máy tính phải tìm xem ý niệm ấy đang trú trong những pixel nào.</strong></p>
+</blockquote>
+<p>SAM 3 đưa hai thế giới đó lại gần nhau thêm một đoạn.</p>
+<p>Không chỉ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Click → Pixel
+</span></span></code></pre></div><p>mà:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Concept → Object → Pixel
+</span></span></code></pre></div><p>Và có lẽ đó mới là bước tiến đáng chú ý nhất.</p>
+<h2 id="tổng-kết">Tổng kết<a class="anchor ms-1" href="#tổng-kết"><i class="fas fa-link"></i></a></h2>
+<p>SAM 3 mở rộng Segment Anything từ Promptable Visual Segmentation sang <strong>Promptable Concept Segmentation</strong>.</p>
+<p>Ý tưởng chính có thể tóm gọn như sau:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln"> 1</span><span class="cl">SAM 1
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">&#34;segment cái tôi chỉ&#34;
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">        ↓
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">SAM 2
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">&#34;segment cái tôi chỉ và theo nó trong video&#34;
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">        ↓
+</span></span><span class="line"><span class="ln">10</span><span class="cl">
+</span></span><span class="line"><span class="ln">11</span><span class="cl">SAM 3
+</span></span><span class="line"><span class="ln">12</span><span class="cl">&#34;tìm, segment và theo dõi
+</span></span><span class="line"><span class="ln">13</span><span class="cl">mọi thứ thuộc concept tôi mô tả&#34;
+</span></span></code></pre></div><p>SAM 3 hỗ trợ text prompt, image exemplar, point, box và interactive refinement; sử dụng detector và tracker tách biệt nhưng chia sẻ vision encoder, thêm presence token để tách bài toán nhận biết concept khỏi localization, và được nuôi bằng một data engine kết hợp AI với human annotation ở quy mô hàng triệu concept.</p>
+<p>Cá nhân mình thấy SAM 3 đáng chú ý không phải vì mask đẹp hơn thêm vài điểm benchmark.</p>
+<p>Nó đáng chú ý bởi interface giữa con người và Computer Vision đang thay đổi.</p>
+<p>Trước đây ta phải nói với máy bằng tọa độ:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">x = 381
+</span></span><span class="line"><span class="ln">2</span><span class="cl">y = 244
+</span></span></code></pre></div><p>Sau đó chúng ta nói:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">class_id = 37
+</span></span></code></pre></div><p>Bây giờ bắt đầu có thể nói:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">&#34;những chiếc xe tải màu trắng&#34;
+</span></span></code></pre></div><p>Rồi một ngày nào đó rất gần, có lẽ chẳng ai quan tâm phía dưới là detector, segmenter hay tracker nữa.</p>
+<p>Người ta chỉ nhìn vào thế giới và nói:</p>
+<blockquote>
+<p>&ldquo;Mấy cái đó.&rdquo;</p>
+</blockquote>
+<p>Và máy hiểu.</p>
+<p>Cảm ơn các bạn đã quan tâm và theo dõi bài viết, hẹn gặp lại ở các bài viết tiếp theo.</p>
+<h2 id="đọc-thêm">Đọc thêm<a class="anchor ms-1" href="#đọc-thêm"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li><a href="/blog/2018-10-08-mask-rnn/">Mask R-CNN và cách tách từng đối tượng trong ảnh</a></li>
+<li><a href="/blog/2019-03-25-mask-rcnn-balloon/">Thử nghiệm phân vùng quả bóng bay với Mask R-CNN</a></li>
+<li><a href="/blog/2026-07-29-multimodal-search/">Tìm kiếm sản phẩm theo hình ảnh và văn bản với Pailitao-MMSearch</a></li>
+</ul>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li><a href="https://arxiv.org/abs/2304.02643" target="_blank" rel="noopener noreferrer">Segment Anything — Kirillov và cộng sự</a></li>
+<li><a href="https://arxiv.org/abs/2408.00714" target="_blank" rel="noopener noreferrer">SAM 2: Segment Anything in Images and Videos — Ravi và cộng sự</a></li>
+<li><a href="https://arxiv.org/abs/2511.16719" target="_blank" rel="noopener noreferrer">SAM 3: Segment Anything with Concepts — Carion và cộng sự</a></li>
+<li><a href="https://github.com/facebookresearch/sam3" target="_blank" rel="noopener noreferrer">Kho mã, checkpoint và ví dụ chạy SAM 3 của Meta</a></li>
+<li><a href="https://ai.meta.com/blog/segment-anything-model-3/" target="_blank" rel="noopener noreferrer">SAM 3.1 và kỹ thuật Object Multiplexing — Meta</a></li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-11-07-batchnorm-layernorm-batch-nho-train-eval/">BatchNorm và LayerNorm khi batch nhỏ: thí nghiệm và lỗi train/eval
+</a>
+  </div><div class="post-nav post-next">
+    <a href="/blog/2026-11-08-nguoi-thong-minh-co-thuc-su-hanh-phuc-hon-khong/">Người thông minh có thực sự hạnh phúc hơn không?
+</a>
+    <i class="fas fa-fw fa-chevron-right"></i>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-12-mobilenet-v1-depthwise-convolution-macs-latency-cpu/">Depthwise convolution của MobileNet V1 giảm MACs và độ trễ ra sao trên CPU?
+</a>
+          <span class="float-end post-date">12/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2019-05-27-alexnet/">Tìm hiểu mạng AlexNet, mô hình giành chiến thắng tại cuộc thi ILSVRC 2012
+</a>
+          <span class="float-end post-date">27/05/2019
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2019-05-26-mobilenetv1/">Tìm hiểu mạng MobileNetV1
+</a>
+          <span class="float-end post-date">25/05/2019
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2019-04-16-colorfull-grayscale-to-color/">Thử làm ứng dụng tô màu ảnh xám thành ảnh màu sử dụng tensorflow
+</a>
+          <span class="float-end post-date">16/04/2019
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2019-04-15-phan-loai-hoa/">Phân loại hoa sử dụng pretrain model
+</a>
+          <span class="float-end post-date">15/04/2019
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+    
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+  
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/">Gộp phương sai từ nhiều tệp log bằng Welford và Python
+</a>
+      </li><li>
+        <a href="/blog/2026-11-28-do-do-tre-tao-video-ltx-2-5-tren-trainium3/">Tạo video 10 giây với LTX-2.5 trên Trainium3 mất bao lâu?
+</a>
+      </li><li>
+        <a href="/blog/2026-11-27-cua-so-thoi-gian-sqlite-dac-trung-hoc-may-log-den-muon/">Tính đặc trưng 60 phút bằng SQLite khi log đến muộn
+</a>
+      </li><li>
+        <a href="/blog/2026-11-25-chon-nguong-phan-loai-theo-chi-phi-va-gioi-han-kiem-tra/">Chọn ngưỡng phân loại theo chi phí bỏ sót và giới hạn kiểm tra
+</a>
+      </li><li>
+        <a href="/blog/2026-11-24-recall-at-k-he-goi-y-theo-nguoi-dung-va-tinh-gop/">Recall@K trong hệ gợi ý: vì sao hai cách tính đảo thứ hạng mô hình?
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">37</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">34</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
+            Llm<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Vật Lý Lượng Tử">
+            Vật Lý Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+    
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>

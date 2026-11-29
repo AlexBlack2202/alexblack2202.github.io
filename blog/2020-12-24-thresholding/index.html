@@ -1,57 +1,30 @@
 <!doctype html><html lang="vi" data-palette="brown"
-   data-mode="light">
+  >
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Ngưỡng (thresholding) trong opencv - Phạm Duy Tùng</title>
-    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+    <title>Phân ngưỡng ảnh (thresholding) trong OpenCV: threshold, Otsu, adaptive threshold và inRange - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
 <link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
 <link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
 <link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
 <link rel="manifest" href="https://www.phamduytung.com/manifest.json">
 
-<meta name="description" content="Khi làm việc với opencv, chúng ta bắt gặp rất nhiều thuật toán cần phải xét ngưỡng. Vậy giá trị ngưỡng là gì. Ở bài viết này, chúng ta sẽ tìm hiểu và làm rõ nội dung trên nhé" /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Ngưỡng (thresholding) trong opencv">
-<meta property="og:description" content="Khi làm việc với opencv, chúng ta bắt gặp rất nhiều thuật toán cần phải xét ngưỡng. Vậy giá trị ngưỡng là gì. Ở bài viết này, chúng ta sẽ tìm hiểu và làm rõ nội dung trên nhé">
+<meta name="description" content="Thresholding biến ảnh xám thành ảnh nhị phân để tách vật khỏi nền. Giải thích 5 kiểu ngưỡng, Otsu, adaptive threshold, inRange trong OpenCV, kèm code chạy được." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Phân ngưỡng ảnh (thresholding) trong OpenCV: threshold, Otsu, adaptive threshold và inRange">
+<meta property="og:description" content="Thresholding biến ảnh xám thành ảnh nhị phân để tách vật khỏi nền. Giải thích 5 kiểu ngưỡng, Otsu, adaptive threshold, inRange trong OpenCV, kèm code chạy được.">
 <meta property="og:type" content="article">
 <meta property="og:url" content="https://www.phamduytung.com/blog/2020-12-24-thresholding/">
 <meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
 <meta property="og:locale" content="vi_VN">
 <meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2020-12-24-thresholding/cover-pearl-glass_hu_26c37c6bed99fb5d.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Ngưỡng (thresholding) trong opencv">
-<meta name="twitter:description" content="Khi làm việc với opencv, chúng ta bắt gặp rất nhiều thuật toán cần phải xét ngưỡng. Vậy giá trị ngưỡng là gì. Ở bài viết này, chúng ta sẽ tìm hiểu và làm rõ nội dung trên nhé">
-<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2020-12-24-thresholding/cover-pearl-glass_hu_26c37c6bed99fb5d.webp" data-image-budget="100000"><meta property="article:published_time" content="2020-12-25T00:19:00&#43;03:00"><meta property="article:modified_time" content="2020-12-25T00:19:00&#43;03:00"><meta property="article:section" content="blog"><meta property="article:tag" content="opencv"><meta property="article:tag" content="image processing"><meta property="article:tag" content="computer vision"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.cc4e62a0c69a20fd27e360e318006f61a0c23d67dd4bb0ed0454b707fddf1182.css" integrity="sha256-zE5ioMaaIP0n42DjGABvYaDCPWfdS7DtBFS3B/3fEYI=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
-<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link rel="canonical" href="https://www.phamduytung.com/blog/2020-12-24-thresholding/">
-<meta name="theme-color" content="#f7f5ff"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2020-12-24-thresholding/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2020-12-25T00:19:00+03:00","datePublished":"2020-12-25T00:19:00+03:00","description":"Khi làm việc với opencv, chúng ta bắt gặp rất nhiều thuật toán cần phải xét ngưỡng. Vậy giá trị ngưỡng là gì. Ở bài viết này, chúng ta sẽ tìm hiểu và làm rõ nội dung trên nhé","headline":"Ngưỡng (thresholding) trong opencv","image":["https://www.phamduytung.com/site-images/posts/2020-12-24-thresholding/cover-pearl-glass_hu_26c37c6bed99fb5d.webp"],"inLanguage":"vi","keywords":"opencv, image processing, computer vision","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2020-12-24-thresholding/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2020-12-24-thresholding/","wordCount":956},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2020-12-24-thresholding/","name":"Ngưỡng (thresholding) trong opencv","position":3}]}]}</script><style id="cls-icon-reservation-v1">
-/* Reserve the fixed-width icon boxes before Font Awesome inserts its SVGs. */
-.post-byline i.fa-fw,
-.post-panel i.fa-fw {
-  display: inline-block;
-  width: 1.25em;
-  height: 1em;
-  line-height: 1;
-  vertical-align: -.125em;
-}
-</style>
-</head>
-  <body><script>const items=["mode","palette"];items.forEach(function(e){const t=localStorage.getItem("hbs-"+e);t&&document.body.parentElement.setAttribute("data-"+e,t)})
-/* cls-prepaint-font-v1:start */
-// Restore the saved text size before the header and article are parsed.
-try {
-  const fontSizes = new Map([
-    ['-2', 'xs'],
-    ['-1', 'sm'],
-    ['1', 'lg'],
-    ['2', 'xl'],
-  ]);
-  const fontSize = fontSizes.get(localStorage.getItem('hbs-font-size'));
-  if (fontSize) {
-    document.body.classList.add('font-size-' + fontSize);
-  }
-} catch (error) {
-  // Use the default text size when storage is unavailable.
-}
-/* cls-prepaint-font-v1:end */
-</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+<meta name="twitter:title" content="Phân ngưỡng ảnh (thresholding) trong OpenCV: threshold, Otsu, adaptive threshold và inRange">
+<meta name="twitter:description" content="Thresholding biến ảnh xám thành ảnh nhị phân để tách vật khỏi nền. Giải thích 5 kiểu ngưỡng, Otsu, adaptive threshold, inRange trong OpenCV, kèm code chạy được.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2020-12-24-thresholding/cover-pearl-glass_hu_26c37c6bed99fb5d.webp" data-image-budget="100000"><meta property="article:published_time" content="2020-12-25T00:19:00&#43;03:00"><meta property="article:modified_time" content="2026-11-02T09:00:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="opencv"><meta property="article:tag" content="image processing"><meta property="article:tag" content="computer vision"><meta property="article:tag" content="python"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2020-12-24-thresholding/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2020-12-24-thresholding/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-11-02T09:00:00+07:00","datePublished":"2020-12-25T00:19:00+03:00","description":"Thresholding biến ảnh xám thành ảnh nhị phân để tách vật khỏi nền. Giải thích 5 kiểu ngưỡng, Otsu, adaptive threshold, inRange trong OpenCV, kèm code chạy được.","headline":"Phân ngưỡng ảnh (thresholding) trong OpenCV: threshold, Otsu, adaptive threshold và inRange","image":["https://www.phamduytung.com/site-images/posts/2020-12-24-thresholding/cover-pearl-glass_hu_26c37c6bed99fb5d.webp"],"inLanguage":"vi","keywords":"opencv, image processing, computer vision, python","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2020-12-24-thresholding/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2020-12-24-thresholding/","wordCount":2821},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2020-12-24-thresholding/","name":"Phân ngưỡng ảnh (thresholding) trong OpenCV: threshold, Otsu, adaptive threshold và inRange","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
   <div class="container pearl-navbar__inner">
     <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
       aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
@@ -79,7 +52,7 @@ try {
   </div>
   <div class="offcanvas-body">
     <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
-      target="_blank" href="https://twitter.com/intent/tweet?title=Ng%c6%b0%e1%bb%a1ng%20%28thresholding%29%20trong%20opencv&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2020-12-24-thresholding%2f">
+      target="_blank" href="https://twitter.com/intent/tweet?title=Ph%c3%a2n%20ng%c6%b0%e1%bb%a1ng%20%e1%ba%a3nh%20%28thresholding%29%20trong%20OpenCV%3a%20threshold%2c%20Otsu%2c%20adaptive%20threshold%20v%c3%a0%20inRange&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2020-12-24-thresholding%2f">
       <i class="fab fa-fw fa-twitter"></i> Twitter
     </a>
     <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
@@ -100,7 +73,14 @@ try {
       <i class="fas fa-times"></i>
     </button>
   </div>
-  <div class="offcanvas-body d-flex flex-column">
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
 
 
 
@@ -143,27 +123,27 @@ try {
 </form>
       <ul class="navbar-nav ms-auto"><li class="nav-item">
           <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
-            <i class="fas fa-fw fa-list-alt"></i>Chủ đề
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
           </a>
         </li><li class="nav-item">
           <a class="nav-link" href="https://www.phamduytung.com/series/">
-            <i class="fas fa-fw fa-columns"></i>Courses
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
           </a>
         </li><li class="nav-item">
           <a class="nav-link" href="https://www.phamduytung.com/tools/">
-            <i class="fas fa-fw fa-folder"></i>Tools
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
           </a>
         </li><li class="nav-item">
           <a class="nav-link" href="https://www.phamduytung.com/categories/">
-            <i class="fas fa-fw fa-folder"></i>Categories
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
           </a>
         </li><li class="nav-item">
           <a class="nav-link" href="https://www.phamduytung.com/archives/">
-            <i class="fas fa-fw fa-file-archive"></i>Archives
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
           </a>
         </li><li class="nav-item">
           <a class="nav-link" href="https://www.phamduytung.com/tags/">
-            <i class="fas fa-fw fa-tags"></i>Tags
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
           </a>
         </li><li class="nav-item dropdown">
           <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
@@ -212,7 +192,7 @@ try {
 <div class="col-lg-9 col-md-8">
   <div class="container"><nav class="row card component" aria-label="breadcrumb">
   <div class="card-body">
-    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Ngưỡng (thresholding) trong opencv</li></ol>
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Phân ngưỡng ảnh (thresholding) trong OpenCV: threshold, Otsu, adaptive threshold và inRange</li></ol>
   </div>
 </nav>
 <div class="post-panel-wrapper">
@@ -240,11 +220,11 @@ try {
 </div>
 <article class="row card component mb-4 post">
   <div class="card-header"><div class="bgcover">
-      <img src="/site-images/posts/2020-12-24-thresholding/cover-pearl-glass_hu_26c37c6bed99fb5d.webp" alt="Ngưỡng (thresholding) trong opencv" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2020-12-24-thresholding/cover-pearl-glass_hu_b7ed92bcb3c2694d.webp 480w, /site-images/posts/2020-12-24-thresholding/cover-pearl-glass_hu_65b26b7efb324baf.webp 768w, /site-images/posts/2020-12-24-thresholding/cover-pearl-glass_hu_26c37c6bed99fb5d.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+      <img src="/site-images/posts/2020-12-24-thresholding/cover-pearl-glass_hu_26c37c6bed99fb5d.webp" alt="Phân ngưỡng ảnh (thresholding) trong OpenCV: threshold, Otsu, adaptive threshold và inRange" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2020-12-24-thresholding/cover-pearl-glass_hu_b7ed92bcb3c2694d.webp 480w, /site-images/posts/2020-12-24-thresholding/cover-pearl-glass_hu_65b26b7efb324baf.webp 768w, /site-images/posts/2020-12-24-thresholding/cover-pearl-glass_hu_26c37c6bed99fb5d.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
   loading="eager" decoding="async" fetchpriority="high">
 
       <div class="bgtrans">
-        <h1>Ngưỡng (thresholding) trong opencv
+        <h1>Phân ngưỡng ảnh (thresholding) trong OpenCV: threshold, Otsu, adaptive threshold và inRange
 </h1>
       </div>
     </div>
@@ -254,166 +234,299 @@ try {
   <span>Tác giả:</span>
   <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
 </div><div class="post-meta">
-  <span class="post-date" title="tạo ngày 2020-12-25 04:19:00 &#43;0700 &#43;07.">
+  <span class="post-date" title="tạo ngày 2020-12-25 04:19:00 &#43;0700 &#43;07, cập nhật ngày 2026-11-02 09:00:00 &#43;0700 &#43;07.">
     25/12/2020
   </span><span class="post-reading-time">
-    5 phút đọc
-  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/opencv/" class="badge post-taxonomy">opencv</a><a href="https://www.phamduytung.com/tags/image-processing/" class="badge post-taxonomy">image processing</a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge post-taxonomy">computer vision</a></span>
+    14 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/opencv/" class="badge post-taxonomy">opencv</a><a href="https://www.phamduytung.com/tags/image-processing/" class="badge post-taxonomy">image processing</a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge post-taxonomy">computer vision</a><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a></span>
 </div>
-<div class="post-content mb-3"><div class="toc">
-    <nav id="TableOfContents">
-  <ul>
-    <li><a href="#giá-trị-ngưỡng">Giá trị ngưỡng:</a></li>
-    <li><a href="#thuật-toán-simple-thresholding">Thuật toán Simple Thresholding</a></li>
-    <li><a href="#adaptive-thresholding">Adaptive Thresholding</a></li>
-  </ul>
-</nav>
-  </div>
-<h2 id="giá-trị-ngưỡng">Giá trị ngưỡng:<a class="anchor ms-1" href="#giá-trị-ngưỡng"><i class="fas fa-link"></i></a></h2>
-<p>Nói theo kiểu lúa hóa, trong opencv, ngưỡng là một số nằm trong đoạn từ 0 đến 255. Giá trị ngưỡng sẽ chia tách giá trị độ xám của ảnh thành 2 miền riêng biệt. Miền thứ nhất là tập hợp các điểm ảnh có giá trị nhỏ hơn giá trị ngưỡng. Miền thứ hai là tập hợp các các điểm ảnh có giá trị lớn hơn hoặc bằng giá trị ngưỡng.</p>
-<p>Đầu vào của một thuật toán phân ngưỡng trong opencv thường có input là ảnh nguồn (source image) và giá trị ngưỡng. Đầu ra là ảnh đích đã được phân ngưỡng (destination image). Một số thuật toán phân ngưỡng sẽ kèm thêm vài giá trị râu ria khác nữa, chúng ta sẽ không quan tâm đến chúng</p>
-<p>Mã giải của thuật toán phân ngưỡng:</p>
-<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-fallback" data-lang="fallback"><span class="line"><span class="ln">1</span><span class="cl">if src[i] &gt;= T:
-</span></span><span class="line"><span class="ln">2</span><span class="cl">	dest[i] = MAXVAL
-</span></span><span class="line"><span class="ln">3</span><span class="cl">else:
-</span></span><span class="line"><span class="ln">4</span><span class="cl">	dest [i] = 0
-</span></span></code></pre></div><p>Có rất nhiều thuật toán phân ngưỡng dựa trên cách chúng ta xác định ngưỡng. Chúng ta sẽ tìm hiểu lần lượt các thuật toán trên.</p>
-<h2 id="thuật-toán-simple-thresholding">Thuật toán Simple Thresholding<a class="anchor ms-1" href="#thuật-toán-simple-thresholding"><i class="fas fa-link"></i></a></h2>
-<p>Simple Thresholding thực hiện phân ngưỡng bằng cách thay thế giá trị lớn hơn hoặc bằng và giá trị bé hơn giá trị ngưỡng bằng một giá trị mới. Cụ thể chúng ta có thể xem mã nguồn bên dưới</p>
-<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-fallback" data-lang="fallback"><span class="line"><span class="ln"> 1</span><span class="cl">
-</span></span><span class="line"><span class="ln"> 2</span><span class="cl">import cv2
-</span></span><span class="line"><span class="ln"> 3</span><span class="cl">import numpy as np
-</span></span><span class="line"><span class="ln"> 4</span><span class="cl">from matplotlib import pyplot as plt
-</span></span><span class="line"><span class="ln"> 5</span><span class="cl">
-</span></span><span class="line"><span class="ln"> 6</span><span class="cl">img = cv2.imread(&#39;gradient.png&#39;,0)
-</span></span><span class="line"><span class="ln"> 7</span><span class="cl">ret,thresh1 = cv2.threshold(img,127,255,cv2.THRESH_BINARY)
-</span></span><span class="line"><span class="ln"> 8</span><span class="cl">ret,thresh2 = cv2.threshold(img,127,255,cv2.THRESH_BINARY_INV)
-</span></span><span class="line"><span class="ln"> 9</span><span class="cl">ret,thresh3 = cv2.threshold(img,127,255,cv2.THRESH_TRUNC)
-</span></span><span class="line"><span class="ln">10</span><span class="cl">ret,thresh4 = cv2.threshold(img,127,255,cv2.THRESH_TOZERO)
-</span></span><span class="line"><span class="ln">11</span><span class="cl">ret,thresh5 = cv2.threshold(img,127,255,cv2.THRESH_TOZERO_INV)
+<div class="post-content mb-3"><p><strong>Phân ngưỡng</strong> (thresholding) là phép biến ảnh xám thành ảnh nhị phân: điểm ảnh nào sáng hơn một <strong>ngưỡng</strong> $T$ thì thành trắng, còn lại thành đen. Đây thường là bước đầu tiên để tách vật thể khỏi nền, trước khi tìm contour, đếm vật hay đọc chữ. OpenCV có ba nhóm công cụ: <code>cv2.threshold</code> với một ngưỡng chung cho cả ảnh (tự chọn hoặc để Otsu, Triangle chọn), <code>cv2.adaptiveThreshold</code> với ngưỡng riêng cho từng vùng khi ánh sáng không đều, và <code>cv2.inRange</code> để lọc theo khoảng màu.</p>
+<blockquote>
+<p><strong>Loạt bài OpenCV thực hành.</strong> Bài 1: Phân ngưỡng ảnh (bài này). Bài 2: <a href="/blog/2019-05-26-contours/">Contour trong OpenCV: tìm, đo, nhận dạng hình và đếm vật thể</a>.</p>
+</blockquote>
+<blockquote>
+<p><strong>Cập nhật 11/2026:</strong> bài năm 2020 được viết lại: code chạy được với Python 3 (bản cũ dùng <code>xrange</code> của Python 2 và ảnh mẫu từ trang khác nay đã hỏng), thêm thí nghiệm có chấm điểm trên ảnh bị chiếu sáng không đều, phần chọn tham số, dọn nhiễu và lọc màu với <code>inRange</code>.</p>
+<p>Code và số liệu trong bài chạy với Python 3.13, NumPy 2.5 và OpenCV 5.0. Mình chạy lại trên OpenCV 4.14 và nhận cùng kết luận (riêng các con số F1 lệch khoảng 0,01 vì hai phiên bản vẽ chữ hơi khác nhau).</p>
+</blockquote>
+<h2 id="tóm-tắt-nhanh">Tóm tắt nhanh<a class="anchor ms-1" href="#tóm-tắt-nhanh"><i class="fas fa-link"></i></a></h2>
+<table>
+	<thead>
+			<tr>
+					<th>Tình huống</th>
+					<th>Dùng</th>
+					<th>Ghi chú</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Nền và vật tương phản rõ, ánh sáng đều</td>
+					<td><code>cv2.threshold</code> với ngưỡng cố định</td>
+					<td>Nhanh nhất, nhưng phải tự chọn $T$</td>
+			</tr>
+			<tr>
+					<td>Không biết chọn ngưỡng nào, histogram có hai đỉnh rõ</td>
+					<td><code>cv2.threshold</code> + <code>THRESH_OTSU</code></td>
+					<td>Làm mờ ảnh trước khi dùng</td>
+			</tr>
+			<tr>
+					<td>Vật nhỏ trên nền lớn, histogram có một đỉnh lớn</td>
+					<td><code>cv2.threshold</code> + <code>THRESH_TRIANGLE</code></td>
+					<td>Chỉ nhận ảnh 8-bit một kênh</td>
+			</tr>
+			<tr>
+					<td>Ánh sáng không đều: ảnh chụp tài liệu, bóng đổ</td>
+					<td><code>cv2.adaptiveThreshold</code></td>
+					<td>Chỉnh <code>blockSize</code> và <code>C</code></td>
+			</tr>
+			<tr>
+					<td>Tách vật theo màu</td>
+					<td><code>cv2.inRange</code> trên ảnh HSV</td>
+					<td>Màu đỏ cần hai khoảng hue</td>
+			</tr>
+	</tbody>
+</table>
+<h2 id="phân-ngưỡng-hoạt-động-thế-nào">Phân ngưỡng hoạt động thế nào?<a class="anchor ms-1" href="#phân-ngưỡng-hoạt-động-thế-nào"><i class="fas fa-link"></i></a></h2>
+<p>Với kiểu cơ bản nhất <code>THRESH_BINARY</code>, mỗi điểm ảnh được so với ngưỡng $T$:</p>
+$$
+\text{dst}(x, y) = \begin{cases} \text{maxval}, & \text{src}(x, y) > T \\ 0, & \text{src}(x, y) \le T \end{cases}
+$$<p>Cần cài OpenCV và NumPy trước: <code>pip install opencv-python numpy</code> (trên server không có giao diện thì dùng <code>opencv-python-headless</code>). Thử với ba điểm ảnh có giá trị 126, 127 và 128:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln">1</span><span class="cl"><span class="kn">import</span> <span class="nn">cv2</span>
+</span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+</span></span><span class="line"><span class="ln">3</span><span class="cl">
+</span></span><span class="line"><span class="ln">4</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">cv2</span><span class="o">.</span><span class="n">__version__</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">5</span><span class="cl"><span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">126</span><span class="p">,</span> <span class="mi">127</span><span class="p">,</span> <span class="mi">128</span><span class="p">]],</span> <span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">6</span><span class="cl"><span class="n">_</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">threshold</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="mi">127</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">THRESH_BINARY</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">7</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">5.0.0
+</span></span><span class="line"><span class="ln">2</span><span class="cl">[[  0   0 255]]
+</span></span></code></pre></div><p>Điểm ảnh có giá trị đúng bằng 127 thành đen: OpenCV dùng phép so sánh &ldquo;lớn hơn&rdquo; chứ không phải &ldquo;lớn hơn hoặc bằng&rdquo;. Hàm <code>cv2.threshold</code> luôn trả về hai giá trị: ngưỡng đã dùng và ảnh kết quả. Đó là lý do hay thấy cách viết <code>_, mask = cv2.threshold(...)</code>.</p>
+<h2 id="năm-kiểu-ngưỡng-cơ-bản">Năm kiểu ngưỡng cơ bản<a class="anchor ms-1" href="#năm-kiểu-ngưỡng-cơ-bản"><i class="fas fa-link"></i></a></h2>
+<p>Tham số cuối của <code>cv2.threshold</code> quyết định cách xử lý điểm ảnh ở hai phía ngưỡng:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln">1</span><span class="cl"><span class="n">values</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">127</span><span class="p">,</span> <span class="mi">128</span><span class="p">,</span> <span class="mi">200</span><span class="p">,</span> <span class="mi">255</span><span class="p">]],</span> <span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">&#34;THRESH_BINARY&#34;</span><span class="p">,</span> <span class="s2">&#34;THRESH_BINARY_INV&#34;</span><span class="p">,</span> <span class="s2">&#34;THRESH_TRUNC&#34;</span><span class="p">,</span> <span class="s2">&#34;THRESH_TOZERO&#34;</span><span class="p">,</span> <span class="s2">&#34;THRESH_TOZERO_INV&#34;</span><span class="p">]:</span>
+</span></span><span class="line"><span class="ln">3</span><span class="cl">    <span class="n">_</span><span class="p">,</span> <span class="n">out</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">threshold</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="mi">127</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="nb">getattr</span><span class="p">(</span><span class="n">cv2</span><span class="p">,</span> <span class="n">name</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">4</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;18</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">,</span> <span class="n">out</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">THRESH_BINARY      [  0   0   0 255 255 255]
+</span></span><span class="line"><span class="ln">2</span><span class="cl">THRESH_BINARY_INV  [255 255 255   0   0   0]
+</span></span><span class="line"><span class="ln">3</span><span class="cl">THRESH_TRUNC       [  0 100 127 127 127 127]
+</span></span><span class="line"><span class="ln">4</span><span class="cl">THRESH_TOZERO      [  0   0   0 128 200 255]
+</span></span><span class="line"><span class="ln">5</span><span class="cl">THRESH_TOZERO_INV  [  0 100 127   0   0   0]
+</span></span></code></pre></div><table>
+	<thead>
+			<tr>
+					<th>Kiểu</th>
+					<th>Điểm ảnh &gt; T</th>
+					<th>Điểm ảnh ≤ T</th>
+					<th>Dùng khi</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td><code>THRESH_BINARY</code></td>
+					<td>maxval</td>
+					<td>0</td>
+					<td>Vật sáng trên nền tối</td>
+			</tr>
+			<tr>
+					<td><code>THRESH_BINARY_INV</code></td>
+					<td>0</td>
+					<td>maxval</td>
+					<td>Vật tối trên nền sáng, như chữ trên giấy</td>
+			</tr>
+			<tr>
+					<td><code>THRESH_TRUNC</code></td>
+					<td>T</td>
+					<td>giữ nguyên</td>
+					<td>Chặn vùng quá sáng</td>
+			</tr>
+			<tr>
+					<td><code>THRESH_TOZERO</code></td>
+					<td>giữ nguyên</td>
+					<td>0</td>
+					<td>Bỏ vùng tối, giữ chi tiết vùng sáng</td>
+			</tr>
+			<tr>
+					<td><code>THRESH_TOZERO_INV</code></td>
+					<td>0</td>
+					<td>giữ nguyên</td>
+					<td>Bỏ vùng sáng, giữ chi tiết vùng tối</td>
+			</tr>
+	</tbody>
+</table>
+<p><img class="img-fluid" alt="Năm kiểu ngưỡng của OpenCV áp dụng trên một dải xám từ 0 đến 255" src="https://www.phamduytung.com/blog/2020-12-24-thresholding/threshold-types.webp" loading="lazy"  title="Năm kiểu ngưỡng của OpenCV áp dụng trên một dải xám từ 0 đến 255"
+  
+   />
+
+<strong>Hình 1: Áp dụng năm kiểu ngưỡng với T = 127 trên dải xám từ đen sang trắng. Đường đứt nét đánh dấu vị trí ngưỡng.</strong></p>
+<h2 id="chọn-ngưỡng-tự-động-otsu-và-triangle">Chọn ngưỡng tự động: Otsu và Triangle<a class="anchor ms-1" href="#chọn-ngưỡng-tự-động-otsu-và-triangle"><i class="fas fa-link"></i></a></h2>
+<p>Chọn $T$ bằng tay chỉ ổn khi điều kiện chụp cố định. Thêm cờ <code>THRESH_OTSU</code> hoặc <code>THRESH_TRIANGLE</code> vào kiểu ngưỡng, OpenCV sẽ tự tính $T$ từ histogram của ảnh; giá trị ngưỡng truyền vào khi đó bị bỏ qua (thường để 0), và ngưỡng tính được nằm ở giá trị trả về đầu tiên.</p>
+<p><strong>Otsu</strong> (1979) thử mọi ngưỡng có thể. Mỗi ngưỡng chia điểm ảnh thành hai lớp (nền và vật), và Otsu chọn ngưỡng làm tổng phương sai trong từng lớp, có trọng số, nhỏ nhất:</p>
+$$
+\sigma_w^2(T) = \omega_0(T)\,\sigma_0^2(T) + \omega_1(T)\,\sigma_1^2(T)
+$$<p>trong đó $\omega_0, \omega_1$ là tỉ lệ điểm ảnh của hai lớp và $\sigma_0^2, \sigma_1^2$ là phương sai độ sáng trong mỗi lớp. Otsu chạy tốt nhất khi histogram có hai đỉnh tách bạch. Tài liệu OpenCV làm mờ ảnh bằng bộ lọc Gauss 5x5 trước khi dùng Otsu để giảm nhiễu.</p>
+<p><strong>Triangle</strong> (Zack và cộng sự, 1977) vẽ một đường thẳng từ đỉnh cao nhất của histogram đến đầu kia, rồi chọn ngưỡng tại điểm histogram cách xa đường đó nhất. Cách này hợp với ảnh có một đỉnh lớn, ví dụ vật nhỏ trên nền rộng.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln">1</span><span class="cl"><span class="n">img</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">imread</span><span class="p">(</span><span class="s2">&#34;anh_cua_ban.png&#34;</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">IMREAD_GRAYSCALE</span><span class="p">)</span>   <span class="c1"># đọc thẳng thành ảnh xám 8-bit</span>
+</span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="n">blur</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">GaussianBlur</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">3</span><span class="cl"><span class="n">t_otsu</span><span class="p">,</span> <span class="n">mask</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">threshold</span><span class="p">(</span><span class="n">blur</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">THRESH_BINARY</span> <span class="o">+</span> <span class="n">cv2</span><span class="o">.</span><span class="n">THRESH_OTSU</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">4</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;Otsu chọn ngưỡng&#34;</span><span class="p">,</span> <span class="n">t_otsu</span><span class="p">)</span>
+</span></span></code></pre></div><h2 id="khi-ánh-sáng-không-đều-adaptive-threshold">Khi ánh sáng không đều: adaptive threshold<a class="anchor ms-1" href="#khi-ánh-sáng-không-đều-adaptive-threshold"><i class="fas fa-link"></i></a></h2>
+<p>Một ngưỡng chung cho cả ảnh sẽ thất bại khi một nửa ảnh sáng và nửa kia tối, như ảnh chụp giấy tờ bằng điện thoại. Để đo được, mình tạo một ảnh phiếu xuất kho có chữ đen trên giấy trắng, rồi phủ lên ánh sáng tối dần sang phải, một vệt bóng đổ và nhiễu. Vì ảnh do mình tạo ra nên biết chính xác điểm ảnh nào là chữ, và có thể chấm điểm từng cách phân ngưỡng:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="n">H</span><span class="p">,</span> <span class="n">W</span> <span class="o">=</span> <span class="mi">360</span><span class="p">,</span> <span class="mi">640</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="n">paper</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="n">H</span><span class="p">,</span> <span class="n">W</span><span class="p">),</span> <span class="mi">232</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="n">lines</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&#34;PHIEU XUAT KHO  #PX-2026-1102&#34;</span><span class="p">,</span> <span class="s2">&#34;Ma hang: TV-55U8  SL: 12&#34;</span><span class="p">,</span> <span class="s2">&#34;Ma hang: TL-320L  SL: 4&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">         <span class="s2">&#34;Ma hang: ML-9KG   SL: 7&#34;</span><span class="p">,</span> <span class="s2">&#34;Kho: Thu Duc    Ca: Sang&#34;</span><span class="p">,</span> <span class="s2">&#34;Nguoi lap: ............&#34;</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">text</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">lines</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="n">cv2</span><span class="o">.</span><span class="n">putText</span><span class="p">(</span><span class="n">paper</span><span class="p">,</span> <span class="n">text</span><span class="p">,</span> <span class="p">(</span><span class="mi">24</span><span class="p">,</span> <span class="mi">52</span> <span class="o">+</span> <span class="n">i</span> <span class="o">*</span> <span class="mi">52</span><span class="p">),</span> <span class="n">cv2</span><span class="o">.</span><span class="n">FONT_HERSHEY_SIMPLEX</span><span class="p">,</span> <span class="mf">0.95</span><span class="p">,</span> <span class="mi">35</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">LINE_AA</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="n">truth</span> <span class="o">=</span> <span class="n">paper</span> <span class="o">&lt;</span> <span class="mi">128</span>                                        <span class="c1"># điểm ảnh nào là chữ: dùng để chấm điểm</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl"><span class="n">yy</span><span class="p">,</span> <span class="n">xx</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">mgrid</span><span class="p">[</span><span class="mi">0</span><span class="p">:</span><span class="n">H</span><span class="p">,</span> <span class="mi">0</span><span class="p">:</span><span class="n">W</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="n">light</span> <span class="o">=</span> <span class="mf">1.0</span> <span class="o">-</span> <span class="mf">0.62</span> <span class="o">*</span> <span class="p">(</span><span class="n">xx</span> <span class="o">/</span> <span class="n">W</span><span class="p">)</span> <span class="o">**</span> <span class="mf">1.3</span> <span class="o">-</span> <span class="mf">0.18</span> <span class="o">*</span> <span class="p">(</span><span class="n">yy</span> <span class="o">/</span> <span class="n">H</span><span class="p">)</span>     <span class="c1"># sáng bên trái, tối dần sang phải</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="n">light</span> <span class="o">-=</span> <span class="mf">0.22</span> <span class="o">*</span> <span class="n">np</span><span class="o">.</span><span class="n">exp</span><span class="p">(</span><span class="o">-</span><span class="p">((</span><span class="n">xx</span> <span class="o">-</span> <span class="mf">0.72</span> <span class="o">*</span> <span class="n">W</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="mi">40</span> <span class="o">**</span> <span class="mi">2</span><span class="p">))</span>   <span class="c1"># một vệt bóng đổ</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl"><span class="n">noise</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">random</span><span class="o">.</span><span class="n">default_rng</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">normal</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">6</span><span class="p">,</span> <span class="p">(</span><span class="n">H</span><span class="p">,</span> <span class="n">W</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl"><span class="n">img</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">paper</span> <span class="o">*</span> <span class="n">light</span> <span class="o">+</span> <span class="n">noise</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl"><span class="n">cv2</span><span class="o">.</span><span class="n">imwrite</span><span class="p">(</span><span class="s2">&#34;phieu_xuat_kho.png&#34;</span><span class="p">,</span> <span class="n">img</span><span class="p">)</span>
+</span></span></code></pre></div><p>Chữ trên giấy là vật tối trên nền sáng, nên dùng <code>THRESH_BINARY_INV</code> để chữ thành màu trắng. Điểm F1 đo mức khớp giữa vùng được coi là chữ và vùng chữ thật; 1,0 là khớp hoàn toàn.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="k">def</span> <span class="nf">f1</span><span class="p">(</span><span class="n">mask</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">    <span class="n">pred</span> <span class="o">=</span> <span class="n">mask</span> <span class="o">&gt;</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">    <span class="n">tp</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">logical_and</span><span class="p">(</span><span class="n">pred</span><span class="p">,</span> <span class="n">truth</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">    <span class="n">precision</span><span class="p">,</span> <span class="n">recall</span> <span class="o">=</span> <span class="n">tp</span> <span class="o">/</span> <span class="n">pred</span><span class="o">.</span><span class="n">sum</span><span class="p">(),</span> <span class="n">tp</span> <span class="o">/</span> <span class="n">truth</span><span class="o">.</span><span class="n">sum</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">    <span class="k">return</span> <span class="mi">2</span> <span class="o">*</span> <span class="n">precision</span> <span class="o">*</span> <span class="n">recall</span> <span class="o">/</span> <span class="p">(</span><span class="n">precision</span> <span class="o">+</span> <span class="n">recall</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="n">blur</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">GaussianBlur</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="mi">0</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl"><span class="n">t_otsu</span><span class="p">,</span> <span class="n">otsu</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">threshold</span><span class="p">(</span><span class="n">blur</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">THRESH_BINARY_INV</span> <span class="o">+</span> <span class="n">cv2</span><span class="o">.</span><span class="n">THRESH_OTSU</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="n">t_tri</span><span class="p">,</span> <span class="n">tri</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">threshold</span><span class="p">(</span><span class="n">blur</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">THRESH_BINARY_INV</span> <span class="o">+</span> <span class="n">cv2</span><span class="o">.</span><span class="n">THRESH_TRIANGLE</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="n">_</span><span class="p">,</span> <span class="n">fixed</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">threshold</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="mi">127</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">THRESH_BINARY_INV</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl"><span class="n">mean_c</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">adaptiveThreshold</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">ADAPTIVE_THRESH_MEAN_C</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">THRESH_BINARY_INV</span><span class="p">,</span> <span class="mi">31</span><span class="p">,</span> <span class="mi">15</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl"><span class="n">gauss_c</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">adaptiveThreshold</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">ADAPTIVE_THRESH_GAUSSIAN_C</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">THRESH_BINARY_INV</span><span class="p">,</span> <span class="mi">31</span><span class="p">,</span> <span class="mi">15</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">
+</span></span><span class="line"><span class="ln">15</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;ngưỡng Otsu chọn: </span><span class="si">{</span><span class="n">t_otsu</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">, ngưỡng Triangle chọn: </span><span class="si">{</span><span class="n">t_tri</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl"><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">m</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&#34;cố định T=127&#34;</span><span class="p">,</span> <span class="n">fixed</span><span class="p">),</span> <span class="p">(</span><span class="s2">&#34;Otsu&#34;</span><span class="p">,</span> <span class="n">otsu</span><span class="p">),</span> <span class="p">(</span><span class="s2">&#34;Triangle&#34;</span><span class="p">,</span> <span class="n">tri</span><span class="p">),</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">                <span class="p">(</span><span class="s2">&#34;adaptive mean&#34;</span><span class="p">,</span> <span class="n">mean_c</span><span class="p">),</span> <span class="p">(</span><span class="s2">&#34;adaptive Gaussian&#34;</span><span class="p">,</span> <span class="n">gauss_c</span><span class="p">)]:</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;18</span><span class="si">}</span><span class="s2"> F1 = </span><span class="si">{</span><span class="n">f1</span><span class="p">(</span><span class="n">m</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">   tỉ lệ điểm ảnh bị coi là chữ = </span><span class="si">{</span><span class="n">np</span><span class="o">.</span><span class="n">mean</span><span class="p">(</span><span class="n">m</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">)</span><span class="si">:</span><span class="s2">.1%</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">)</span>
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">ngưỡng Otsu chọn: 128, ngưỡng Triangle chọn: 112
+</span></span><span class="line"><span class="ln">2</span><span class="cl">cố định T=127      F1 = 0.242   tỉ lệ điểm ảnh bị coi là chữ = 47.4%
+</span></span><span class="line"><span class="ln">3</span><span class="cl">Otsu               F1 = 0.237   tỉ lệ điểm ảnh bị coi là chữ = 48.5%
+</span></span><span class="line"><span class="ln">4</span><span class="cl">Triangle           F1 = 0.255   tỉ lệ điểm ảnh bị coi là chữ = 43.8%
+</span></span><span class="line"><span class="ln">5</span><span class="cl">adaptive mean      F1 = 0.913   tỉ lệ điểm ảnh bị coi là chữ = 7.8%
+</span></span><span class="line"><span class="ln">6</span><span class="cl">adaptive Gaussian  F1 = 0.926   tỉ lệ điểm ảnh bị coi là chữ = 7.5%
+</span></span></code></pre></div><p><img class="img-fluid" alt="So sánh ngưỡng cố định, Otsu và adaptive threshold trên ảnh phiếu xuất kho bị chiếu sáng không đều" src="https://www.phamduytung.com/blog/2020-12-24-thresholding/threshold-document.webp" loading="lazy"  title="So sánh ngưỡng cố định, Otsu và adaptive threshold trên ảnh phiếu xuất kho bị chiếu sáng không đều"
+  
+   />
+
+<strong>Hình 2: Ngưỡng cố định và Otsu coi cả nửa phải tối của tờ giấy là chữ. Adaptive threshold giữ được toàn bộ chữ, chỉ còn lại một ít nhiễu lấm tấm.</strong></p>
+<p>Chữ thật chỉ chiếm khoảng 6,5% diện tích ảnh, nhưng cả ba cách dùng một ngưỡng chung đều coi 44–49% ảnh là chữ, vì nửa phải của tờ giấy đã tối hơn ngưỡng. Otsu không cứu được: nó chọn ngưỡng tốt nhất cho cả ảnh, nhưng không có ngưỡng chung nào đúng cho cả hai nửa. Adaptive threshold tính ngưỡng riêng cho từng điểm ảnh từ vùng lân cận của nó, nên đạt F1 khoảng 0,91–0,93.</p>
+<p>Với <code>ADAPTIVE_THRESH_MEAN_C</code>, ngưỡng tại mỗi điểm là trung bình độ sáng trong ô vuông <code>blockSize</code> x <code>blockSize</code> quanh nó, trừ đi hằng số $C$:</p>
+$$
+T(x, y) = \operatorname{mean}_{\text{block}}(x, y) - C
+$$<p><code>ADAPTIVE_THRESH_GAUSSIAN_C</code> thay trung bình thường bằng trung bình có trọng số Gauss, tức điểm gần tâm ô có ảnh hưởng nhiều hơn. Ảnh đầu vào phải là ảnh 8-bit một kênh, và kiểu ngưỡng chỉ được là <code>THRESH_BINARY</code> hoặc <code>THRESH_BINARY_INV</code>.</p>
+<h3 id="chọn-blocksize-và-c">Chọn blockSize và C<a class="anchor ms-1" href="#chọn-blocksize-và-c"><i class="fas fa-link"></i></a></h3>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln">1</span><span class="cl"><span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">11</span><span class="p">,</span> <span class="mi">31</span><span class="p">,</span> <span class="mi">51</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">2</span><span class="cl">    <span class="n">row</span> <span class="o">=</span> <span class="p">[]</span>
+</span></span><span class="line"><span class="ln">3</span><span class="cl">    <span class="k">for</span> <span class="n">C</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">15</span><span class="p">,</span> <span class="mi">25</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">4</span><span class="cl">        <span class="n">m</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">adaptiveThreshold</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">ADAPTIVE_THRESH_GAUSSIAN_C</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">THRESH_BINARY_INV</span><span class="p">,</span> <span class="n">block</span><span class="p">,</span> <span class="n">C</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">5</span><span class="cl">        <span class="n">row</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;C=</span><span class="si">{</span><span class="n">C</span><span class="si">}</span><span class="s2">: </span><span class="si">{</span><span class="n">f1</span><span class="p">(</span><span class="n">m</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">6</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;blockSize=</span><span class="si">{</span><span class="n">block</span><span class="si">:</span><span class="s2">&lt;3</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">,</span> <span class="s2">&#34;  &#34;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">row</span><span class="p">))</span>
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">blockSize=11  C=5: 0.412  C=15: 0.925  C=25: 0.939
+</span></span><span class="line"><span class="ln">2</span><span class="cl">blockSize=31  C=5: 0.445  C=15: 0.926  C=25: 0.967
+</span></span><span class="line"><span class="ln">3</span><span class="cl">blockSize=51  C=5: 0.479  C=15: 0.921  C=25: 0.965
+</span></span></code></pre></div><p>Với ảnh này, $C$ quan trọng hơn <code>blockSize</code>. $C$ nhỏ làm ngưỡng sát với độ sáng của giấy, nên nhiễu trên giấy trắng cũng bị coi là chữ (F1 dưới 0,5). $C$ lớn hơn đòi điểm ảnh phải tối hơn hẳn vùng xung quanh mới được tính là chữ. Một số kinh nghiệm:</p>
+<ul>
+<li><code>blockSize</code> phải là số lẻ từ 3 trở lên, và nên lớn hơn vài lần độ dày nét chữ. Ô quá nhỏ nằm lọt trong nét chữ sẽ làm nét bị rỗng ruột.</li>
+<li>$C$ có thể bằng 0 hoặc âm. Ảnh càng nhiễu thì $C$ càng cần lớn.</li>
+<li>Không có bộ số đúng cho mọi ảnh. Hãy thử trên vài ảnh thật trong dữ liệu của bạn, càng tốt nếu có vài ảnh đã đánh dấu sẵn để chấm điểm như trên.</li>
+</ul>
+<h2 id="dọn-nhiễu-sau-khi-phân-ngưỡng">Dọn nhiễu sau khi phân ngưỡng<a class="anchor ms-1" href="#dọn-nhiễu-sau-khi-phân-ngưỡng"><i class="fas fa-link"></i></a></h2>
+<p>Kết quả adaptive threshold ở trên vẫn còn các chấm nhiễu nhỏ. Phản xạ thường gặp là dùng phép mở (morphological opening: co rồi giãn). Nhưng cần cẩn thận với nét chữ mảnh:</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="n">best</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">adaptiveThreshold</span><span class="p">(</span><span class="n">img</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">ADAPTIVE_THRESH_GAUSSIAN_C</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">THRESH_BINARY_INV</span><span class="p">,</span> <span class="mi">31</span><span class="p">,</span> <span class="mi">15</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="n">count</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">m</span><span class="p">:</span> <span class="n">cv2</span><span class="o">.</span><span class="n">connectedComponents</span><span class="p">(</span><span class="n">m</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span> <span class="o">-</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="c1"># Cách 1: phép mở (erode rồi dilate) với kernel 2x2</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="n">opened</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">morphologyEx</span><span class="p">(</span><span class="n">best</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">MORPH_OPEN</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">getStructuringElement</span><span class="p">(</span><span class="n">cv2</span><span class="o">.</span><span class="n">MORPH_RECT</span><span class="p">,</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">2</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="c1"># Cách 2: bỏ các mảnh rời có diện tích dưới 10 điểm ảnh</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="n">n</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">stats</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">connectedComponentsWithStats</span><span class="p">(</span><span class="n">best</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl"><span class="n">big</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">stats</span><span class="p">[:,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">CC_STAT_AREA</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="mi">10</span><span class="p">)[</span><span class="mi">0</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="n">big</span> <span class="o">=</span> <span class="n">big</span><span class="p">[</span><span class="n">big</span> <span class="o">!=</span> <span class="mi">0</span><span class="p">]</span>                                       <span class="c1"># nhãn 0 là nền</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="n">filtered</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">where</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">big</span><span class="p">),</span> <span class="mi">255</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
 </span></span><span class="line"><span class="ln">12</span><span class="cl">
-</span></span><span class="line"><span class="ln">13</span><span class="cl">titles = [&#39;Original Image&#39;,&#39;BINARY&#39;,&#39;BINARY_INV&#39;,&#39;TRUNC&#39;,&#39;TOZERO&#39;,&#39;TOZERO_INV&#39;]
-</span></span><span class="line"><span class="ln">14</span><span class="cl">images = [img, thresh1, thresh2, thresh3, thresh4, thresh5]
-</span></span><span class="line"><span class="ln">15</span><span class="cl">
-</span></span><span class="line"><span class="ln">16</span><span class="cl">for i in xrange(6):
-</span></span><span class="line"><span class="ln">17</span><span class="cl">    plt.subplot(2,3,i+1),plt.imshow(images[i],&#39;gray&#39;)
-</span></span><span class="line"><span class="ln">18</span><span class="cl">    plt.title(titles[i])
-</span></span><span class="line"><span class="ln">19</span><span class="cl">    plt.xticks([]),plt.yticks([])
-</span></span><span class="line"><span class="ln">20</span><span class="cl">
-</span></span><span class="line"><span class="ln">21</span><span class="cl">plt.show()
-</span></span></code></pre></div><p><img class="img-fluid" alt="Hình ảnh" src="https://opencv-python-tutroals.readthedocs.io/en/latest/_images/threshold.jpg" loading="lazy"  title="Hình ảnh"
-  
-   />
-
-
-<strong>Hình ảnh và thuật toán của mô hình được lấy từ trang opencv-python-tutroals.readthedocs.io</strong></p>
-<p>Ở đoạn code trên, chúng ta thiết lập giá trị ngưỡng là 127, với các điểm ảnh có giá trị lớn hơn hoặc bằng 127, chúng ta sẽ gán lại giá trị của nó thành 255. Và các điểm ảnh có giá trị bé hơn 127 sẽ được gán bằng 0 (mặc định).</p>
-<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-fallback" data-lang="fallback"><span class="line"><span class="ln">1</span><span class="cl">
-</span></span><span class="line"><span class="ln">2</span><span class="cl">
-</span></span><span class="line"><span class="ln">3</span><span class="cl">double cv::threshold	(	InputArray 	src,
-</span></span><span class="line"><span class="ln">4</span><span class="cl">OutputArray 	dst,
-</span></span><span class="line"><span class="ln">5</span><span class="cl">double 	thresh,
-</span></span><span class="line"><span class="ln">6</span><span class="cl">double 	maxval,
-</span></span><span class="line"><span class="ln">7</span><span class="cl">int 	type
-</span></span><span class="line"><span class="ln">8</span><span class="cl">)
-</span></span></code></pre></div><p>Thuật toán sample thresholding của opencv còn có 1 tham số nữa khá quan trọng nữa là loại ngưỡng (type). Hiện tại lúc mình viết bài viết này thì opencv hỗ trợ  8 loại là: THRESH_BINARY,  THRESH_BINARY_INV, THRESH_TRUNC, THRESH_TOZERO, THRESH_TOZERO_INV, THRESH_MASK, THRESH_OTSU, THRESH_TRIANGLE. Ý nghĩa của từng loại như sau:</p>
+</span></span><span class="line"><span class="ln">13</span><span class="cl"><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">m</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&#34;adaptive Gaussian&#34;</span><span class="p">,</span> <span class="n">best</span><span class="p">),</span> <span class="p">(</span><span class="s2">&#34;+ phép mở 2x2&#34;</span><span class="p">,</span> <span class="n">opened</span><span class="p">),</span> <span class="p">(</span><span class="s2">&#34;+ bỏ mảnh &lt; 10 px&#34;</span><span class="p">,</span> <span class="n">filtered</span><span class="p">)]:</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="n">name</span><span class="si">:</span><span class="s2">&lt;18</span><span class="si">}</span><span class="s2"> số mảnh rời = </span><span class="si">{</span><span class="n">count</span><span class="p">(</span><span class="n">m</span><span class="p">)</span><span class="si">:</span><span class="s2">5d</span><span class="si">}</span><span class="s2">   F1 = </span><span class="si">{</span><span class="n">f1</span><span class="p">(</span><span class="n">m</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">)</span>
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">adaptive Gaussian  số mảnh rời =  1297   F1 = 0.926
+</span></span><span class="line"><span class="ln">2</span><span class="cl">+ phép mở 2x2      số mảnh rời =   127   F1 = 0.759
+</span></span><span class="line"><span class="ln">3</span><span class="cl">+ bỏ mảnh &lt; 10 px  số mảnh rời =   127   F1 = 0.962
+</span></span></code></pre></div><p>Cả hai cách đều giảm số mảnh rời từ gần 1.300 xuống 127, tức chỉ còn các ký tự. Nhưng phép mở làm F1 tụt từ 0,926 xuống 0,759, vì nét chữ chỉ dày khoảng 2 điểm ảnh và bị bào mòn theo. Bỏ các mảnh nhỏ theo diện tích thì giữ nguyên nét chữ và đẩy F1 lên 0,962. Phép mở hợp hơn khi vật thể dày hơn nhiều so với kernel, như các viên thuốc trong <a href="/blog/2019-05-26-contours/">bài 2 về contour</a>.</p>
+<h2 id="phân-ngưỡng-theo-màu-với-inrange">Phân ngưỡng theo màu với inRange<a class="anchor ms-1" href="#phân-ngưỡng-theo-màu-với-inrange"><i class="fas fa-link"></i></a></h2>
+<p>Muốn tách vật theo màu, ví dụ đếm thùng hàng có tem xanh, nên chuyển ảnh sang không gian màu HSV. Ở đó sắc màu (Hue) nằm ở một kênh riêng, ít bị ảnh hưởng bởi độ sáng. Hàm <code>cv2.inRange</code> trả về mặt nạ trắng ở những điểm ảnh nằm trong khoảng màu cho trước. Với ảnh 8-bit, OpenCV dùng hue từ 0 đến 179 (không phải 0 đến 360), còn saturation và value từ 0 đến 255.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="n">canvas</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">full</span><span class="p">((</span><span class="mi">300</span><span class="p">,</span> <span class="mi">520</span><span class="p">,</span> <span class="mi">3</span><span class="p">),</span> <span class="mi">205</span><span class="p">,</span> <span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="n">objects</span> <span class="o">=</span> <span class="p">[((</span><span class="mi">70</span><span class="p">,</span> <span class="mi">80</span><span class="p">),</span> <span class="p">(</span><span class="mi">40</span><span class="p">,</span> <span class="mi">170</span><span class="p">,</span> <span class="mi">60</span><span class="p">)),</span> <span class="p">((</span><span class="mi">190</span><span class="p">,</span> <span class="mi">80</span><span class="p">),</span> <span class="p">(</span><span class="mi">60</span><span class="p">,</span> <span class="mi">200</span><span class="p">,</span> <span class="mi">40</span><span class="p">)),</span> <span class="p">((</span><span class="mi">310</span><span class="p">,</span> <span class="mi">220</span><span class="p">),</span> <span class="p">(</span><span class="mi">30</span><span class="p">,</span> <span class="mi">150</span><span class="p">,</span> <span class="mi">50</span><span class="p">)),</span>   <span class="c1"># 3 vật xanh lá (BGR)</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">           <span class="p">((</span><span class="mi">430</span><span class="p">,</span> <span class="mi">80</span><span class="p">),</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">230</span><span class="p">)),</span> <span class="p">((</span><span class="mi">70</span><span class="p">,</span> <span class="mi">220</span><span class="p">),</span> <span class="p">(</span><span class="mi">60</span><span class="p">,</span> <span class="mi">20</span><span class="p">,</span> <span class="mi">220</span><span class="p">)),</span>                                    <span class="c1"># 2 vật đỏ</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">           <span class="p">((</span><span class="mi">190</span><span class="p">,</span> <span class="mi">220</span><span class="p">),</span> <span class="p">(</span><span class="mi">220</span><span class="p">,</span> <span class="mi">120</span><span class="p">,</span> <span class="mi">30</span><span class="p">)),</span> <span class="p">((</span><span class="mi">310</span><span class="p">,</span> <span class="mi">80</span><span class="p">),</span> <span class="p">(</span><span class="mi">200</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="mi">40</span><span class="p">)),</span> <span class="p">((</span><span class="mi">430</span><span class="p">,</span> <span class="mi">220</span><span class="p">),</span> <span class="p">(</span><span class="mi">30</span><span class="p">,</span> <span class="mi">210</span><span class="p">,</span> <span class="mi">230</span><span class="p">))]</span>  <span class="c1"># xanh dương, vàng</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="k">for</span> <span class="n">center</span><span class="p">,</span> <span class="n">color</span> <span class="ow">in</span> <span class="n">objects</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="n">cv2</span><span class="o">.</span><span class="n">circle</span><span class="p">(</span><span class="n">canvas</span><span class="p">,</span> <span class="n">center</span><span class="p">,</span> <span class="mi">42</span><span class="p">,</span> <span class="n">color</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">LINE_AA</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="n">shade</span> <span class="o">=</span> <span class="p">(</span><span class="mf">0.55</span> <span class="o">+</span> <span class="mf">0.45</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="mi">520</span><span class="p">)</span> <span class="o">/</span> <span class="mi">520</span><span class="p">))[</span><span class="kc">None</span><span class="p">,</span> <span class="p">:,</span> <span class="kc">None</span><span class="p">]</span>    <span class="c1"># tối dần sang phải</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="n">canvas</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">clip</span><span class="p">(</span><span class="n">canvas</span> <span class="o">*</span> <span class="n">shade</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">255</span><span class="p">)</span><span class="o">.</span><span class="n">astype</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">uint8</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="n">hsv</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">cvtColor</span><span class="p">(</span><span class="n">canvas</span><span class="p">,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">COLOR_BGR2HSV</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;Hue của hai vật đỏ:&#34;</span><span class="p">,</span> <span class="n">hsv</span><span class="p">[</span><span class="mi">80</span><span class="p">,</span> <span class="mi">430</span><span class="p">,</span> <span class="mi">0</span><span class="p">],</span> <span class="n">hsv</span><span class="p">[</span><span class="mi">220</span><span class="p">,</span> <span class="mi">70</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">
+</span></span><span class="line"><span class="ln">13</span><span class="cl">
+</span></span><span class="line"><span class="ln">14</span><span class="cl"><span class="k">def</span> <span class="nf">count_blobs</span><span class="p">(</span><span class="n">mask</span><span class="p">,</span> <span class="n">min_area</span><span class="o">=</span><span class="mi">500</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">    <span class="n">n</span><span class="p">,</span> <span class="n">_</span><span class="p">,</span> <span class="n">stats</span><span class="p">,</span> <span class="n">_</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">connectedComponentsWithStats</span><span class="p">(</span><span class="n">mask</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">    <span class="k">return</span> <span class="nb">int</span><span class="p">((</span><span class="n">stats</span><span class="p">[</span><span class="mi">1</span><span class="p">:,</span> <span class="n">cv2</span><span class="o">.</span><span class="n">CC_STAT_AREA</span><span class="p">]</span> <span class="o">&gt;=</span> <span class="n">min_area</span><span class="p">)</span><span class="o">.</span><span class="n">sum</span><span class="p">())</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">
+</span></span><span class="line"><span class="ln">18</span><span class="cl">
+</span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="n">green</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">inRange</span><span class="p">(</span><span class="n">hsv</span><span class="p">,</span> <span class="p">(</span><span class="mi">40</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="mi">40</span><span class="p">),</span> <span class="p">(</span><span class="mi">85</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="mi">255</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl"><span class="n">red_low</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">inRange</span><span class="p">(</span><span class="n">hsv</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="mi">40</span><span class="p">),</span> <span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="mi">255</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl"><span class="n">red_high</span> <span class="o">=</span> <span class="n">cv2</span><span class="o">.</span><span class="n">inRange</span><span class="p">(</span><span class="n">hsv</span><span class="p">,</span> <span class="p">(</span><span class="mi">170</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="mi">40</span><span class="p">),</span> <span class="p">(</span><span class="mi">180</span><span class="p">,</span> <span class="mi">255</span><span class="p">,</span> <span class="mi">255</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;xanh lá:&#34;</span><span class="p">,</span> <span class="n">count_blobs</span><span class="p">(</span><span class="n">green</span><span class="p">),</span> <span class="s2">&#34;| đỏ, chỉ dải 0-10:&#34;</span><span class="p">,</span> <span class="n">count_blobs</span><span class="p">(</span><span class="n">red_low</span><span class="p">),</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">      <span class="s2">&#34;| đỏ, ghép hai dải:&#34;</span><span class="p">,</span> <span class="n">count_blobs</span><span class="p">(</span><span class="n">red_low</span> <span class="o">|</span> <span class="n">red_high</span><span class="p">))</span>
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Hue của hai vật đỏ: 0 174
+</span></span><span class="line"><span class="ln">2</span><span class="cl">xanh lá: 3 | đỏ, chỉ dải 0-10: 1 | đỏ, ghép hai dải: 2
+</span></span></code></pre></div><p>Màu xanh lá được đếm đúng 3 vật dù ảnh tối dần sang phải, nhờ hue ít đổi theo độ sáng. Màu đỏ là cái bẫy kinh điển: hue là một vòng tròn, đỏ nằm ở cả hai đầu (0 và gần 180). Vật đỏ thứ hai hơi ngả hồng có hue 174, nên một khoảng 0–10 chỉ bắt được một trong hai vật. Phải ghép hai khoảng 0–10 và 170–180 lại.</p>
+<h2 id="những-lỗi-thường-gặp">Những lỗi thường gặp<a class="anchor ms-1" href="#những-lỗi-thường-gặp"><i class="fas fa-link"></i></a></h2>
 <ul>
-<li>
-<p>THRESH_BINARY: Có thể dịch là ngưỡng nhị phân. Ý nghĩa y hệt những gì mình đề cập ở trên.</p>
-</li>
-<li>
-<p>THRESH_BINARY_INV: Ngưỡng nhị phân đảo ngược. Có thể hiểu là nó sẽ đảo ngược lại kết quả của THRESH_BINARY.</p>
-</li>
-<li>
-<p>THRESH_TRUNC: Những giá trị điểm ảnh  bé hơn ngưỡng sẽ giữ nguyên giá trị, những điểm ảnh lớn hơn hoặc ngưỡng sẽ được gán lại là maxvalue.</p>
-</li>
-<li>
-<p>THRESH_TOZERO: Những điểm ảnh bé hơn ngưỡng sẽ bị gán thành 0, những điểm còn lại giữ nguyên.</p>
-</li>
-<li>
-<p>THRESH_TOZERO_INV: Những điểm ảnh nhỏ hơn giá trị ngưỡng sẽ được giữ nguyên, những điểm ảnh còn lại sẽ bị gán thành 0.</p>
-</li>
-<li>
-<p>THRESH_MASK: Ở bạn opencv4, hầu như không được xài.</p>
-</li>
-<li>
-<p>THRESH_OTSU: Sử dụng thuật toán Otsu để xác định giá trị ngưỡng.</p>
-</li>
-<li>
-<p>THRESH_TRIANGLE: Sử dụng thuật toán Triangle  để xác định giá trị ngưỡng.</p>
-</li>
+<li><strong>Đưa ảnh màu vào <code>adaptiveThreshold</code></strong>: hàm chỉ nhận ảnh 8-bit một kênh. Chuyển sang ảnh xám bằng <code>cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)</code> trước.</li>
+<li><strong><code>blockSize</code> là số chẵn</strong>: OpenCV báo lỗi. Dùng 3, 5, 7 và các số lẻ tiếp theo.</li>
+<li><strong>Quên giá trị trả về đầu tiên của <code>cv2.threshold</code></strong>: viết <code>mask = cv2.threshold(...)</code> sẽ nhận về một tuple chứ không phải ảnh.</li>
+<li><strong>Vật tối trên nền sáng mà dùng <code>THRESH_BINARY</code></strong>: vật sẽ thành màu đen, và bước tìm contour sau đó sẽ bắt nhầm nền. Dùng <code>THRESH_BINARY_INV</code>.</li>
+<li><strong>Dùng Otsu trên ảnh nhiều nhiễu mà không làm mờ trước</strong>: histogram bị nhiễu, ngưỡng chọn ra kém ổn định.</li>
+<li><strong>Nhầm phạm vi hue</strong>: OpenCV dùng 0–179 cho ảnh 8-bit, trong khi nhiều phần mềm vẽ dùng 0–360.</li>
+<li><strong>Kiểu dữ liệu không hỗ trợ</strong>: Triangle chỉ nhận ảnh 8-bit một kênh. Otsu nhận ảnh 8-bit, và từ OpenCV 4.12 nhận thêm ảnh 16-bit một kênh.</li>
 </ul>
-<p>Giá trị 127 là giá trị trung bình cộng của 0 và 255 làm tròn xuống. Giá trị ngưỡng của thuật toán này đòi hỏi người sử dụng phải có mức độ hiểu biết nhất định về các loại ảnh mình đang xử lý để chọn ngưỡng cho phù hợp.</p>
-<h2 id="adaptive-thresholding">Adaptive Thresholding<a class="anchor ms-1" href="#adaptive-thresholding"><i class="fas fa-link"></i></a></h2>
-<p>Thuật toán simple thresholding hoạt động khá tốt. Tuy nhiên, nó có 1 nhược điểm là giá trị ngưỡng bị/được gán toàn cục. Thực tế khi chụp, hình ảnh chúng ta nhận được thường bị ảnh hưởng của nhiễu, ví dụ như là bị phơi sáng, bị đèn flask, &hellip;</p>
-<p>Một trong những cách được sử dụng để giải quyết vấn đề trên là chia nhỏ bức ảnh thành những vùng nhỏ (region), và đặt giá trị ngưỡng trên những vùng nhỏ đó -&gt; adaptive thresholding ra đời. Opencv cung cấp cho chúng ta hai cách xác định những vùng nhỏ</p>
-<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-fallback" data-lang="fallback"><span class="line"><span class="ln"> 1</span><span class="cl">import cv2 as cv
-</span></span><span class="line"><span class="ln"> 2</span><span class="cl">import numpy as np
-</span></span><span class="line"><span class="ln"> 3</span><span class="cl">from matplotlib import pyplot as plt
-</span></span><span class="line"><span class="ln"> 4</span><span class="cl">img = cv.imread(&#39;sudoku.png&#39;,0)
-</span></span><span class="line"><span class="ln"> 5</span><span class="cl">img = cv.medianBlur(img,5)
-</span></span><span class="line"><span class="ln"> 6</span><span class="cl">ret,th1 = cv.threshold(img,127,255,cv.THRESH_BINARY)
-</span></span><span class="line"><span class="ln"> 7</span><span class="cl">th2 = cv.adaptiveThreshold(img,255,cv.ADAPTIVE_THRESH_MEAN_C,\
-</span></span><span class="line"><span class="ln"> 8</span><span class="cl">            cv.THRESH_BINARY,11,2)
-</span></span><span class="line"><span class="ln"> 9</span><span class="cl">th3 = cv.adaptiveThreshold(img,255,cv.ADAPTIVE_THRESH_GAUSSIAN_C,\
-</span></span><span class="line"><span class="ln">10</span><span class="cl">            cv.THRESH_BINARY,11,2)
-</span></span><span class="line"><span class="ln">11</span><span class="cl">titles = [&#39;Original Image&#39;, &#39;Global Thresholding (v = 127)&#39;,
-</span></span><span class="line"><span class="ln">12</span><span class="cl">            &#39;Adaptive Mean Thresholding&#39;, &#39;Adaptive Gaussian Thresholding&#39;]
-</span></span><span class="line"><span class="ln">13</span><span class="cl">images = [img, th1, th2, th3]
-</span></span><span class="line"><span class="ln">14</span><span class="cl">for i in xrange(4):
-</span></span><span class="line"><span class="ln">15</span><span class="cl">    plt.subplot(2,2,i+1),plt.imshow(images[i],&#39;gray&#39;)
-</span></span><span class="line"><span class="ln">16</span><span class="cl">    plt.title(titles[i])
-</span></span><span class="line"><span class="ln">17</span><span class="cl">    plt.xticks([]),plt.yticks([])
-</span></span><span class="line"><span class="ln">18</span><span class="cl">plt.show()
-</span></span></code></pre></div><p><img class="img-fluid" alt="Hình ảnh" src="https://docs.opencv.org/master/ada_threshold.jpg" loading="lazy"  title="Hình ảnh"
-  
-   />
-
-
-<strong>Hình ảnh và thuật toán của mô hình được lấy từ trang docs.opencv.org</strong></p>
-<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-fallback" data-lang="fallback"><span class="line"><span class="ln"> 1</span><span class="cl">
-</span></span><span class="line"><span class="ln"> 2</span><span class="cl">
-</span></span><span class="line"><span class="ln"> 3</span><span class="cl">void cv::adaptiveThreshold	(	InputArray 	src,
-</span></span><span class="line"><span class="ln"> 4</span><span class="cl">OutputArray 	dst,
-</span></span><span class="line"><span class="ln"> 5</span><span class="cl">double 	maxValue,
-</span></span><span class="line"><span class="ln"> 6</span><span class="cl">int 	adaptiveMethod,
-</span></span><span class="line"><span class="ln"> 7</span><span class="cl">int 	thresholdType,
-</span></span><span class="line"><span class="ln"> 8</span><span class="cl">int 	blockSize,
-</span></span><span class="line"><span class="ln"> 9</span><span class="cl">double 	C
-</span></span><span class="line"><span class="ln">10</span><span class="cl">)
-</span></span></code></pre></div><p>Ở đây:</p>
-<p>blockSize: Kích thước của vùng, bắt buộc phải là một số lẻ lớn hơn 0.</p>
-<p>C: hằng số, giá trị từ -255 đến 255. Có thể gán C bằng 0 để đỡ rối.</p>
-<p>adaptiveMethod nhận vào một trong hai giá trị là cv.ADAPTIVE_THRESH_MEAN_C và cv.ADAPTIVE_THRESH_GAUSSIAN_C, đó là các phương pháp tính ngưỡng.</p>
+<h2 id="câu-hỏi-thường-gặp">Câu hỏi thường gặp<a class="anchor ms-1" href="#câu-hỏi-thường-gặp"><i class="fas fa-link"></i></a></h2>
+<p><strong>Thresholding trong OpenCV là gì?</strong>
+Là phép so sánh từng điểm ảnh với một ngưỡng để tạo ảnh nhị phân: điểm sáng hơn ngưỡng thành trắng, còn lại thành đen (hoặc ngược lại). Hàm chính là <code>cv2.threshold</code>.</p>
+<p><strong>Otsu thresholding là gì?</strong>
+Là cách tự chọn ngưỡng sao cho hai lớp điểm ảnh (nền và vật) có phương sai bên trong nhỏ nhất. Dùng bằng cách thêm cờ <code>cv2.THRESH_OTSU</code>; OpenCV trả ngưỡng tính được ở giá trị đầu tiên.</p>
+<p><strong>Khi nào dùng adaptive threshold thay cho Otsu?</strong>
+Khi ánh sáng không đều trên ảnh, như ảnh chụp tài liệu, có bóng đổ hoặc vùng chói. Otsu chọn một ngưỡng chung cho cả ảnh, còn adaptive threshold tính ngưỡng riêng cho từng vùng.</p>
+<p><strong>blockSize và C trong adaptiveThreshold là gì?</strong>
+<code>blockSize</code> là kích thước ô lân cận dùng để tính ngưỡng (số lẻ, từ 3 trở lên). <code>C</code> là hằng số trừ đi khỏi trung bình của ô: tăng <code>C</code> để bớt nhiễu, giảm <code>C</code> nếu nét chữ bị đứt.</p>
+<p><strong>Vì sao lọc màu đỏ bằng inRange cần hai khoảng?</strong>
+Vì hue là một vòng tròn và màu đỏ nằm ở cả hai đầu: gần 0 và gần 179. Cần ghép hai mặt nạ từ hai khoảng lại với nhau.</p>
+<h2 id="đọc-thêm-trên-blog">Đọc thêm trên blog<a class="anchor ms-1" href="#đọc-thêm-trên-blog"><i class="fas fa-link"></i></a></h2>
 <ul>
-<li>
-<p>ADAPTIVE_THRESH_MEAN_C: Tính trung bình các láng giềng xung quanh điểm cần xét trong vùng blockSize * blockSize trừ đi giá trị hằng số C.</p>
-</li>
-<li>
-<p>ADAPTIVE_THRESH_GAUSSIAN_C: Nhân giá trị xung quanh điểm cần xét với trọng số gauss rồi tính trung bình của nó, sau đó trừ đi giá trị hằng số C.</p>
-</li>
+<li>Bài tiếp theo trong loạt: <a href="/blog/2019-05-26-contours/">Contour trong OpenCV: tìm, đo, nhận dạng hình và đếm vật thể</a></li>
+<li>Toàn bộ chủ đề: <a href="/chu-de/machine-learning-deep-learning/">Nền tảng Machine Learning &amp; Deep Learning</a></li>
+<li><a href="/blog/2018-10-04-deep-learning-base-human-pose-estimation/">Deep Learning based Human Pose Estimation using OpenCV</a></li>
+<li><a href="/blog/2019-05-26-mobilenetv1/">Tìm hiểu mạng MobileNetV1</a></li>
 </ul>
-<p>thresholdType: Tương tự như Simple Thresholding đã trình bày ở trên.</p>
-<p>Cảm ơn các bạn đã quan tâm và theo dõi bài viết, hẹn gặp bạn ở các bài viết tiếp theo.</p>
-<p>Tham khảo</p>
-<ul>
-<li>
-<p><a href="https://www.geeksforgeeks.org/python-thresholding-techniques-using-opencv-set-1-simple-thresholding/" target="_blank" rel="noopener noreferrer">https://www.geeksforgeeks.org/python-thresholding-techniques-using-opencv-set-1-simple-thresholding/</a></p>
-</li>
-<li>
-<p><a href="https://www.learnopencv.com/opencv-threshold-python-cpp/" target="_blank" rel="noopener noreferrer">https://www.learnopencv.com/opencv-threshold-python-cpp/</a></p>
-</li>
-<li>
-<p><a href="https://medium.com/@anupriyam/basic-image-thresholding-in-opencv-5af9020f2472" target="_blank" rel="noopener noreferrer">https://medium.com/@anupriyam/basic-image-thresholding-in-opencv-5af9020f2472</a></p>
-</li>
-</ul>
+<h2 id="tài-liệu-tham-khảo">Tài liệu tham khảo<a class="anchor ms-1" href="#tài-liệu-tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ol>
+<li>OpenCV. <em>Image Thresholding</em> (Python tutorial). <a href="https://docs.opencv.org/4.x/d7/d4d/tutorial_py_thresholding.html" target="_blank" rel="noopener noreferrer">docs.opencv.org</a></li>
+<li>OpenCV. <em>Miscellaneous Image Transformations</em>: <code>threshold</code>, <code>adaptiveThreshold</code>. <a href="https://docs.opencv.org/4.13.0/d7/d1b/group__imgproc__misc.html" target="_blank" rel="noopener noreferrer">docs.opencv.org</a></li>
+<li>OpenCV. <em>Changing Colorspaces</em> (Python tutorial). <a href="https://docs.opencv.org/4.x/df/d9d/tutorial_py_colorspaces.html" target="_blank" rel="noopener noreferrer">docs.opencv.org</a></li>
+<li>Nobuyuki Otsu (1979). <em>A Threshold Selection Method from Gray-Level Histograms</em>. IEEE Transactions on Systems, Man, and Cybernetics 9(1), 62–66. <a href="https://doi.org/10.1109/TSMC.1979.4310076" target="_blank" rel="noopener noreferrer">doi.org/10.1109/TSMC.1979.4310076</a></li>
+<li>G. W. Zack, W. E. Rogers, S. A. Latt (1977). <em>Automatic measurement of sister chromatid exchange frequency</em>. Journal of Histochemistry &amp; Cytochemistry 25(7), 741–753. <a href="https://pubmed.ncbi.nlm.nih.gov/70454/" target="_blank" rel="noopener noreferrer">pubmed.ncbi.nlm.nih.gov</a></li>
+</ol>
 </div></div>
   <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
     <i class="fas fa-fw fa-chevron-left"></i>
-    <a href="https://www.phamduytung.com/blog/2020-04-16-two-important-machine-learning-concepts-to-improve-every-model/">Hai khái niệm quan trọng giúp tăng độ chính xác của các mô hình trong machine learning
+    <a href="/blog/2020-04-16-two-important-machine-learning-concepts-to-improve-every-model/">Hai khái niệm quan trọng giúp tăng độ chính xác của các mô hình trong machine learning
 </a>
   </div><div class="post-nav post-next">
-    <a href="https://www.phamduytung.com/blog/2020-12-25---tetric/">Xây dựng game xếp gạch bằng opencv và python
+    <a href="/blog/2020-12-25---tetric/">Xây dựng game xếp gạch bằng opencv và python
 </a>
     <i class="fas fa-fw fa-chevron-right"></i>
   </div></div></div>
@@ -423,9 +536,14 @@ try {
     </div>
     <div class="card-body">
       <ul class="post-list"><li>
-          <a href="https://www.phamduytung.com/blog/2019-05-26-contours/">Contour
+          <a href="https://www.phamduytung.com/blog/2019-05-26-contours/">Contour trong OpenCV: findContours, hierarchy, đo diện tích, nhận dạng hình và đếm vật thể
 </a>
           <span class="float-end post-date">26/05/2019
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2020-12-25---tetric/">Xây dựng game xếp gạch bằng opencv và python
+</a>
+          <span class="float-end post-date">26/12/2020
 </span>
         </li><li>
           <a href="https://www.phamduytung.com/blog/2018-10-05-deep-learning-base-multiple-human-pose-estimation/">Deep Learning based Multiple Human Pose Estimation using OpenCV
@@ -438,14 +556,9 @@ try {
           <span class="float-end post-date">04/10/2018
 </span>
         </li><li>
-          <a href="https://www.phamduytung.com/blog/2020-12-25---tetric/">Xây dựng game xếp gạch bằng opencv và python
+          <a href="https://www.phamduytung.com/blog/2020-12-26---tic-tac-toe/">Reinforcement Learning và tictactoe
 </a>
-          <span class="float-end post-date">26/12/2020
-</span>
-        </li><li>
-          <a href="https://www.phamduytung.com/blog/2019-12-25-nms/">Tìm hiểu Non-maximum Suppression (NMS)
-</a>
-          <span class="float-end post-date">25/12/2019
+          <span class="float-end post-date">27/12/2020
 </span>
         </li></ul>
     </div>
@@ -457,7 +570,7 @@ try {
   repo="AlexBlack2202/utterances"
   issue-term="pathname"
   label="comment"
-  theme="github-dark"
+  theme="preferred-color-scheme"
   crossorigin="anonymous"
   async>
 </script></div>
@@ -465,30 +578,60 @@ try {
 </div><aside class="col-lg-3 col-md-4 sidebar d-flex">
   <div class="container d-flex flex-column">
     
-    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" loading="lazy" decoding="async" width="235" height="50" /></a>
-<section class="recent-posts row card component">
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+<div class="post-toc row mb-4 card component" id="postTOC">
+  <div class="card-header">
+    <h2 class="card-title">Mục lục</h2>
+  </div>
+  <div class="card-body">
+    <nav id="TableOfContents"><ul>
+        <li><a href="#tóm-tắt-nhanh">Tóm tắt nhanh</a></li>
+        <li><a href="#phân-ngưỡng-hoạt-động-thế-nào">Phân ngưỡng hoạt động thế nào?</a></li>
+        <li><a href="#năm-kiểu-ngưỡng-cơ-bản">Năm kiểu ngưỡng cơ bản</a></li>
+        <li><a href="#chọn-ngưỡng-tự-động-otsu-và-triangle">Chọn ngưỡng tự động: Otsu và Triangle</a></li>
+        <li><a href="#khi-ánh-sáng-không-đều-adaptive-threshold">Khi ánh sáng không đều: adaptive threshold</a>
+          <ul>
+            <li><a href="#chọn-blocksize-và-c">Chọn blockSize và C</a></li>
+          </ul>
+        </li>
+        <li><a href="#dọn-nhiễu-sau-khi-phân-ngưỡng">Dọn nhiễu sau khi phân ngưỡng</a></li>
+        <li><a href="#phân-ngưỡng-theo-màu-với-inrange">Phân ngưỡng theo màu với inRange</a></li>
+        <li><a href="#những-lỗi-thường-gặp">Những lỗi thường gặp</a></li>
+        <li><a href="#câu-hỏi-thường-gặp">Câu hỏi thường gặp</a></li>
+        <li><a href="#đọc-thêm-trên-blog">Đọc thêm trên blog</a></li>
+        <li><a href="#tài-liệu-tham-khảo">Tài liệu tham khảo</a></li>
+      </ul></nav>
+  </div>
+</div>
+
+  
+  <section class="recent-posts row card component">
   <div class="card-header">
     <h2 class="card-title">Bài gần đây</h2>
   </div>
   <div class="card-body">
     <ul class="post-list"><li>
-        <a href="https://www.phamduytung.com/blog/2026-09-02-ly-thuyet-becker-kinh-te-hoc-toi-pham/">Lý thuyết Becker: Khi tội phạm cũng là một bài toán kinh tế
+        <a href="/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/">Gộp phương sai từ nhiều tệp log bằng Welford và Python
 </a>
       </li><li>
-        <a href="https://www.phamduytung.com/blog/2026-09-02-bien-doi-fourier-song-hinh-sin/">Biến đổi Fourier: xé một đường cong hỗn loạn thành những con sóng hình sin
+        <a href="/blog/2026-11-28-do-do-tre-tao-video-ltx-2-5-tren-trainium3/">Tạo video 10 giây với LTX-2.5 trên Trainium3 mất bao lâu?
 </a>
       </li><li>
-        <a href="https://www.phamduytung.com/blog/2026-09-02-dinh-luat-festinger-10-90-bat-hoa-nhan-thuc/">“Định luật Festinger” 10/90: một cú gán nhầm và bất hòa nhận thức
+        <a href="/blog/2026-11-27-cua-so-thoi-gian-sqlite-dac-trung-hoc-may-log-den-muon/">Tính đặc trưng 60 phút bằng SQLite khi log đến muộn
 </a>
       </li><li>
-        <a href="https://www.phamduytung.com/blog/2026-08-24-ly-thuyet-tro-choi-tu-te-khong-thanh-con-moi/">Lý thuyết trò chơi: Tử tế mà không biến mình thành con mồi
+        <a href="/blog/2026-11-25-chon-nguong-phan-loai-theo-chi-phi-va-gioi-han-kiem-tra/">Chọn ngưỡng phân loại theo chi phí bỏ sót và giới hạn kiểm tra
 </a>
       </li><li>
-        <a href="https://www.phamduytung.com/blog/2026-08-23-webaudio-im-lang-van-giu-tai-nghe-bluetooth/">WebAudio im lặng: Vì sao một trang web vẫn giữ tai nghe Bluetooth của bạn
+        <a href="/blog/2026-11-24-recall-at-k-he-goi-y-theo-nguoi-dung-va-tinh-gop/">Recall@K trong hệ gợi ý: vì sao hai cách tính đảo thứ hạng mô hình?
 </a>
       </li></ul>
   </div>
-</section><section class="categories-taxonomies row card component">
+</section>
+
+<section class="categories-taxonomies row card component">
       <div class="card-header">
         <h2 class="card-title">
           <a href="https://www.phamduytung.com/categories">categories</a>
@@ -507,59 +650,49 @@ try {
         </h2>
       </div>
       <div class="card-body">
-        <div class="py-2"><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
-            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">29</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
-            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">25</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
-            Llm<span class="badge badge-sm text-white bg-accent ms-1">17</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
-            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">16</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
-            Python<span class="badge badge-sm text-white bg-accent ms-1">14</span></a><a href="https://www.phamduytung.com/tags/mathematics/" class="badge rounded post-taxonomy" title="Mathematics">
-            Mathematics<span class="badge badge-sm text-white bg-accent ms-1">12</span></a><a href="https://www.phamduytung.com/tags/ai-agent/" class="badge rounded post-taxonomy" title="AI Agent">
-            AI Agent<span class="badge badge-sm text-white bg-accent ms-1">10</span></a><a href="https://www.phamduytung.com/tags/to%C3%A1n-h%E1%BB%8Dc/" class="badge rounded post-taxonomy" title="Toán Học">
-            Toán Học<span class="badge badge-sm text-white bg-accent ms-1">8</span></a><a href="https://www.phamduytung.com/tags/tri%E1%BA%BFt-h%E1%BB%8Dc/" class="badge rounded post-taxonomy" title="Triết Học">
-            Triết Học<span class="badge badge-sm text-white bg-accent ms-1">8</span></a><a href="https://www.phamduytung.com/tags/ai/" class="badge rounded post-taxonomy" title="Ai">
-            Ai<span class="badge badge-sm text-white bg-accent ms-1">7</span></a></div>
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">37</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">34</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
+            Llm<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Vật Lý Lượng Tử">
+            Vật Lý Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
       </div>
     </section>
+
     
   </div>
 </aside>
 </div>
     </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
       <li class="nav-item">
-        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community
-</a>
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
       </li><li class="nav-item">
-            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group
-</a>
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
         </li><li class="nav-item">
-            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub
-</a>
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
         </li><li class="nav-item">
-            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle"></i>Contact Us
-</a>
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
         </li><li class="nav-item">
-            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle"></i>Câu hỏi thường gặp
-</a>
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
         </li><li class="nav-item">
-            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả
-</a>
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
         </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
       <li class="nav-item">
-        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs
-</a>
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
       </li><li class="nav-item">
-            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng
-</a>
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
         </li><li class="nav-item">
-            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật
-</a>
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
         </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
       <li class="nav-item">
-        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features
-</a>
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
       </li><li class="nav-item">
-            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên
-</a>
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
         </li></ul></li></ul>
 <div class="copyright mb-2">
   Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
@@ -567,7 +700,7 @@ try {
 <div class="powered-by mb-2">
   Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
 </div></footer>
-<script src="https://www.phamduytung.com/js/main.e788bab0969e53541289578e23a0f66a2ec1102872a9d44b994c80d0601d588a.js" integrity="sha256-54i6sJaeU1QSiVeOI6D2ai7BEChyqdRLmUyA0GAdWIo=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
 <script>
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
@@ -597,6 +730,5 @@ if ('serviceWorker' in navigator) {
 <script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
     data-ad-client="ca-pub-4644989745435991"
     data-side-slot="2141904911"
-    data-article-slot="2141904911"></script>
-</body>
+    data-article-slot="2141904911"></script></body>
 </html>
