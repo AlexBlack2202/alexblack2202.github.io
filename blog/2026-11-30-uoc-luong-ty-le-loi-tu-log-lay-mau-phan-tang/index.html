@@ -1,0 +1,598 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Ước lượng tỷ lệ lỗi từ log lấy mẫu phân tầng bằng Python - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Tính tỷ lệ lỗi khi log cảnh báo được giữ nhiều hơn log thường. Ví dụ Python với 1.000 yêu cầu cho thấy cách dùng trọng số và kiểm tra ngưỡng báo động." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Ước lượng tỷ lệ lỗi từ log lấy mẫu phân tầng bằng Python">
+<meta property="og:description" content="Tính tỷ lệ lỗi khi log cảnh báo được giữ nhiều hơn log thường. Ví dụ Python với 1.000 yêu cầu cho thấy cách dùng trọng số và kiểm tra ngưỡng báo động.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/cover-v1-1200_hu_5df1fb75f8120c83.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Ước lượng tỷ lệ lỗi từ log lấy mẫu phân tầng bằng Python">
+<meta name="twitter:description" content="Tính tỷ lệ lỗi khi log cảnh báo được giữ nhiều hơn log thường. Ví dụ Python với 1.000 yêu cầu cho thấy cách dùng trọng số và kiểm tra ngưỡng báo động.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/cover-v1-1200_hu_5df1fb75f8120c83.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-11-30T08:02:00&#43;07:00"><meta property="article:modified_time" content="2026-11-30T08:02:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-11-30T08:02:00+07:00","datePublished":"2026-11-30T08:02:00+07:00","description":"Tính tỷ lệ lỗi khi log cảnh báo được giữ nhiều hơn log thường. Ví dụ Python với 1.000 yêu cầu cho thấy cách dùng trọng số và kiểm tra ngưỡng báo động.","headline":"Ước lượng tỷ lệ lỗi từ log lấy mẫu phân tầng bằng Python","image":["https://www.phamduytung.com/site-images/posts/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/cover-v1-1200_hu_5df1fb75f8120c83.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/","wordCount":3933},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/","name":"Ước lượng tỷ lệ lỗi từ log lấy mẫu phân tầng bằng Python","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=%c6%af%e1%bb%9bc%20l%c6%b0%e1%bb%a3ng%20t%e1%bb%b7%20l%e1%bb%87%20l%e1%bb%97i%20t%e1%bb%ab%20log%20l%e1%ba%a5y%20m%e1%ba%abu%20ph%c3%a2n%20t%e1%ba%a7ng%20b%e1%ba%b1ng%20Python&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Ước lượng tỷ lệ lỗi từ log lấy mẫu phân tầng bằng Python</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/cover-v1-1200_hu_5df1fb75f8120c83.webp" alt="Ước lượng tỷ lệ lỗi từ log lấy mẫu phân tầng bằng Python" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/cover-v1-1200_hu_71d360ee3052bdde.webp 480w, /site-images/posts/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/cover-v1-1200_hu_73effbaf9a682348.webp 768w, /site-images/posts/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/cover-v1-1200_hu_5df1fb75f8120c83.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Ước lượng tỷ lệ lỗi từ log lấy mẫu phân tầng bằng Python
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-11-30 08:02:00 &#43;0700 &#43;07.">
+    30/11/2026
+  </span><span class="post-reading-time">
+    19 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Bạn trực ca sáng, mở tệp log và thấy 12 yêu cầu lỗi trong 140 dòng. Quy định của nhóm là mở điều tra khi tỷ lệ lỗi vượt 5%. Con số trên màn hình khá rõ ràng: 12 chia 140 bằng 8,57%. Nhưng đồng nghiệp phụ trách thu thập log nhắc rằng hai loại yêu cầu được giữ lại với tần suất khác nhau. Bạn còn muốn gửi cảnh báo ấy không?</p>
+<p>Mình sẽ dựng lại ca trực bằng 1.000 yêu cầu giả lập. Với chính 12 lỗi ấy, ước lượng cho toàn bộ lưu lượng là <strong>4,00%</strong>. Vì có đủ dữ liệu gốc trong thí nghiệm, mình còn kiểm được tỷ lệ thật là <strong>3,80%</strong>. Ba số trả lời ba câu hỏi khác nhau. Bạn chỉ cần giấy nháp để tính hai số đầu. Python sẽ giúp mình xem điều gì xảy ra nếu cho bộ lấy mẫu chạy lại 5.000 lần trên cùng một ca.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#tệp-log-đã-đi-qua-hai-cửa">Tệp log đã đi qua hai cửa</a></li>
+        <li><a href="#lần-theo-một-lỗi-từ-tệp-trở-về-lưu-lượng">Lần theo một lỗi từ tệp trở về lưu lượng</a></li>
+        <li><a href="#để-bộ-lấy-mẫu-chạy-lại-trên-cùng-một-ca">Để bộ lấy mẫu chạy lại trên cùng một ca</a></li>
+        <li><a href="#giữ-nguyên-140-dòng-đổi-chỗ-cho-36-dòng">Giữ nguyên 140 dòng, đổi chỗ cho 36 dòng</a>
+          <ul>
+            <li><a href="#kiểm-tra-một-cảnh-báo-nằm-ngay-trên-ranh-giới">Kiểm tra một cảnh báo nằm ngay trên ranh giới</a></li>
+          </ul>
+        </li>
+        <li><a href="#từ-tệp-minh-họa-tới-một-truy-vấn-cuối-ca">Từ tệp minh họa tới một truy vấn cuối ca</a></li>
+        <li><a href="#khi-một-tầng-biến-mất-khỏi-tệp">Khi một tầng biến mất khỏi tệp</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="tệp-log-đã-đi-qua-hai-cửa">Tệp log đã đi qua hai cửa<a class="anchor ms-1" href="#tệp-log-đã-đi-qua-hai-cửa"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử bộ đếm ở cổng dịch vụ tăng một lần cho mỗi lượt gọi hoàn tất. Khi tiếp nhận, dịch vụ gắn lượt gọi vào một trong hai tầng: luồng thường và luồng có cờ cảnh báo. Cờ có thể đến từ một quy tắc kiểm tra đầu vào. Một lượt có cờ vẫn có thể hoàn tất thành công, còn một lượt thường vẫn có thể lỗi. Sau khi có trạng thái cuối, ta quy ước thành công là 0 và lỗi là 1. Đơn vị cần tính ở đây là <strong>lượt gọi</strong>, kể cả khi nhiều lượt thuộc về cùng một người.</p>
+<p>Trong một ca có đúng 900 lượt thường và 100 lượt có cờ. Hai bộ đếm này quan sát toàn bộ lưu lượng, kể cả những lượt không có log chi tiết. Hệ thống dành ngân sách lưu 90 dòng từ tầng thường và 50 dòng từ tầng có cờ. Trong từng tầng, mọi tập con có đúng kích thước đó đều có cùng cơ hội được chọn. Việc chọn ở hai tầng độc lập. Đây là mô hình lấy mẫu ngẫu nhiên không hoàn lại, với số lượng cố định trong mỗi tầng.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Đại lượng trong một ca</th>
+					<th style="text-align: right">Luồng thường</th>
+					<th style="text-align: right">Luồng có cờ</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Số lượt gọi ở cổng dịch vụ</td>
+					<td style="text-align: right">900</td>
+					<td style="text-align: right">100</td>
+			</tr>
+			<tr>
+					<td>Số dòng giữ lại</td>
+					<td style="text-align: right">90</td>
+					<td style="text-align: right">50</td>
+			</tr>
+			<tr>
+					<td>Số lỗi nhìn thấy trong mẫu minh họa</td>
+					<td style="text-align: right">2</td>
+					<td style="text-align: right">10</td>
+			</tr>
+			<tr>
+					<td>Số lỗi trong dữ liệu gốc, dùng để đối chiếu</td>
+					<td style="text-align: right">18</td>
+					<td style="text-align: right">20</td>
+			</tr>
+	</tbody>
+</table>
+<p>Bạn có thể che hàng cuối của bảng khi làm bài. Ngoài thực tế, người đọc log thường chỉ có ba hàng trên. Nếu hệ thống đã có bộ đếm lỗi đầy đủ và đáng tin cậy trên cả nghìn lượt, chỉ việc dùng bộ đếm ấy. Bài toán lấy mẫu xuất hiện khi trạng thái cần phân tích chỉ xác định được sau khi đọc bản ghi chi tiết, chẳng hạn một lỗi nghiệp vụ vẫn trả HTTP 200.</p>
+<p>Thử nhìn vào một dòng ngẫu nhiên trong tệp. Cơ hội nó thuộc luồng có cờ là 50 trên 140, xấp xỉ 35,71%. Nếu chọn ngẫu nhiên một lượt gọi ở cổng, cơ hội tương ứng chỉ là 100 trên 1.000, tức 10%. Người điều tra sự cố có lý do để thích tệp đầu tiên: họ có nhiều ca đáng xem ngay trong một tệp nhỏ. Người theo dõi tỷ lệ lỗi toàn dịch vụ lại phải tính đến sự khác biệt này khi tổng hợp.</p>
+<h2 id="lần-theo-một-lỗi-từ-tệp-trở-về-lưu-lượng">Lần theo một lỗi từ tệp trở về lưu lượng<a class="anchor ms-1" href="#lần-theo-một-lỗi-từ-tệp-trở-về-lưu-lượng"><i class="fas fa-link"></i></a></h2>
+<p>Bạn hãy khoanh một dòng lỗi trong 90 dòng thường. Bộ lấy mẫu chỉ dành chỗ cho một phần mười số lượt ở tầng này. Khi ước lượng số lỗi, mỗi lỗi được thấy đóng góp mười lượt vào tổng. Hai lỗi quan sát được đại diện cho khoảng 20 lỗi. Đây là phép mở rộng từ mẫu. Ta không biết đích danh chín lượt khác mà một dòng đại diện, cũng không thể gắn nhãn lỗi cho chín ID bất kỳ.</p>
+<p>Bây giờ khoanh một dòng lỗi có cờ. Ở tầng này bộ lấy mẫu giữ một nửa lưu lượng. Một lỗi thấy được đóng góp hai lượt lỗi ước tính, nên mười lỗi đóng góp 20. Cộng hai tầng, mình nhận được 40 lượt lỗi ước tính trên 1.000 lượt đã phục vụ. Mẫu số lấy từ bộ đếm của cả ca. Bạn cũng có thể dựng lại mẫu số bằng cách mở rộng 90 dòng thường thành 900 và 50 dòng có cờ thành 100. Hai con đường khớp nhau vì thiết kế đã cố định số dòng giữ lại.</p>
+<img class="img-fluid" src="/images/posts/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/trong-so.svg" width="720" height="324" alt="Hai lỗi thường nhân trọng số 10 và mười lỗi có cờ nhân trọng số 2, mỗi tầng góp 20 lỗi vào ước lượng." loading="lazy">
+<p><em>Đọc từng hàng từ trái sang phải. Hai ô cuối bằng nhau dù số lỗi đếm ở hai ô đầu rất khác nhau. Dòng cuối dùng mẫu số của cả ca.</em></p>
+<p>Gọi $N_h$ là số lượt thật ở tầng $h$, $n_h$ là số dòng được chọn và $e_h$ là số lỗi trong các dòng ấy. Tổng số lượt của ca là $N$. Mỗi lượt ở tầng $h$ có xác suất được đưa vào tệp là $n_h/N_h$. Trọng số thiết kế là nghịch đảo xác suất này. Viết lại phép đếm trong hình cho nhiều tầng ta có</p>
+$$
+\widehat p=\frac{1}{N}\sum_h \frac{N_h}{n_h} e_h .
+$$<p>Tỷ lệ trong công thức nằm giữa 0 và 1 đối với thiết kế đang dùng. Thay số cho ca trực, tử số là 10 × 2 + 2 × 10 = 40 lượt, chia 1.000 được 0,04. Một cách kiểm tra bằng tay là tính tỷ lệ nội bộ của hai tầng: 2 trên 90 và 10 trên 50. Tầng thường chiếm 90% lưu lượng nên đóng góp 0,90 × 2/90 = 0,02. Tầng có cờ chiếm 10% và đóng góp thêm 0,10 × 10/50 = 0,02. Cộng hai phần cũng được 4%.</p>
+<p>Có một lý do để tin phép nhân trọng số này ngoài việc nó cho con số gần đáp án. Hãy tưởng tượng một lỗi cụ thể trong số 18 lỗi thường. Qua các lượt rút ngẫu nhiên, xác suất thấy nó là một phần mười. Nếu thấy, nó đóng góp 10. Nếu bỏ qua, nó đóng góp 0. Đóng góp kỳ vọng là đúng một lỗi. Với một lỗi có cờ, một nửa cơ hội đóng góp hai cũng cho kỳ vọng một. Cộng kỳ vọng trên mọi lỗi thật của ca sẽ thu lại tổng số lỗi thật. Chia cho một mẫu số đã biết và cố định giữ được tính chất ấy cho tỷ lệ.</p>
+<p>Đó là lập luận trên <strong>những lần có thể rút mẫu</strong>. Với riêng tệp trước mặt, ước lượng 40 vẫn nhiều hơn số lỗi thật hai lượt. Trong ví dụ, tầng có cờ cho đúng 20 lỗi sau khi nhân rộng. Tầng thường cho 20 trong khi tổng thật là 18. Chỉ hai lượt chênh ấy đã đủ giải thích khoảng cách 0,20 điểm phần trăm giữa 4% và 3,8%. Khi kiểm công thức trên dữ liệu nhỏ, tìm tầng tạo ra chênh lệch như vậy dễ hơn dò từng phép chia trong cả bảng.</p>
+<h2 id="để-bộ-lấy-mẫu-chạy-lại-trên-cùng-một-ca">Để bộ lấy mẫu chạy lại trên cùng một ca<a class="anchor ms-1" href="#để-bộ-lấy-mẫu-chạy-lại-trên-cùng-một-ca"><i class="fas fa-link"></i></a></h2>
+<p>Mình dùng Python chuẩn để tạo hai dãy ID nội bộ. Trong tầng thường, các ID từ 0 tới 17 được đánh dấu lỗi. Trong tầng có cờ, các ID từ 0 tới 19 là lỗi. Việc đặt lỗi ở đầu dãy giúp bạn đếm lại dễ dàng. Mã sẽ chọn ID ngẫu nhiên từ toàn dãy, vì vậy thứ tự sắp xếp này không ưu tiên lỗi. Nếu thay bước chọn bằng cách lấy những dòng đầu tiên, quy tắc đặt ID sẽ lập tức làm hỏng phép thử.</p>
+<p>Trong mỗi lượt thử, chương trình chọn lại từ đủ 900 và 100 ID ban đầu. Bên trong một lượt thử, một ID chỉ được lấy tối đa một lần trong tầng của nó. Giữa hai lượt thử, cùng ID có thể xuất hiện trở lại. Nếu cứ xóa các ID đã dùng ở lượt thử trước, chỉ vài vòng là tầng có cờ sẽ cạn. Khi đó bài toán mô phỏng đã chuyển sang chia một ca thành nhiều phần rời nhau.</p>
+<p>Bạn có thể chạy nguyên khối sau. Mình dùng hạt giống 20261130 cho từng thiết kế và 5.000 lượt thử cho mỗi thiết kế. Số phần trăm được tính trước khi so với ngưỡng. Hai kết quả của một lượt dùng chung tập ID, vì vậy khác biệt giữa chúng chỉ đến từ cách tổng hợp.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">random</span> <span class="kn">import</span> <span class="n">Random</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">statistics</span> <span class="kn">import</span> <span class="n">mean</span><span class="p">,</span> <span class="n">stdev</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">Counter</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="n">population</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&#34;thuong&#34;</span><span class="p">:</span> <span class="p">(</span><span class="mi">900</span><span class="p">,</span> <span class="mi">18</span><span class="p">),</span> <span class="s2">&#34;canh_bao&#34;</span><span class="p">:</span> <span class="p">(</span><span class="mi">100</span><span class="p">,</span> <span class="mi">20</span><span class="p">)}</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="k">def</span> <span class="nf">simulate</span><span class="p">(</span><span class="n">sizes</span><span class="p">,</span> <span class="n">trials</span><span class="o">=</span><span class="mi">5000</span><span class="p">,</span> <span class="n">seed</span><span class="o">=</span><span class="mi">20261130</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="n">rng</span> <span class="o">=</span> <span class="n">Random</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">    <span class="n">raw</span><span class="p">,</span> <span class="n">weighted</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">    <span class="n">counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">trials</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">        <span class="n">errors</span> <span class="o">=</span> <span class="p">{}</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">        <span class="k">for</span> <span class="n">group</span><span class="p">,</span> <span class="p">(</span><span class="n">total</span><span class="p">,</span> <span class="n">failed</span><span class="p">)</span> <span class="ow">in</span> <span class="n">population</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">            <span class="n">ids</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="n">total</span><span class="p">),</span> <span class="n">sizes</span><span class="p">[</span><span class="n">group</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">            <span class="n">errors</span><span class="p">[</span><span class="n">group</span><span class="p">]</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">i</span> <span class="o">&lt;</span> <span class="n">failed</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">ids</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">        <span class="n">counts</span><span class="p">[</span><span class="n">errors</span><span class="p">[</span><span class="s2">&#34;thuong&#34;</span><span class="p">],</span> <span class="n">errors</span><span class="p">[</span><span class="s2">&#34;canh_bao&#34;</span><span class="p">]]</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">        <span class="n">raw</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mi">100</span> <span class="o">*</span> <span class="nb">sum</span><span class="p">(</span><span class="n">errors</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="o">/</span> <span class="nb">sum</span><span class="p">(</span><span class="n">sizes</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">        <span class="n">estimated</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">population</span><span class="p">[</span><span class="n">g</span><span class="p">][</span><span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="n">errors</span><span class="p">[</span><span class="n">g</span><span class="p">]</span> <span class="o">/</span> <span class="n">sizes</span><span class="p">[</span><span class="n">g</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">                        <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">population</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">        <span class="n">weighted</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mi">100</span> <span class="o">*</span> <span class="n">estimated</span> <span class="o">/</span> <span class="mi">1000</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">sizes</span><span class="p">,</span> <span class="n">counts</span><span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">10</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">    <span class="k">for</span> <span class="n">values</span> <span class="ow">in</span> <span class="p">(</span><span class="n">raw</span><span class="p">,</span> <span class="n">weighted</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;mean=</span><span class="si">{</span><span class="n">mean</span><span class="p">(</span><span class="n">values</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2"> sd=</span><span class="si">{</span><span class="n">stdev</span><span class="p">(</span><span class="n">values</span><span class="p">)</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">              <span class="sa">f</span><span class="s2">&#34;above5=</span><span class="si">{</span><span class="nb">sum</span><span class="p">(</span><span class="n">v</span> <span class="o">&gt;</span> <span class="mi">5</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">values</span><span class="p">)</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">
+</span></span><span class="line"><span class="ln">26</span><span class="cl"><span class="n">simulate</span><span class="p">({</span><span class="s2">&#34;thuong&#34;</span><span class="p">:</span> <span class="mi">90</span><span class="p">,</span> <span class="s2">&#34;canh_bao&#34;</span><span class="p">:</span> <span class="mi">50</span><span class="p">})</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl"><span class="n">simulate</span><span class="p">({</span><span class="s2">&#34;thuong&#34;</span><span class="p">:</span> <span class="mi">126</span><span class="p">,</span> <span class="s2">&#34;canh_bao&#34;</span><span class="p">:</span> <span class="mi">14</span><span class="p">})</span>
+</span></span></code></pre></div><table>
+	<thead>
+			<tr>
+					<th>Số dòng thường / có cờ</th>
+					<th>Cách tính</th>
+					<th style="text-align: right">Tỷ lệ trung bình qua 5.000 lượt</th>
+					<th style="text-align: right">Độ lệch chuẩn (điểm phần trăm)</th>
+					<th style="text-align: right">Số lần vượt 5%</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>90 / 50</td>
+					<td>Đếm trực tiếp trong tệp</td>
+					<td style="text-align: right">8,395%</td>
+					<td style="text-align: right">1,692</td>
+					<td style="text-align: right">4.860</td>
+			</tr>
+			<tr>
+					<td>90 / 50</td>
+					<td>Theo trọng số thiết kế</td>
+					<td style="text-align: right">3,768%</td>
+					<td style="text-align: right">1,324</td>
+					<td style="text-align: right">797</td>
+			</tr>
+			<tr>
+					<td>126 / 14</td>
+					<td>Đếm trực tiếp trong tệp</td>
+					<td style="text-align: right">3,795%</td>
+					<td style="text-align: right">1,447</td>
+					<td style="text-align: right">698</td>
+			</tr>
+			<tr>
+					<td>126 / 14</td>
+					<td>Theo trọng số thiết kế</td>
+					<td style="text-align: right">3,795%</td>
+					<td style="text-align: right">1,447</td>
+					<td style="text-align: right">698</td>
+			</tr>
+	</tbody>
+</table>
+<p>Đây là đầu ra mình nhận được với Python 3.12.13. Cặp số đếm hai lỗi thường và mười lỗi có cờ trong phần tính tay xuất hiện <strong>277 lần</strong> ở thiết kế đầu. Nó là một kết quả có thể gặp nhiều lần trên bộ dữ liệu dựng sẵn. Thay seed có thể thay các số đếm trong bảng. Hai hàng cuối vẫn cho cùng tỷ lệ theo đại số, vì mọi lượt ở cả hai tầng đều có cùng xác suất 14% được giữ.</p>
+<p>Vì sao hàng đầu dừng quanh 8,4% sau hàng nghìn lần thử? Ta có thể đoán giá trị trung bình trước khi chạy. Mỗi mẫu thường chứa trung bình 90 × 18/900 = 1,8 lỗi. Mỗi mẫu có cờ chứa trung bình 50 × 20/100 = 10 lỗi. Lấy 11,8 chia cho 140 cho khoảng 8,43%. Số lỗi kỳ vọng có thể lẻ dù số lỗi từng tệp luôn nguyên. Nếu phần mềm trả về trung bình gần mức dự đoán ấy, nó đang đếm nhất quán theo thành phần của <strong>tệp được giữ</strong>.</p>
+<p>Ở hàng thứ hai, trung bình đo được thấp hơn 3,8% một chút. Phép chứng minh dựa vào mọi mẫu có thể chọn, còn chương trình vừa chọn một số hữu hạn trong số ấy. Độ lệch chuẩn 1,324 điểm phần trăm mô tả mức dao động của <strong>một lần rút</strong> trong thí nghiệm. Nó giúp hình dung hai ca có cùng cấu trúc vẫn có thể cho hai số đo mẫu khác nhau dù bộ đếm tổng hoàn toàn chính xác. Nó cũng giải thích vì sao chỉ nhìn một con số sau dấu phẩy có thể tạo cảm giác chắc chắn quá mức.</p>
+<h2 id="giữ-nguyên-140-dòng-đổi-chỗ-cho-36-dòng">Giữ nguyên 140 dòng, đổi chỗ cho 36 dòng<a class="anchor ms-1" href="#giữ-nguyên-140-dòng-đổi-chỗ-cho-36-dòng"><i class="fas fa-link"></i></a></h2>
+<p>Trong thiết kế thứ hai mình lấy thêm 36 lượt thường và bớt đúng 36 lượt có cờ. Dung lượng tính theo số bản ghi vẫn là 140. Bây giờ 126/900 bằng 14/100, nên khi mở rộng, mọi dòng đều nhận cùng hệ số. Nhân cả tử và mẫu của một tỷ số với cùng hệ số dương bảo toàn tỷ số. Do đó ước lượng trực tiếp và ước lượng có trọng số trong thiết kế này trùng nhau kể cả khi một lần rút tình cờ toàn lỗi ở một tầng.</p>
+<p>Sự đánh đổi nằm ở khả năng nhìn riêng luồng hiếm. Trước kia có 50 dòng để điều tra các yêu cầu có cờ. Bây giờ chỉ còn 14. Nếu cần đọc dấu vết của một kiểu lỗi cụ thể ở luồng này, thêm 36 dòng thường khó thay thế được 36 dòng có cờ vừa bỏ. Ở chiều ngược lại, khi bản ghi ít được giữ mang trọng số lớn, chỉ một lỗi lẻ xuất hiện hay biến mất cũng làm con số toàn dịch vụ nhảy khá xa. Với thiết kế 90/50, thêm một lỗi thường vào mẫu trong khi giữ nguyên mọi số đếm khác làm kết quả tăng đúng một điểm phần trăm. Thêm một lỗi có cờ chỉ làm tăng 0,2 điểm.</p>
+<p>Một chi tiết dễ bỏ qua là ở bộ dữ liệu này, thiết kế 90/50 sau hiệu chỉnh cho độ lệch chuẩn quan sát thấp hơn thiết kế 126/14. Vậy mà số lần vượt ngưỡng lại cao hơn. Bạn có thể tự tìm lý do bằng cách liệt kê vài số lỗi: với 140 dòng cùng trọng số, bảy lỗi nằm đúng 5%, tám lỗi mới vượt. Thiết kế 90/50 có các bước nhảy khác và nhiều tổ hợp cho cùng tỷ lệ. Độ lệch chuẩn tóm tắt khoảng cách quanh trung bình, còn cảnh báo đếm khối xác suất ở riêng phía trên một ranh giới. Biết đại lượng đầu chưa đủ để suy ra thứ tự của đại lượng sau.</p>
+<p>Trong dữ liệu mô phỏng, cả 5.000 lần đều đọc lại cùng một ca có tỷ lệ thật 3,8%. Vì vậy 797 lần báo vượt ở hàng thứ hai đều là lần vượt do lấy mẫu. Trong hệ thống thực, mỗi giờ có thể có lưu lượng, tỷ lệ lỗi và quy tắc lấy mẫu khác nhau. Bạn không thể lấy 797 chia 5.000 rồi tuyên bố đó là tỷ lệ báo động sai của hệ thống đang chạy. Muốn đánh giá cảnh báo trong vận hành, cần những ca có số đối chiếu và cả những ca thật sự vượt ngưỡng để xem bộ cảnh báo bỏ sót bao nhiêu.</p>
+<h3 id="kiểm-tra-một-cảnh-báo-nằm-ngay-trên-ranh-giới">Kiểm tra một cảnh báo nằm ngay trên ranh giới<a class="anchor ms-1" href="#kiểm-tra-một-cảnh-báo-nằm-ngay-trên-ranh-giới"><i class="fas fa-link"></i></a></h3>
+<p>Bạn có thể thử lại quyết định của phần mềm mà không cần thêm một lần rút ngẫu nhiên. Giữ nguyên tầng có cờ với mười lỗi, rồi lần lượt điền hai, ba và bốn lỗi cho tầng thường. Tỷ lệ sau hiệu chỉnh là 4%, 5% và 6%. Với quy tắc “vượt 5%”, chỉ trường hợp cuối tạo cảnh báo. Nếu đặc tả ghi “từ 5% trở lên” thì trường hợp giữa cũng cần báo. Đây là ba dòng thử rất nhỏ, nhưng chúng buộc người viết truy vấn và người trực ca thống nhất cách xử lý dấu bằng.</p>
+<p>Với thiết kế đầu tiên, các trọng số đều nguyên. Ta có thể kiểm ngưỡng hoàn toàn bằng số nguyên: một ca trên 1.000 lượt chỉ vượt 5% nếu số lỗi ước tính lớn hơn 50. Ba trường hợp vừa rồi cho 40, 50 và 60 lỗi. Cách đếm này giúp kiểm một triển khai dùng số dấu phẩy động, đặc biệt ở ca có kết quả nằm đúng ranh giới. Khi kích thước tầng không chia hết cho kích thước mẫu, có thể dùng phân số trong bộ thử nhỏ. Chỉ làm tròn phần trăm ở bước hiển thị sau khi đã quyết định có phát cảnh báo hay chưa.</p>
+<p>Thử thêm một thay đổi ở đầu vào. Nếu 900 lượt thường hôm nay thành 1.800 mà bộ lấy mẫu vẫn chỉ chọn 90 dòng, một dòng thường giờ đại diện 20 lượt. Với hai lỗi thường và mười lỗi có cờ như cũ, tổng lỗi ước tính thành 60 trên 1.900 lượt, khoảng 3,16%. Tệp nhìn y hệt tệp cũ nhưng bối cảnh đã đổi. Nếu chỉ lưu hai trọng số mặc định 10 và 2 trong mã nguồn dashboard, ngày có tăng trưởng lưu lượng cũng trở thành ngày phép tính sai. Lưu bộ đếm theo ca cho phép dựng lại cả tỷ lệ và lịch sử thay đổi ấy về sau.</p>
+<h2 id="từ-tệp-minh-họa-tới-một-truy-vấn-cuối-ca">Từ tệp minh họa tới một truy vấn cuối ca<a class="anchor ms-1" href="#từ-tệp-minh-họa-tới-một-truy-vấn-cuối-ca"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử người phụ trách hạ tầng giao cho bạn hai bảng. Bảng thứ nhất đếm toàn bộ lượt hoàn tất theo giờ, loại luồng và phiên bản cấu hình. Bảng thứ hai giữ chi tiết các lượt được chọn, có mã định danh lượt và nhãn lỗi. Mình sẽ bắt đầu bằng việc tổng hợp bảng thứ hai về đúng cấp của bảng thứ nhất. Sau khi nối, mỗi hàng ứng với một tầng trong một ca, có ba cột là tổng lượt hoàn tất, tổng dòng giữ lại và số lỗi thấy được. Đây cũng là hình dạng của ba hàng dữ liệu đầu tiên bạn đã dùng để tính tay.</p>
+<p>Nếu nối từng dòng chi tiết với bộ đếm 900 rồi cộng trực tiếp cột bộ đếm, bạn sẽ tính số 900 đến 90 lần. Một cách thử truy vấn là lọc riêng ca ví dụ và yêu cầu kết quả trung gian có đúng hai hàng, tổng bộ đếm bằng 1.000 và tổng số lỗi mẫu bằng 12. Sau khi các số ấy khớp, mới nhân rộng số lỗi từng tầng, cộng lại rồi chia một lần. Lưu phần đóng góp của từng tầng giúp người điều tra lần ngược được 40 lỗi ước tính đến từ đâu.</p>
+<p>Đến giờ giao ca, bảng đếm có thể đã chốt trong khi vài bản ghi chi tiết còn nằm trên đường truyền. Nếu mới nhận 45 trong 50 dòng có cờ, việc dùng 100/45 làm trọng số ngầm giả sử 45 dòng tới trước vẫn là mẫu ngẫu nhiên từ cả tầng. Giả sử các yêu cầu lỗi có payload dài và thường đến muộn hơn. Tỷ lệ lỗi của 45 dòng đầu có thể thấp ngay cả khi xác suất chọn ban đầu hoàn toàn đúng. Một bản tổng hợp đáng đọc cần cho biết mốc chốt và số dòng còn thiếu. Khi dữ liệu đến đủ, cập nhật đúng ca theo định danh thay vì tạo thêm một ca ở giờ nhận log.</p>
+<p>Cũng cần thống nhất thế nào là một lượt gọi. Nếu cổng đếm từng lần thử lại còn bảng chi tiết gộp các lần thử theo cùng đơn hàng, phép nối vẫn có thể thành công và số học vẫn trông hợp lý. Nhưng tử số đang đếm đơn hàng còn mẫu số đếm lần gọi. Bạn có thể đưa một đơn hàng thử gọi ba lần, trong đó hai lần đầu lỗi và lần cuối thành công, qua cả hai bảng. Tỷ lệ lỗi theo lần gọi của đơn này là hai phần ba. Theo kết quả cuối của đơn hàng, nó thành công. Chọn câu hỏi nghiệp vụ trước sẽ quyết định chỗ cần đếm, chỗ cần gộp và khóa cần lưu.</p>
+<p>Nếu gộp nhiều ca thành báo cáo ngày, hãy mang theo số lỗi ước tính và tổng lượt thật của từng ca. Một giờ yên tĩnh có 20 lượt và một giờ cao điểm có 2.000 lượt không đóng góp ngang nhau vào tỷ lệ trên toàn bộ yêu cầu trong ngày. Với dữ liệu đã mang trọng số, tiếp tục lấy trung bình đơn giản các phần trăm theo giờ có thể đưa sự lệch trở lại ở một cấp khác. Giữ tử và mẫu riêng cũng giúp sửa một ca có log đến muộn mà vẫn truy được đóng góp của nó.</p>
+<h2 id="khi-một-tầng-biến-mất-khỏi-tệp">Khi một tầng biến mất khỏi tệp<a class="anchor ms-1" href="#khi-một-tầng-biến-mất-khỏi-tệp"><i class="fas fa-link"></i></a></h2>
+<p>Có một tình huống mà cộng thêm một điều kiện vào truy vấn sẽ làm hỏng toàn bộ phép tính. Giả sử vào cuối tuần hệ thống tắt hẳn ghi log chi tiết cho tầng thường để ưu tiên điều tra luồng có cờ. Bộ đếm vẫn cho biết 900 lượt thường. Tệp chỉ còn các dòng có cờ. Nếu điền số lỗi thường bằng 0 rồi lấy lỗi ước tính từ tầng có cờ chia cho 1.000, bạn đang đưa ra một khẳng định rất mạnh về 900 lượt chưa được xem.</p>
+<p>Hãy dựng hai ca cùng cho đúng tệp quan sát ấy. Trong ca thứ nhất toàn bộ lượt thường thành công. Trong ca thứ hai cả 900 lượt thường đều lỗi. Tệp có cờ và số đếm ở cổng vẫn giống nhau. Mọi hàm chỉ nhận hai đầu vào đó buộc phải trả cùng một kết quả cho hai ca, dù tỷ lệ thật khác nhau tới 90 điểm phần trăm. Trong thiết kế mới, mẫu không chứa đủ thông tin để ước lượng tỷ lệ toàn ca theo cách trên. Tỷ lệ riêng của tầng có cờ vẫn là một câu hỏi hợp lệ nếu bạn ghi rõ phạm vi trên biểu đồ.</p>
+<p>Một tình huống gần giống nhưng có cách xử lý khác là tầng thật sự rỗng. Bộ đếm xác nhận cả ca có 0 lượt thường, thay vì có 900 lượt mà thu được 0 dòng. Khi đó tầng thường đóng góp 0 lượt vào cả tử và mẫu. Báo cáo có thể tiếp tục nếu các tầng có lưu lượng đều đo được. Phân biệt hai tình huống đòi hỏi bắt đầu từ bảng đếm đầy đủ rồi nối sang bảng chi tiết. Bắt đầu từ tệp chi tiết sẽ làm cả hai trường hợp cùng biến thành một hàng vắng mặt.</p>
+<p>Cuối cùng, một số hệ thống chọn ngẫu nhiên theo mã phiên để giữ đủ dấu vết trong một phiên. Hai lượt thuộc cùng phiên khi đó cùng vào hoặc cùng rời mẫu. Ngay cả khi biết xác suất đưa một lượt vào tệp và có thể mở rộng tổng, phần mô phỏng rút ID độc lập giữa hai tầng và chọn từng lượt trong bài không còn mô tả đúng độ dao động. Nếu cần đánh giá rủi ro vượt ngưỡng, hãy tái hiện đơn vị được rút thực sự. Bạn có thể đối chiếu thiết kế đang sử dụng với <a href="/blog/2019-05-04-sampling-method/">các phương pháp lấy mẫu xác suất</a>. Khi log đã chia thành nhiều tệp và mục tiêu là giữ một mẫu đều xuyên suốt các tệp, xem <a href="/blog/2026-11-23-gop-mau-ngau-nhien-tu-nhieu-tep-log-python/">cách gộp mẫu ngẫu nhiên từ nhiều tệp log</a>.</p>
+<p>Quay lại ca trực, mình sẽ ghi rõ trên báo cáo: 12 lỗi trong 140 dòng đã kiểm tra, ước tính 40 lỗi trên 1.000 lượt phục vụ, tỷ lệ toàn ca ước tính 4%. Với quy tắc chỉ xét ước lượng điểm, con số ấy ở dưới ngưỡng mở điều tra 5%. Thí nghiệm cũng chỉ ra giới hạn của quyết định: một mẫu khác từ cùng ca có thể vượt ngưỡng. Giữ lại hai bộ đếm tầng và cách chọn 140 dòng giúp người trực sau biết chính xác phải kiểm lại điều gì khi nhận một tệp khác.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li>Statistics Canada, phần về trọng số thiết kế và sai số lấy mẫu trong <a href="https://www150.statcan.gc.ca/n1/en/pub/12-587-x/12-587-x2003001-eng.pdf?st=AdoucqkG" target="_blank" rel="noopener noreferrer">Survey Methods and Practices</a>.</li>
+<li>Python Software Foundation, cách chọn các phần tử không hoàn lại bằng <a href="https://docs.python.org/3/library/random.html#random.sample" target="_blank" rel="noopener noreferrer">random.sample</a>.</li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/">Gộp phương sai từ nhiều tệp log bằng Welford và Python
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/">Gộp phương sai từ nhiều tệp log bằng Welford và Python
+</a>
+          <span class="float-end post-date">29/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-27-cua-so-thoi-gian-sqlite-dac-trung-hoc-may-log-den-muon/">Tính đặc trưng 60 phút bằng SQLite khi log đến muộn
+</a>
+          <span class="float-end post-date">27/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-23-gop-mau-ngau-nhien-tu-nhieu-tep-log-python/">Gộp mẫu ngẫu nhiên từ nhiều tệp log bằng Python
+</a>
+          <span class="float-end post-date">23/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-19-bloom-filter-sqlite-truy-van-hut-bo-loc-cu/">Bloom filter trước SQLite: giảm truy vấn hụt và phát hiện bộ lọc cũ
+</a>
+          <span class="float-end post-date">19/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-11-apache-iceberg-pyiceberg-schema-evolution-time-travel/">Đổi schema và đọc snapshot cũ của Apache Iceberg bằng PyIceberg
+</a>
+          <span class="float-end post-date">11/11/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/">Ước lượng tỷ lệ lỗi từ log lấy mẫu phân tầng bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/">Gộp phương sai từ nhiều tệp log bằng Welford và Python
+</a>
+      </li><li>
+        <a href="/blog/2026-11-28-do-do-tre-tao-video-ltx-2-5-tren-trainium3/">Tạo video 10 giây với LTX-2.5 trên Trainium3 mất bao lâu?
+</a>
+      </li><li>
+        <a href="/blog/2026-11-27-cua-so-thoi-gian-sqlite-dac-trung-hoc-may-log-den-muon/">Tính đặc trưng 60 phút bằng SQLite khi log đến muộn
+</a>
+      </li><li>
+        <a href="/blog/2026-11-25-chon-nguong-phan-loai-theo-chi-phi-va-gioi-han-kiem-tra/">Chọn ngưỡng phân loại theo chi phí bỏ sót và giới hạn kiểm tra
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">37</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">35</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="LLM">
+            LLM<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Vật Lý Lượng Tử">
+            Vật Lý Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
