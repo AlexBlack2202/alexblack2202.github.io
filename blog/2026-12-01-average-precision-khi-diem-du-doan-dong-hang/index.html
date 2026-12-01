@@ -1,0 +1,666 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tính Average Precision khi nhiều dự đoán đồng điểm - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Tính Average Precision bằng tay trên sáu dự đoán, kiểm tra bằng scikit-learn và tìm nguyên nhân khiến thứ hạng hai mô hình đảo chiều khi lưu điểm ít chữ số." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Tính Average Precision khi nhiều dự đoán đồng điểm">
+<meta property="og:description" content="Tính Average Precision bằng tay trên sáu dự đoán, kiểm tra bằng scikit-learn và tìm nguyên nhân khiến thứ hạng hai mô hình đảo chiều khi lưu điểm ít chữ số.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/cover-v1-1200_hu_e672feaf3afb0693.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tính Average Precision khi nhiều dự đoán đồng điểm">
+<meta name="twitter:description" content="Tính Average Precision bằng tay trên sáu dự đoán, kiểm tra bằng scikit-learn và tìm nguyên nhân khiến thứ hạng hai mô hình đảo chiều khi lưu điểm ít chữ số.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/cover-v1-1200_hu_e672feaf3afb0693.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-01T11:21:00&#43;07:00"><meta property="article:modified_time" content="2026-12-01T11:21:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="machine learning"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-01T11:21:00+07:00","datePublished":"2026-12-01T11:21:00+07:00","description":"Tính Average Precision bằng tay trên sáu dự đoán, kiểm tra bằng scikit-learn và tìm nguyên nhân khiến thứ hạng hai mô hình đảo chiều khi lưu điểm ít chữ số.","headline":"Tính Average Precision khi nhiều dự đoán đồng điểm","image":["https://www.phamduytung.com/site-images/posts/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/cover-v1-1200_hu_e672feaf3afb0693.webp"],"inLanguage":"vi","keywords":"python, machine learning","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/","wordCount":4000},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/","name":"Tính Average Precision khi nhiều dự đoán đồng điểm","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=T%c3%adnh%20Average%20Precision%20khi%20nhi%e1%bb%81u%20d%e1%bb%b1%20%c4%91o%c3%a1n%20%c4%91%e1%bb%93ng%20%c4%91i%e1%bb%83m&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-01-average-precision-khi-diem-du-doan-dong-hang%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-01-average-precision-khi-diem-du-doan-dong-hang%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Tính Average Precision khi nhiều dự đoán đồng điểm</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/cover-v1-1200_hu_e672feaf3afb0693.webp" alt="Tính Average Precision khi nhiều dự đoán đồng điểm" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/cover-v1-1200_hu_d3823d98fae0012e.webp 480w, /site-images/posts/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/cover-v1-1200_hu_9543af31e96ce3e8.webp 768w, /site-images/posts/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/cover-v1-1200_hu_e672feaf3afb0693.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Tính Average Precision khi nhiều dự đoán đồng điểm
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-01 11:21:00 &#43;0700 &#43;07.">
+    01/12/2026
+  </span><span class="post-reading-time">
+    19 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge post-taxonomy">machine-learning</a></span>
+</div>
+<div class="post-content mb-3"><p>Bạn chạy đánh giá ngay sau khi mô hình trả điểm và nhận được Average Precision bằng <strong>0,8667</strong>. Sáng hôm sau, một đồng nghiệp đọc sáu dự đoán ấy từ bảng báo cáo, dùng đúng hàm của scikit-learn, lại nhận <strong>0,6667</strong>. Nhãn thật vẫn đủ, số dòng vẫn là sáu và cả hai người đều sắp điểm cao lên trước. Bạn sẽ kiểm tra cột nào đầu tiên?</p>
+<p>Trong ví dụ này, chỉ cần nhìn vào <strong>số giá trị điểm phân biệt</strong>. Tệp đầu có sáu mức điểm. Bảng báo cáo chỉ giữ hàng chục nên còn ba mức. Khi ba hồ sơ có cùng điểm, một ngưỡng chỉ có thể nhận cả ba cùng lúc. Từ thay đổi nhỏ ấy, mình sẽ tính lại hai kết quả bằng tay, dựng một bảng kiểm chỉ gồm bốn hàng và chạy Python để xem khi nào việc mất phần lẻ còn làm đảo thứ hạng giữa hai mô hình.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#sáu-hồ-sơ-trên-bàn-người-duyệt">Sáu hồ sơ trên bàn người duyệt</a></li>
+        <li><a href="#ba-lần-tìm-được-lỗi-đóng-góp-bao-nhiêu">Ba lần tìm được lỗi đóng góp bao nhiêu?</a></li>
+        <li><a href="#hạ-ngưỡng-từ-9-xuống-7-một-lần-nhận-ba-hồ-sơ">Hạ ngưỡng từ 9 xuống 7, một lần nhận ba hồ sơ</a></li>
+        <li><a href="#vì-sao-nối-các-điểm-bằng-thước-kẻ-lại-được-075">Vì sao nối các điểm bằng thước kẻ lại được 0,75?</a></li>
+        <li><a href="#chạy-lại-phép-đo-rồi-cố-ý-đảo-thứ-tự-tệp">Chạy lại phép đo, rồi cố ý đảo thứ tự tệp</a></li>
+        <li><a href="#nếu-chỉ-đủ-thời-gian-mở-hai-hồ-sơ">Nếu chỉ đủ thời gian mở hai hồ sơ</a>
+          <ul>
+            <li><a href="#một-phép-thử-để-biết-đường-đánh-giá-đang-đọc-cột-nào">Một phép thử để biết đường đánh giá đang đọc cột nào</a></li>
+          </ul>
+        </li>
+        <li><a href="#truy-ngược-một-lần-lệch-số-trong-báo-cáo">Truy ngược một lần lệch số trong báo cáo</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="sáu-hồ-sơ-trên-bàn-người-duyệt">Sáu hồ sơ trên bàn người duyệt<a class="anchor ms-1" href="#sáu-hồ-sơ-trên-bàn-người-duyệt"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử một nhóm cần xem lại các giao dịch có khả năng ghi sai mã hàng. Mỗi giao dịch nhận một điểm ưu tiên, điểm cao nghĩa là nên mở trước. Kết thúc đợt kiểm tra, nhóm có nhãn đã xác minh cho đủ sáu giao dịch. Nhãn 1 nghĩa là có lỗi mã hàng, nhãn 0 nghĩa là không thấy lỗi theo quy trình kiểm tra. Dữ liệu dưới đây do mình dựng, đủ nhỏ để bạn xếp sáu mẩu giấy trên bàn.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Hồ sơ</th>
+					<th style="text-align: right">Có lỗi</th>
+					<th style="text-align: right">Điểm A xuất ra</th>
+					<th style="text-align: right">Điểm A lưu theo chục</th>
+					<th style="text-align: right">Điểm B xuất ra</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>a</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">96</td>
+					<td style="text-align: right">9</td>
+					<td style="text-align: right">96</td>
+			</tr>
+			<tr>
+					<td>b</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">74</td>
+					<td style="text-align: right">7</td>
+					<td style="text-align: right">73</td>
+			</tr>
+			<tr>
+					<td>c</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">73</td>
+					<td style="text-align: right">7</td>
+					<td style="text-align: right">74</td>
+			</tr>
+			<tr>
+					<td>d</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">72</td>
+					<td style="text-align: right">7</td>
+					<td style="text-align: right">72</td>
+			</tr>
+			<tr>
+					<td>e</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">44</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">44</td>
+			</tr>
+			<tr>
+					<td>f</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">43</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">43</td>
+			</tr>
+	</tbody>
+</table>
+<p>Điểm lưu theo chục là kết quả chia nguyên cho 10. Chẳng hạn 74, 73 và 72 đều thành 7. Việc này có thể xảy ra khi người làm báo cáo nghĩ rằng một chữ số là đủ cho giao diện, rồi cả đường đánh giá về sau cũng dùng chính cột dành cho giao diện ấy. Không cần giả thiết mô hình đã dự báo xác suất chính xác. Trong bài, điểm chỉ dùng để so thứ tự và quyết định giao dịch nào vượt một ngưỡng.</p>
+<p>Bạn hãy lấy riêng cột A ban đầu. Nếu mở một hồ sơ, bạn mở a và tìm đúng một lỗi. Nếu mở hai hồ sơ, bạn mở thêm b và cả hai đều có lỗi. Đến hồ sơ thứ ba và thứ tư, bạn tốn thêm hai lượt đọc mà số lỗi tìm được vẫn đứng ở hai. Phải tới lượt thứ năm, hồ sơ e mới mang về lỗi cuối cùng. Câu chuyện đó giàu thông tin hơn câu “trong sáu hồ sơ có ba lỗi”, bởi nó cho biết người duyệt đã đi được bao xa trước khi thu hồi từng lỗi.</p>
+<p>Tại mỗi điểm dừng, <strong>precision</strong> là tỷ lệ hồ sơ đã mở thật sự có lỗi. <strong>Recall</strong> là phần số lỗi thật đã tìm được trong cả sáu hồ sơ. Khi mở bốn hồ sơ đầu, precision là 2/4 còn recall là 2/3. Hai phân số cùng có tử số 2 nhưng lấy hai mẫu số khác nhau. Lượt thứ năm nâng precision lên 3/5 và recall lên 3/3. Lượt cuối cùng làm precision giảm về 3/6 trong khi recall vẫn bằng 1.</p>
+<h2 id="ba-lần-tìm-được-lỗi-đóng-góp-bao-nhiêu">Ba lần tìm được lỗi đóng góp bao nhiêu?<a class="anchor ms-1" href="#ba-lần-tìm-được-lỗi-đóng-góp-bao-nhiêu"><i class="fas fa-link"></i></a></h2>
+<p>Đặt một dấu tích vào ba vị trí người duyệt vừa phát hiện thêm lỗi. Với điểm A ban đầu, các dấu nằm ở hạng 1, 2 và 5. Precision ngay tại ba dấu lần lượt là 1/1, 2/2 và 3/5. Mỗi dấu thu hồi một trong ba lỗi, nên mỗi precision nhận cùng trọng số một phần ba. Lấy trung bình của 1, 1 và 0,6, bạn được khoảng <strong>0,8667</strong>.</p>
+<img class="img-fluid" src="/images/posts/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/thu-tu.svg" width="720" height="290" alt="Sáu vị trí của A và B, với lỗi thật ở hạng 1, 2, 5 cho A và 1, 3, 5 cho B." loading="lazy">
+<p><em>Đọc từ trái sang phải, dừng ở mỗi ô tô đậm. Tính số ô đậm đã đi qua chia cho số ô đã mở. Mỗi hàng cho đúng ba phân số.</em></p>
+<p>Có thể tự kiểm kết quả bằng hai cách. Thứ nhất, ba lỗi đều nằm trong ba vị trí đầu sẽ cho ba phân số bằng 1, tức một danh sách hoàn hảo trên bộ nhãn này. Thứ hai, dời một hồ sơ âm từ cuối danh sách lên trước lỗi cuối sẽ buộc người duyệt mở thêm một hồ sơ mới lấy được lỗi ấy. Phân số cuối giảm trong khi hai phân số trước giữ nguyên. Mức giảm bám sát việc phải thêm công kiểm tra ở đúng vị trí có ích cho người duyệt.</p>
+<p>Bây giờ thử cột B. Nó chỉ đổi điểm của b và c, khiến lỗi thứ hai rơi từ hạng 2 xuống hạng 3. Vị trí đầu và vị trí lỗi cuối đều như cũ. Ba precision trở thành 1, 2/3 và 3/5. Trung bình là <strong>0,7556</strong>. Nếu một bảng xếp hạng cho hai mô hình cùng giá trị chỉ vì cả hai lấy được ba lỗi trong năm vị trí đầu, bảng ấy đang trả lời câu hỏi khác. Để đo độ bao phủ khi ngân sách đã cố định ở K, bạn có thể dùng <a href="/blog/2026-11-24-recall-at-k-he-goi-y-theo-nguoi-dung-va-tinh-gop/">Recall@K và cách gộp theo người dùng</a>.</p>
+<p>Cách đánh dấu từng vị trí vừa rồi có một giả định đáng ghi ngay trong sổ tay: mỗi lần hạ ngưỡng qua một giá trị điểm mới, ta chỉ thêm một hồ sơ. Cả A và B ban đầu đều thỏa giả định này. Với cột đã chia nguyên, giả định hỏng đúng ở cụm giữa và cụm cuối. Vẫn có thể xếp từng mẩu giấy nối đuôi nhau trên bàn, nhưng có những điểm dừng trên bàn mà phần mềm chỉ nhận một con số ngưỡng sẽ không thực hiện được.</p>
+<h2 id="hạ-ngưỡng-từ-9-xuống-7-một-lần-nhận-ba-hồ-sơ">Hạ ngưỡng từ 9 xuống 7, một lần nhận ba hồ sơ<a class="anchor ms-1" href="#hạ-ngưỡng-từ-9-xuống-7-một-lần-nhận-ba-hồ-sơ"><i class="fas fa-link"></i></a></h2>
+<p>Mình dùng quy tắc nhận một hồ sơ khi điểm của nó <strong>lớn hơn hoặc bằng</strong> ngưỡng. Ngưỡng 9 chỉ nhận a. Ngưỡng 8 cũng chỉ nhận a. Hạ tới 7 nhận thêm b, c và d. Nếu bộ đánh giá nhặt riêng b trước và ghi một mốc với hai hồ sơ đều đúng, hãy thử yêu cầu nó in ra ngưỡng tạo được mốc đó. Sẽ không có số nào vừa nhận a, b vừa loại c, d chỉ dựa vào cột 9, 7, 7, 7, 4, 4.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Ngưỡng đang dùng</th>
+					<th style="text-align: right">Đã nhận</th>
+					<th style="text-align: right">Số lỗi trong phần đã nhận</th>
+					<th style="text-align: right">Precision</th>
+					<th style="text-align: right">Recall</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Cao hơn 9</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">1 theo quy ước vẽ</td>
+					<td style="text-align: right">0</td>
+			</tr>
+			<tr>
+					<td>9</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">1/3</td>
+			</tr>
+			<tr>
+					<td>7</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">2</td>
+					<td style="text-align: right">1/2</td>
+					<td style="text-align: right">2/3</td>
+			</tr>
+			<tr>
+					<td>4</td>
+					<td style="text-align: right">6</td>
+					<td style="text-align: right">3</td>
+					<td style="text-align: right">1/2</td>
+					<td style="text-align: right">1</td>
+			</tr>
+	</tbody>
+</table>
+<p>Ở hàng đầu, mẫu số của precision bằng 0. Giá trị 1 chỉ là quy ước điểm cuối mà hàm vẽ đường cong trả về. Nó không tạo ra một giao dịch đúng. Từ hàng thứ hai trở đi, bạn có thể tự dựng mọi ô trong bảng bằng phép đếm. Mình thường giữ hai cột số đếm lâu hơn chút trước khi chuyển sang số thập phân. Nếu ai đó ghi precision bằng 2/3 ở ngưỡng 7, chỉ cần hỏi bốn mã hồ sơ nhận được là gì để phát hiện mẫu số đang thiếu một dòng.</p>
+<p>Cách tính Average Precision (AP) của scikit-learn là lấy <strong>precision sau mỗi bước hạ ngưỡng</strong>, nhân với phần recall vừa tăng ở bước ấy, rồi cộng các phần lại. Trong ca này, ba bước có cùng độ rộng 1/3. Chiều cao lần lượt là 1, 1/2 và 1/2. Bạn đã có đủ số để tính AP bằng hai phần ba. Đây là kết quả đánh giá lại A khi phần mềm chỉ nhìn thấy điểm đã rút gọn.</p>
+<img class="img-fluid" src="/images/posts/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/dien-tich.svg" width="720" height="370" alt="Trục ngang recall chia ba đoạn đều; ba hình chữ nhật tính AP có chiều cao 1, một nửa, một nửa. Đường nối hai mốc giữa tạo một tam giác dư." loading="lazy">
+<p><em>Đếm diện tích ba cột tô màu. Ở đoạn giữa, cạnh xiên của hình thang nằm cao hơn đỉnh cột. Phần tam giác đó giải thích chênh lệch giữa hai cách tính diện tích.</em></p>
+<p>Gọi $R_i$ và $P_i$ là recall và precision ở điểm dừng thứ $i$ khi hạ dần ngưỡng, với $R_0=0$. Nếu có $m$ mức điểm khác nhau, phép tính trên hình viết gọn thành</p>
+$$
+\mathrm{AP}=\sum_{i=1}^{m}(R_i-R_{i-1})P_i .
+$$<p>Nếu một cụm đồng điểm có hai lỗi thật thay vì một, bề rộng cột của cụm sẽ bằng hai lần phần recall của một lỗi. Bạn vẫn dùng một chiều cao duy nhất sau khi nhận đủ cụm. Nếu cụm toàn hồ sơ âm, bề rộng bằng 0. Cụm ấy có thể làm giảm chiều cao ở bước kế tiếp vì nó đã thêm hồ sơ vào mẫu số. Điều này lý giải vì sao một hồ sơ âm xuất hiện trước nhiều lỗi có thể ảnh hưởng đáng kể tới AP dù bản thân bước thêm nó không đóng góp diện tích.</p>
+<p>Thử cho tất cả sáu hồ sơ cùng một điểm. Khi ấy chỉ có một bước đi từ nhận rỗng sang nhận toàn bộ. Recall tăng từ 0 tới 1 và precision ở đích bằng 3/6. AP vì thế là 0,5. Cách tự kiểm này rất tiện khi sửa hàm đánh giá: bạn có thể xáo trộn thứ tự của sáu dòng tùy thích mà kết quả phải đứng yên. Nó còn cho thấy vì sao tỷ lệ dương trong tập đánh giá là một thông tin có ích đi kèm AP.</p>
+<h2 id="vì-sao-nối-các-điểm-bằng-thước-kẻ-lại-được-075">Vì sao nối các điểm bằng thước kẻ lại được 0,75?<a class="anchor ms-1" href="#vì-sao-nối-các-điểm-bằng-thước-kẻ-lại-được-075"><i class="fas fa-link"></i></a></h2>
+<p>Người vẽ biểu đồ có thể đặt đúng bốn điểm của bảng lên giấy, nối liên tiếp bằng đoạn thẳng rồi tính diện tích bằng quy tắc hình thang. Ở đoạn thứ nhất hai đầu có cùng precision bằng 1. Ở đoạn thứ ba hai đầu có cùng precision bằng một nửa. Hai đoạn đó cho cùng diện tích với hình chữ nhật. Mọi khác biệt trong ví dụ đều gom vào đoạn ở giữa nên bạn có thể soi nó mà không cần vẽ lại cả biểu đồ.</p>
+<p>Đầu trái của đoạn giữa có precision bằng 1, đầu phải có precision bằng 0,5. Chiều cao trung bình của hình thang là 0,75. Diện tích đoạn này là một phần tư. Cột của AP ở cùng khoảng recall chỉ cao 0,5 và có diện tích một phần sáu. Phần chênh bằng một phần mười hai. Cộng vào hai phần ba ta được ba phần tư, tức <strong>0,75</strong>. Hai kết quả cùng xuất phát từ một bộ đếm và một tập ngưỡng.</p>
+<p>Đừng biến hướng chênh lệch của đoạn giữa thành một quy luật chung. Ở danh sách có các mức điểm duy nhất, thêm một hồ sơ dương sau một số hồ sơ âm có thể làm precision tăng. Khi precision ở đầu phải cao hơn ở đầu trái, hình thang đi qua dưới mép trên của cột bên phải. Ngay trên cột A gốc, mã bên dưới trả 0,85 cho diện tích hình thang trong khi AP là 0,8667. Nếu cần so sánh hai báo cáo cùng ghi “PR-AUC”, tên hàm, cách nội suy và cặp đầu vào sẽ giúp phân biệt hai phép tính nhanh hơn việc tranh luận xem số nào có vẻ hợp lý.</p>
+<h2 id="chạy-lại-phép-đo-rồi-cố-ý-đảo-thứ-tự-tệp">Chạy lại phép đo, rồi cố ý đảo thứ tự tệp<a class="anchor ms-1" href="#chạy-lại-phép-đo-rồi-cố-ý-đảo-thứ-tự-tệp"><i class="fas fa-link"></i></a></h2>
+<p>Mã sau chạy trên Python 3.9.6 và scikit-learn 1.6.1. Mình giữ các điểm là số nguyên để bạn kiểm được từng nhóm bằng mắt. Hàm đầu tiên dành cho danh sách đã có <strong>thứ tự duyệt hoàn chỉnh</strong>. Hàm của scikit-learn bên dưới nhận hai cột nhãn và điểm; khi chỉ có ba mức điểm, nó thực hiện phép cộng theo ba cụm. Giữ riêng hai đầu vào giúp mình nhận ra khi một lần sắp xếp đã đưa thêm thông tin vào phép đánh giá.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">permutations</span><span class="p">,</span> <span class="n">product</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">statistics</span> <span class="kn">import</span> <span class="n">mean</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="kn">from</span> <span class="nn">sklearn.metrics</span> <span class="kn">import</span> <span class="n">auc</span><span class="p">,</span> <span class="n">average_precision_score</span><span class="p">,</span> <span class="n">precision_recall_curve</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="n">labels</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="n">fine</span> <span class="o">=</span> <span class="p">[</span><span class="mi">96</span><span class="p">,</span> <span class="mi">74</span><span class="p">,</span> <span class="mi">73</span><span class="p">,</span> <span class="mi">72</span><span class="p">,</span> <span class="mi">44</span><span class="p">,</span> <span class="mi">43</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="n">coarse</span> <span class="o">=</span> <span class="p">[</span><span class="n">s</span> <span class="o">//</span> <span class="mi">10</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="n">fine</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="n">other</span> <span class="o">=</span> <span class="p">[</span><span class="mi">96</span><span class="p">,</span> <span class="mi">73</span><span class="p">,</span> <span class="mi">74</span><span class="p">,</span> <span class="mi">72</span><span class="p">,</span> <span class="mi">44</span><span class="p">,</span> <span class="mi">43</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="k">def</span> <span class="nf">rank_ap</span><span class="p">(</span><span class="n">order</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">    <span class="n">hits</span> <span class="o">=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">    <span class="n">precisions</span> <span class="o">=</span> <span class="p">[]</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">    <span class="k">for</span> <span class="n">rank</span><span class="p">,</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">order</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">        <span class="k">if</span> <span class="n">labels</span><span class="p">[</span><span class="n">i</span><span class="p">]:</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">            <span class="n">hits</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">            <span class="n">precisions</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">hits</span> <span class="o">/</span> <span class="n">rank</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">    <span class="k">return</span> <span class="n">mean</span><span class="p">(</span><span class="n">precisions</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">
+</span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">scores</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&#34;A&#34;</span><span class="p">,</span> <span class="n">fine</span><span class="p">),</span> <span class="p">(</span><span class="s2">&#34;A10&#34;</span><span class="p">,</span> <span class="n">coarse</span><span class="p">),</span> <span class="p">(</span><span class="s2">&#34;B&#34;</span><span class="p">,</span> <span class="n">other</span><span class="p">)]:</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">    <span class="n">p</span><span class="p">,</span> <span class="n">r</span><span class="p">,</span> <span class="n">thresholds</span> <span class="o">=</span> <span class="n">precision_recall_curve</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">scores</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="s2">&#34;AP&#34;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">average_precision_score</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">scores</span><span class="p">),</span> <span class="mi">6</span><span class="p">),</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">          <span class="s2">&#34;trapezoid&#34;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">auc</span><span class="p">(</span><span class="n">r</span><span class="p">,</span> <span class="n">p</span><span class="p">),</span> <span class="mi">6</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">    <span class="k">if</span> <span class="n">name</span> <span class="o">==</span> <span class="s2">&#34;A10&#34;</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">        <span class="nb">print</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">thresholds</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">p</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="n">r</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">())))</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">        <span class="nb">print</span><span class="p">(</span><span class="s2">&#34;endpoint&#34;</span><span class="p">,</span> <span class="n">p</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">r</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">
+</span></span><span class="line"><span class="ln">27</span><span class="cl"><span class="n">rank_scores</span> <span class="o">=</span> <span class="p">[]</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl"><span class="k">for</span> <span class="n">middle</span><span class="p">,</span> <span class="n">bottom</span> <span class="ow">in</span> <span class="n">product</span><span class="p">(</span><span class="n">permutations</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">]),</span> <span class="n">permutations</span><span class="p">([</span><span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">])):</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">    <span class="n">order</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,)</span> <span class="o">+</span> <span class="n">middle</span> <span class="o">+</span> <span class="n">bottom</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl">    <span class="n">rank_scores</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">rank_ap</span><span class="p">(</span><span class="n">order</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl">    <span class="n">y</span> <span class="o">=</span> <span class="p">[</span><span class="n">labels</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">order</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl">    <span class="n">s</span> <span class="o">=</span> <span class="p">[</span><span class="n">coarse</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">order</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">33</span><span class="cl">    <span class="k">assert</span> <span class="nb">abs</span><span class="p">(</span><span class="n">average_precision_score</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span> <span class="o">-</span> <span class="mi">2</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mf">1e-12</span>
+</span></span><span class="line"><span class="ln">34</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;orders&#34;</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">rank_scores</span><span class="p">),</span> <span class="s2">&#34;min, mean, max&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="ln">35</span><span class="cl">      <span class="p">[</span><span class="nb">round</span><span class="p">(</span><span class="n">f</span><span class="p">(</span><span class="n">rank_scores</span><span class="p">),</span> <span class="mi">6</span><span class="p">)</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="p">(</span><span class="nb">min</span><span class="p">,</span> <span class="n">mean</span><span class="p">,</span> <span class="nb">max</span><span class="p">)])</span>
+</span></span></code></pre></div><table>
+	<thead>
+			<tr>
+					<th>Cột được đánh giá</th>
+					<th style="text-align: right">AP theo ngưỡng</th>
+					<th style="text-align: right">Diện tích hình thang</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>A, sáu mức</td>
+					<td style="text-align: right">0,866667</td>
+					<td style="text-align: right">0,850000</td>
+			</tr>
+			<tr>
+					<td>A, ba mức sau chia nguyên</td>
+					<td style="text-align: right">0,666667</td>
+					<td style="text-align: right">0,750000</td>
+			</tr>
+			<tr>
+					<td>B, sáu mức</td>
+					<td style="text-align: right">0,755556</td>
+					<td style="text-align: right">0,711111</td>
+			</tr>
+	</tbody>
+</table>
+<p>Có một chi tiết khi đọc đầu ra của <code>precision_recall_curve</code>. Các ngưỡng mà hàm trả về đi theo <strong>thứ tự tăng dần</strong>. Dòng in cho điểm đã rút gọn bắt đầu ở ngưỡng 4 với precision 0,5 và recall 1, rồi tới 7, sau cùng tới 9. Hai mảng precision và recall còn có thêm một cặp ở cuối, bằng 1 và 0. Cặp này không có một phần tử tương ứng trong mảng ngưỡng. Đó là lý do mã tách hai lát cắt trước khi ghép với ngưỡng và in riêng điểm cuối.</p>
+<p>Nếu tự cộng AP từ mảng trả về, hãy nhìn hướng di chuyển của recall trước khi lấy hiệu hai phần tử kế nhau. Trong bảng tính tay, mình hạ ngưỡng và recall tăng. Trong đầu ra của thư viện, ta đang đọc theo hướng ngược lại. Thử tính bằng giấy cho đoạn từ ngưỡng 4 lên ngưỡng 7: hiệu recall theo độ lớn là một phần ba. Precision dùng cho khoảng ấy phải lấy ở trạng thái đã nhận đủ sáu hồ sơ. Trong ví dụ hai đầu đoạn này đều có precision bằng 0,5 nên một lỗi chọn nhầm đầu mút sẽ trốn thoát. Đoạn giữa có hai chiều cao khác nhau mới bắt được nó.</p>
+<p>Phần cuối của chương trình thử tất cả các thứ tự nội bộ. Ba hồ sơ ở mức 7 có sáu hoán vị, hai hồ sơ ở mức 4 có hai hoán vị. Nhân lại được 12 danh sách xét duyệt, kể cả những danh sách chỉ đổi chỗ hai hồ sơ âm. Chương trình in AP theo vị trí nhỏ nhất <strong>0,666667</strong>, trung bình <strong>0,757407</strong> và lớn nhất <strong>0,866667</strong>. Cùng lúc, phép kiểm tra chạy đủ 12 lần xác nhận AP theo ngưỡng luôn bằng 2/3 trong sai số số học đặt ra.</p>
+<p>Việc giá trị nhỏ nhất trùng kết quả theo cụm có lời giải thích ngay trên sáu hồ sơ. Mỗi cụm ở đây có đúng một lỗi. Nếu dời lỗi xuống cuối từng cụm, vị trí phát hiện lỗi cũng chính là thời điểm đã mở đủ cụm. Hai cách khi ấy cùng đọc một precision. Nếu cụm có nhiều lỗi, một danh sách có thể phát hiện lỗi đầu tiên trước khi mở đủ cụm ngay cả khi dồn mọi lỗi xuống cuối. Vì thế không thể dùng “đưa nhãn dương xuống cuối rồi chấm” như một cách thay thế chung cho phép quét ngưỡng.</p>
+<h2 id="nếu-chỉ-đủ-thời-gian-mở-hai-hồ-sơ">Nếu chỉ đủ thời gian mở hai hồ sơ<a class="anchor ms-1" href="#nếu-chỉ-đủ-thời-gian-mở-hai-hồ-sơ"><i class="fas fa-link"></i></a></h2>
+<p>Ở sáu mức điểm ban đầu, việc cấp hai chỗ duyệt cho A cho kết quả rõ ràng. A chọn a và b, tìm hai lỗi. B chọn a và c, tìm một lỗi. Nhưng nếu hệ thống thật chỉ nhận ba mức ưu tiên, chỗ thứ hai của A nằm ngay trong cụm ba hồ sơ. Một con số AP cho cả đường cong không cho biết hệ thống thực tế đã trao chỗ ấy cho ai.</p>
+<p>Giả sử phần mềm ưu tiên hồ sơ đến sớm trong một cụm. Bạn cần lưu cả thời điểm đến và quy tắc khi hai hồ sơ có cùng thời điểm. Nếu b đến trước thì đội kiểm tra nhận hai lỗi trong hai chỗ. Nếu c hoặc d đến trước thì họ nhận một. Một phép sắp xếp ổn định sẽ giữ thứ tự đầu vào khi gặp điểm bằng nhau. Nếu thứ tự ban đầu đến từ một truy vấn không quy định sắp xếp, tệp xuất khác hôm cũng có thể làm kết quả đổi dù phần mềm luôn dùng cùng thuật toán sắp xếp.</p>
+<p>Có thể đội duyệt thiết kế quy tắc bốc thăm đều để phân suất cuối. Khi ấy một trong ba hồ sơ b, c, d được chọn cùng xác suất. Lỗi ở a luôn được tìm thấy. Lỗi ở b chỉ được tìm thấy trong một phần ba số lần bốc. Trung bình số lỗi tìm được là một cộng một phần ba trên hai lượt mở, nên precision kỳ vọng ở ngân sách hai chỗ là hai phần ba. Trong từng ca cụ thể, số lỗi thật sự tìm được vẫn là một hoặc hai. Một báo cáo phục vụ lập ca cần nói rõ đó là kỳ vọng của chính sách bốc thăm.</p>
+<p>Nếu muốn so hai phương án triển khai, mình sẽ đánh giá cả điểm được mô hình xuất và điểm thật sự được dùng để xếp việc. Trên cùng sáu nhãn, A thắng B ở độ phân giải gốc, nhưng AP của A sau khi nén lại thấp hơn AP của B gốc. Phép so sánh sau có nghĩa nếu hai hệ thống thực sự cung cấp hai độ phân giải khác nhau. Nếu thí nghiệm chỉ nhằm chọn bộ trọng số cho cùng một đường lưu trữ, hãy cho cả hai đi qua đúng phép biến đổi đó. Trong ví dụ, B sau khi chia nguyên cũng cho dãy 9, 7, 7, 7, 4, 4. Lợi thế ở thứ tự b và c đã mất ở cả hai phía.</p>
+<h3 id="một-phép-thử-để-biết-đường-đánh-giá-đang-đọc-cột-nào">Một phép thử để biết đường đánh giá đang đọc cột nào<a class="anchor ms-1" href="#một-phép-thử-để-biết-đường-đánh-giá-đang-đọc-cột-nào"><i class="fas fa-link"></i></a></h3>
+<p>Mình sẽ làm thêm một bản sao của bảng và chỉ đổi điểm b từ 74 xuống 71. Trong bản sao này, c và d cùng đứng trước b. Lỗi thứ hai vì thế được tìm ở lượt thứ tư, thay vì lượt thứ hai. Thử tính ba phân số bạn sẽ có 1, 2/4 và 3/5. Trung bình bằng 0,70. Nhưng 71, 72 và 73 vẫn cùng rơi vào cụm 7, nên ở độ phân giải thô cả bảng theo ngưỡng giữ nguyên. Thay một con số rồi dự đoán trước báo cáo nào phải đổi là một phép thử có thể mang nguyên vẹn sang hệ thống thật.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln">1</span><span class="cl"><span class="n">changed</span> <span class="o">=</span> <span class="n">fine</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="n">changed</span><span class="p">[</span><span class="mi">1</span><span class="p">]</span> <span class="o">=</span> <span class="mi">71</span>
+</span></span><span class="line"><span class="ln">3</span><span class="cl"><span class="k">for</span> <span class="n">scores</span> <span class="ow">in</span> <span class="p">(</span><span class="n">changed</span><span class="p">,</span> <span class="p">[</span><span class="n">v</span> <span class="o">//</span> <span class="mi">10</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">changed</span><span class="p">]):</span>
+</span></span><span class="line"><span class="ln">4</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="n">average_precision_score</span><span class="p">(</span><span class="n">labels</span><span class="p">,</span> <span class="n">scores</span><span class="p">)</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">)</span>
+</span></span></code></pre></div><p>Khi chạy tiếp sau khối đầu, hai dòng trả về 0,700000 và 0,666667 nếu viết theo dấu phẩy thập phân. Nếu hai báo cáo cùng đổi, hãy xem liệu báo cáo được gọi là “theo cụm” có đang dùng điểm đầy đủ để phá hòa ngầm hay không. Nếu cả hai cùng đứng yên, kiểm tra dữ liệu trung gian đã được tính lại chưa. Mình thích phép thử này vì các số đếm cuối danh sách vẫn là sáu hồ sơ và ba lỗi. Một bước kiểm chỉ đếm tổng số hàng sẽ báo đạt cho cả hai cột trong khi bài kiểm theo hạng nhận ra được sự khác biệt.</p>
+<h2 id="truy-ngược-một-lần-lệch-số-trong-báo-cáo">Truy ngược một lần lệch số trong báo cáo<a class="anchor ms-1" href="#truy-ngược-một-lần-lệch-số-trong-báo-cáo"><i class="fas fa-link"></i></a></h2>
+<p>Khi tái hiện sự cố đầu bài, bước ít tốn công nhất là ghép hai tệp theo mã hồ sơ trước khi tính bất cứ metric nào. Đếm xem có đúng sáu mã khác nhau ở mỗi phía và nhãn của cùng mã có khớp nhau. Nếu một phép nối làm b xuất hiện hai lần thì số hồ sơ dương và mẫu số recall đều tăng. Khi ấy việc chỉnh kiểu dữ liệu điểm chỉ che đi lỗi nằm xa hơn phía trước trong đường xử lý.</p>
+<p>Bước kế tiếp là xuất một bảng nhỏ theo từng giá trị điểm gồm số dương, số âm và tổng lũy kế từ điểm cao xuống thấp. Với cột đã rút gọn, ba hàng cần lần lượt có cặp số dương, số âm mới thêm là (1, 0), (1, 2) và (1, 1). Nếu tổng cuối cùng đúng ba dương và ba âm nhưng bảng có sáu hàng, đường đánh giá vẫn đang đọc cột gốc. Nếu chỉ thấy hai hàng 0 và 1, có thể ai đó đã áp ngưỡng phân loại trước khi gửi dữ liệu cho hàm đo xếp hạng.</p>
+<p>Không phải mọi đổi đơn vị đều làm giảm số mức. Nhân các điểm nguyên ban đầu với hai vẫn giữ sáu mức và giữ đúng trật tự của chúng. Áp một phép biến đổi tăng nghiêm ngặt cho mọi điểm sẽ giữ nguyên các tập hồ sơ có thể nhận khi quét ngưỡng, do đó giữ nguyên AP trong số học chính xác. Làm tròn có thể cho hai đầu vào khác nhau chung một đầu ra. Một thay đổi tưởng như chỉ để đẹp giao diện lúc ấy đã xóa mất vài điểm dừng có thể đạt. Kiểm tra số mức, kích thước cụm lớn nhất và số cụm chứa cả hai nhãn giúp tìm nơi mất thông tin rõ hơn chỉ nhìn số chữ số viết sau dấu phẩy.</p>
+<p>Một ca kiểm thử bền nên có cả một cụm gồm dương lẫn âm, một cụm toàn âm và một lần hoán đổi thứ tự dòng. Nếu tập thử chỉ có điểm phân biệt, hàm tự viết theo vị trí có thể khớp thư viện đến sáu chữ số mà chưa hề đi qua chỗ gây sự cố. Nếu tất cả nhãn trong tập thử đều dương, gần như mọi danh sách đều nhìn rất đẹp. Cũng cần ghi riêng tình huống tập kiểm thực tế thiếu hoàn toàn nhãn dương. Khi ấy không có lỗi thật nào để đo phần được thu hồi, nên phải thống nhất cách ghi trạng thái và cách tổng hợp giữa các ca trước khi so số trung bình.</p>
+<p>Cuối cùng, một thay đổi AP không tự cho biết nên đặt ngưỡng vận hành ở đâu. Người trực còn phải cân nhắc chi phí kiểm nhầm và chi phí bỏ sót, cùng số hồ sơ tối đa có thể mở. Nếu đó là quyết định bạn đang cần, hãy mang bảng theo ngưỡng và số đếm thật sang <a href="/blog/2026-11-25-chon-nguong-phan-loai-theo-chi-phi-va-gioi-han-kiem-tra/">bài chọn ngưỡng theo chi phí và ngân sách kiểm tra</a>.</p>
+<p>Quay lại hai báo cáo buổi sáng, mình sẽ giữ bên cạnh mỗi số ba chi tiết: tên cột điểm, số mức phân biệt và quy tắc xử lý đồng điểm. Với sáu hồ sơ này, <strong>0,8667</strong> mô tả A khi phân biệt được cả sáu mức, còn <strong>0,6667</strong> mô tả A sau khi gộp thành ba mức và chọn theo ngưỡng. Biết người duyệt thật sự nhận cột nào sẽ quyết định con số nào cần mang vào cuộc họp.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li>scikit-learn, <a href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.average_precision_score.html" target="_blank" rel="noopener noreferrer">average_precision_score</a>, định nghĩa AP theo bước tăng recall.</li>
+<li>scikit-learn, <a href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.precision_recall_curve.html" target="_blank" rel="noopener noreferrer">precision_recall_curve</a>, quy ước ngưỡng và điểm cuối.</li>
+<li>scikit-learn, <a href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.auc.html" target="_blank" rel="noopener noreferrer">auc</a>, quy tắc hình thang cho các điểm trên đường cong.</li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/">Ước lượng tỷ lệ lỗi từ log lấy mẫu phân tầng bằng Python
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-25-chon-nguong-phan-loai-theo-chi-phi-va-gioi-han-kiem-tra/">Chọn ngưỡng phân loại theo chi phí bỏ sót và giới hạn kiểm tra
+</a>
+          <span class="float-end post-date">25/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-24-recall-at-k-he-goi-y-theo-nguoi-dung-va-tinh-gop/">Recall@K trong hệ gợi ý: vì sao hai cách tính đảo thứ hạng mô hình?
+</a>
+          <span class="float-end post-date">24/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-20-khoang-cach-poincare-numpy-sai-so-float32/">Khoảng cách Poincaré bằng NumPy: khi float32 trả 0 cho hai điểm khác nhau
+</a>
+          <span class="float-end post-date">20/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-18-gradient-accumulation-pytorch-microbatch-cuoi-thieu-mau/">Gradient accumulation trong PyTorch: microbatch cuối thiếu mẫu làm sai gradient ra sao?
+</a>
+          <span class="float-end post-date">18/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-16-wasserstein-distance-data-drift-bootstrap-nguong-canh-bao/">Đặt ngưỡng cảnh báo data drift bằng Wasserstein Distance và bootstrap
+</a>
+          <span class="float-end post-date">16/11/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/">Tính Average Precision khi nhiều dự đoán đồng điểm
+</a>
+      </li><li>
+        <a href="/blog/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/">Ước lượng tỷ lệ lỗi từ log lấy mẫu phân tầng bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/">Gộp phương sai từ nhiều tệp log bằng Welford và Python
+</a>
+      </li><li>
+        <a href="/blog/2026-11-28-do-do-tre-tao-video-ltx-2-5-tren-trainium3/">Tạo video 10 giây với LTX-2.5 trên Trainium3 mất bao lâu?
+</a>
+      </li><li>
+        <a href="/blog/2026-11-27-cua-so-thoi-gian-sqlite-dac-trung-hoc-may-log-den-muon/">Tính đặc trưng 60 phút bằng SQLite khi log đến muộn
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine-Learning">
+            Machine-Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">36</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
+            Llm<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Vật Lý Lượng Tử">
+            Vật Lý Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
