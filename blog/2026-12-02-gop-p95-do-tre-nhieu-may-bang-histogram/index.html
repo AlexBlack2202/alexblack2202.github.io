@@ -1,0 +1,677 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Gộp p95 độ trễ của nhiều máy bằng histogram - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Tính p95 độ trễ trên nhiều máy bằng histogram cộng dồn. Thử với 200 yêu cầu để thấy khi nào nội suy sai và cách đếm chính xác tỷ lệ đạt ngưỡng 100 ms." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Gộp p95 độ trễ của nhiều máy bằng histogram">
+<meta property="og:description" content="Tính p95 độ trễ trên nhiều máy bằng histogram cộng dồn. Thử với 200 yêu cầu để thấy khi nào nội suy sai và cách đếm chính xác tỷ lệ đạt ngưỡng 100 ms.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/cover-v1-1200_hu_d0abf64457620775.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Gộp p95 độ trễ của nhiều máy bằng histogram">
+<meta name="twitter:description" content="Tính p95 độ trễ trên nhiều máy bằng histogram cộng dồn. Thử với 200 yêu cầu để thấy khi nào nội suy sai và cách đếm chính xác tỷ lệ đạt ngưỡng 100 ms.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/cover-v1-1200_hu_d0abf64457620775.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-02T13:26:00&#43;07:00"><meta property="article:modified_time" content="2026-12-02T13:26:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-02T13:26:00+07:00","datePublished":"2026-12-02T13:26:00+07:00","description":"Tính p95 độ trễ trên nhiều máy bằng histogram cộng dồn. Thử với 200 yêu cầu để thấy khi nào nội suy sai và cách đếm chính xác tỷ lệ đạt ngưỡng 100 ms.","headline":"Gộp p95 độ trễ của nhiều máy bằng histogram","image":["https://www.phamduytung.com/site-images/posts/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/cover-v1-1200_hu_d0abf64457620775.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/","wordCount":4049},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/","name":"Gộp p95 độ trễ của nhiều máy bằng histogram","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=G%e1%bb%99p%20p95%20%c4%91%e1%bb%99%20tr%e1%bb%85%20c%e1%bb%a7a%20nhi%e1%bb%81u%20m%c3%a1y%20b%e1%ba%b1ng%20histogram&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Gộp p95 độ trễ của nhiều máy bằng histogram</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/cover-v1-1200_hu_d0abf64457620775.webp" alt="Gộp p95 độ trễ của nhiều máy bằng histogram" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/cover-v1-1200_hu_62d606a70a9afaae.webp 480w, /site-images/posts/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/cover-v1-1200_hu_85dac7d59da4a75e.webp 768w, /site-images/posts/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/cover-v1-1200_hu_d0abf64457620775.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Gộp p95 độ trễ của nhiều máy bằng histogram
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-02 13:26:00 &#43;0700 &#43;07.">
+    02/12/2026
+  </span><span class="post-reading-time">
+    20 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Máy A báo p95 là 10 ms, máy B báo 100 ms. Mỗi máy phục vụ đúng 100 yêu cầu. Bạn có điền <strong>55 ms</strong> vào ô “p95 toàn dịch vụ” không? Trong ca đầu tiên mình dựng dưới đây, đáp án là <strong>100 ms</strong>. Chỉ cần cho một yêu cầu trên máy A chạy nhanh hơn, đáp án rơi xuống <strong>10 ms</strong>, dù các con số mà hai máy vừa báo vẫn y nguyên.</p>
+<p>Muốn gộp được dữ liệu sau khi log chi tiết đã bị xóa, ta có thể cho các máy đếm yêu cầu theo cùng một dãy biên thời gian rồi cộng các bộ đếm. Phép cộng ấy chính xác. Đọc một phân vị từ kết quả thường phải ước lượng. Sự khác nhau giữa hai bước ảnh hưởng trực tiếp đến cách trả lời người trực ca khi họ hỏi “ít nhất 95% yêu cầu có xong trong 100 ms không?”.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#hãy-tìm-vị-trí-thứ-190-trước-khi-nhìn-biểu-đồ">Hãy tìm vị trí thứ 190 trước khi nhìn biểu đồ</a></li>
+        <li><a href="#đổi-câu-hỏi-mà-mỗi-máy-phải-trả-lời">Đổi câu hỏi mà mỗi máy phải trả lời</a></li>
+        <li><a href="#trong-khoảng-từ-50-tới-200-ms-ta-thực-sự-biết-gì">Trong khoảng từ 50 tới 200 ms, ta thực sự biết gì?</a></li>
+        <li><a href="#một-bài-kiểm-tra-khác-cho-cam-kết-100-ms">Một bài kiểm tra khác cho cam kết 100 ms</a></li>
+        <li><a href="#chạy-phép-thử-trước-khi-đưa-số-lên-dashboard">Chạy phép thử trước khi đưa số lên dashboard</a>
+          <ul>
+            <li><a href="#hai-phép-thử-ở-nơi-biểu-đồ-dễ-gây-nhầm-nhất">Hai phép thử ở nơi biểu đồ dễ gây nhầm nhất</a></li>
+          </ul>
+        </li>
+        <li><a href="#mang-phép-cộng-từ-python-sang-các-bộ-đếm-đang-chạy">Mang phép cộng từ Python sang các bộ đếm đang chạy</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="hãy-tìm-vị-trí-thứ-190-trước-khi-nhìn-biểu-đồ">Hãy tìm vị trí thứ 190 trước khi nhìn biểu đồ<a class="anchor ms-1" href="#hãy-tìm-vị-trí-thứ-190-trước-khi-nhìn-biểu-đồ"><i class="fas fa-link"></i></a></h2>
+<p>Mình gọi độ trễ của một yêu cầu là thời gian từ lúc máy nhận yêu cầu tới lúc hoàn tất, tính bằng mili giây. Mỗi lượt hoàn tất đóng góp đúng một phép đo. Các số sau là dữ liệu giả lập; mình cố ý chỉ dùng ba mức thời gian để bạn có thể kiểm cả ca trên giấy. Hai máy phục vụ những yêu cầu khác nhau trong cùng một khoảng thời gian.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Độ trễ của một lượt</th>
+					<th style="text-align: right">Số lượt trên A</th>
+					<th style="text-align: right">Số lượt trên B</th>
+					<th style="text-align: right">Tổng số lượt</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>10 ms</td>
+					<td style="text-align: right">95</td>
+					<td style="text-align: right">94</td>
+					<td style="text-align: right">189</td>
+			</tr>
+			<tr>
+					<td>100 ms</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">5</td>
+					<td style="text-align: right">5</td>
+			</tr>
+			<tr>
+					<td>900 ms</td>
+					<td style="text-align: right">5</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">6</td>
+			</tr>
+			<tr>
+					<td>Tất cả</td>
+					<td style="text-align: right">100</td>
+					<td style="text-align: right">100</td>
+					<td style="text-align: right">200</td>
+			</tr>
+	</tbody>
+</table>
+<p>Quy ước p95 trong phần đối chiếu log thô là <strong>giá trị nhỏ nhất mà ít nhất 95% số lượt có độ trễ nhỏ hơn hoặc bằng giá trị đó</strong>. Bạn có thể xếp tất cả độ trễ từ nhỏ tới lớn và đánh số vị trí từ 1. Với 100 lượt, ta đọc vị trí thứ 95. Với 200 lượt, vị trí cần đọc là 190. Khi tích 0,95 với số lượt chưa nguyên, lấy số nguyên kế tiếp phía trên. Quy ước này tương ứng với phương pháp <code>inverted_cdf</code> nếu bạn dùng NumPy để kiểm lại.</p>
+<p>Trên A, vị trí từ 1 tới 95 đều có giá trị 10, nên p95 là 10 ms. Trên B, chỉ có 94 vị trí mang giá trị 10. Năm vị trí tiếp theo mang giá trị 100, đủ để vị trí 95 rơi vào nhóm ấy. Hai kết quả ban đầu đều đúng. Khi nối hai dãy rồi sắp lại, ta có 189 vị trí đầu bằng 10. Lượt thứ 190 là lượt đầu trong năm lượt 100 ms. Bạn vừa tính được p95 cho toàn ca mà chưa phải nội suy.</p>
+<img class="img-fluid" src="/images/posts/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/hang-190.svg" width="720" height="285" alt="Ca đầu có 189 lượt 10 ms, ca sau có 190 lượt 10 ms. Mũi chỉ vào cùng vị trí 190 cho hai đáp án 100 ms và 10 ms." loading="lazy">
+<p><em>Nhìn dọc cột 190. Chỉ một lượt dịch sang nhóm nhanh cũng đủ đổi giá trị tại cột đang đọc. Các vị trí trên hình được phóng to quanh biên để dễ đếm.</em></p>
+<p>Giờ hãy lấy đúng một trong năm lượt 900 ms của A và đổi nó thành 10 ms. Máy A có 96 lượt nhanh nên p95 của riêng nó vẫn bằng 10. Dữ liệu của B còn nguyên. Hai máy vẫn gửi về cùng cặp báo cáo là “100 lượt, p95 bằng 10” và “100 lượt, p95 bằng 100”. Thế nhưng tổng số lượt nhanh nay vừa chạm 190. Lần này vị trí thứ 190 thuộc nhóm 10 ms.</p>
+<p>Đây là cách thử một đề xuất tổng hợp mà mình thích dùng trong buổi thiết kế hệ thống. Hãy đưa cho hàm tổng hợp hai đầu vào giống hệt nhau, rồi chỉ ra hai bộ log thật có thể sinh hai đáp án khác nhau. Không quan trọng hàm thử lấy trung bình, cân theo số lượt hay chọn máy chậm nhất: nếu nó chỉ nhận hai báo cáo trên thì nó buộc phải trả cùng một kết quả cho cả hai ca. Thông tin bị thiếu ở đây là <strong>có bao nhiêu lượt nằm ở từng phía của mốc cần xét</strong>. Đếm thêm tổng số máy cũng không lấy lại được thông tin ấy.</p>
+<h2 id="đổi-câu-hỏi-mà-mỗi-máy-phải-trả-lời">Đổi câu hỏi mà mỗi máy phải trả lời<a class="anchor ms-1" href="#đổi-câu-hỏi-mà-mỗi-máy-phải-trả-lời"><i class="fas fa-link"></i></a></h2>
+<p>Thay vì yêu cầu từng máy tìm một giá trị p95, mình gửi cho cả hai một danh sách biên là 10, 50, 200 và 1.000 ms. Mỗi máy trả lời bốn câu hỏi giống nhau: có bao nhiêu lượt hoàn tất trong tối đa 10 ms, bao nhiêu trong tối đa 50 ms, và tương tự cho hai biên còn lại. Thêm một biên vô cực để biết tổng số lượt, kể cả lượt chậm hơn mọi biên hữu hạn. Cách biểu diễn này là histogram với các bộ đếm <strong>cộng dồn</strong>, cũng là cách classic histogram của Prometheus công bố các chuỗi bucket.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Biên trên, tính cả giá trị ở biên</th>
+					<th style="text-align: right">A, ca đầu</th>
+					<th style="text-align: right">B</th>
+					<th style="text-align: right">Tổng hai máy</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>10 ms</td>
+					<td style="text-align: right">95</td>
+					<td style="text-align: right">94</td>
+					<td style="text-align: right">189</td>
+			</tr>
+			<tr>
+					<td>50 ms</td>
+					<td style="text-align: right">95</td>
+					<td style="text-align: right">94</td>
+					<td style="text-align: right">189</td>
+			</tr>
+			<tr>
+					<td>200 ms</td>
+					<td style="text-align: right">95</td>
+					<td style="text-align: right">99</td>
+					<td style="text-align: right">194</td>
+			</tr>
+			<tr>
+					<td>1.000 ms</td>
+					<td style="text-align: right">100</td>
+					<td style="text-align: right">100</td>
+					<td style="text-align: right">200</td>
+			</tr>
+			<tr>
+					<td>Vô cực</td>
+					<td style="text-align: right">100</td>
+					<td style="text-align: right">100</td>
+					<td style="text-align: right">200</td>
+			</tr>
+	</tbody>
+</table>
+<p>Đọc bảng theo chiều ngang ở hàng 200 ms. Có 95 lượt của A và 99 lượt của B đáp ứng cùng điều kiện. Vì hai tập lượt rời nhau, tổng là 194. Bây giờ đọc cột tổng theo chiều dọc. Hai con số 189 liên tiếp cho biết không có lượt nào lâu hơn 10 ms mà lại hoàn tất trong 50 ms. Hiệu giữa 194 và 189 cho biết có năm lượt trong khoảng <strong>lớn hơn 50 và không quá 200 ms</strong>. Quy ước đóng mở này quan trọng khi bạn xác định một lượt nằm đúng trên mốc SLA thuộc về phía nào.</p>
+<p>Một lỗi rất dễ tái hiện là cộng tất cả các hàng trong cột tổng rồi dùng làm mẫu số. Một lượt mất 10 ms đã được tính ở hàng 10, hàng 50, hàng 200, hàng 1.000 và hàng vô cực. Cho nó xuất hiện ở cả năm hàng là chủ ý của kiểu biểu diễn này. Tổng lượt toàn ca phải lấy ở hàng cuối. Muốn vẽ các cột thông thường với mỗi lượt thuộc đúng một cột, bạn lấy hiệu hai hàng liên tiếp; ở cột đầu, lấy số đếm ban đầu trừ 0.</p>
+<p>Điểm thuận tiện của cách làm trên là mỗi tiến trình có thể cộng trước các bộ đếm của mình, máy chủ cộng tiếp các tiến trình, rồi dịch vụ báo cáo cộng các máy chủ. Ở bất kỳ tầng nào, bộ đếm tại biên 200 đều trả lời cùng một câu hỏi có hoặc không trên từng lượt. Thứ tự thực hiện phép cộng số nguyên sẽ không làm thay đổi đáp án. Điều kiện là mỗi lượt thuộc đúng một phần khi tổng hợp và cùng được đo theo một định nghĩa thời gian. Nếu muốn tổng hợp một đặc trưng khác từ các tệp log, <a href="/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/">bài gộp phương sai bằng Welford</a> cho thấy vì sao phương sai lại cần mang theo cả trung bình và số lượt của mỗi phần.</p>
+<h2 id="trong-khoảng-từ-50-tới-200-ms-ta-thực-sự-biết-gì">Trong khoảng từ 50 tới 200 ms, ta thực sự biết gì?<a class="anchor ms-1" href="#trong-khoảng-từ-50-tới-200-ms-ta-thực-sự-biết-gì"><i class="fas fa-link"></i></a></h2>
+<p>Từ cột tổng, bạn hãy tìm hàng đầu tiên có ít nhất 190 lượt. Đó là hàng 200 ms. Hàng ngay trước chỉ có 189 lượt ở mức tối đa 50 ms. Với log thô đã bị bỏ, ta vẫn kết luận chắc rằng p95 lớn hơn 50 và không quá 200 ms. Để trả một <strong>số</strong> thay cho một <strong>khoảng</strong>, còn phải chọn cách đặt vị trí thứ 190 bên trong khoảng này.</p>
+<p>Đối với một khoảng hữu hạn của classic histogram, cách nội suy tuyến tính trải số lượt trên toàn bộ bề rộng khoảng. Trong ca đầu, ta đã đi qua 189 lượt ở biên dưới, cần thêm đúng một lượt để đạt hạng mục tiêu. Cả khoảng có năm lượt. Vậy lấy một phần năm quãng đường 150 ms, tức 30 ms, rồi cộng với mốc xuất phát 50 ms. Kết quả trên biểu đồ sẽ là <strong>80 ms</strong>. Mở log thật để đối chiếu thì cả năm lượt trong khoảng này đều kéo dài đúng 100 ms. Không lượt nào có độ trễ 80 ms.</p>
+<img class="img-fluid" src="/images/posts/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/noi-suy.svg" width="720" height="310" alt="Đường nội suy đi từ 189 lượt ở 50 ms tới 194 lượt ở 200 ms. Mốc 190 cắt đường tại 80 ms, trong khi năm lượt thật cùng nằm ở 100 ms." loading="lazy">
+<p><em>Đi từ 190 trên trục số lượt sang đường xiên, rồi dóng xuống 80 ms. Đường bậc thang của log thô chỉ nhảy lên ở 100 ms.</em></p>
+<p>Gọi hai biên là $L,U$, hai số đếm cộng dồn ở biên là $C_L,C_U$ và hạng nội suy là $r=0{,}95N$, trong đó $N$ là tổng số lượt. Khi hạng rơi trong một khoảng hữu hạn có thêm lượt, phép tính vừa làm có dạng</p>
+$$
+\widehat{q}_{0.95}=L+(U-L)\frac{r-C_L}{C_U-C_L}.
+$$<p>Tử và mẫu của phân số đều đo bằng số lượt nên phần đó không có đơn vị. Hiệu hai biên tính bằng ms; sau khi nhân rồi cộng, đáp án cũng tính bằng ms. Ở bước nội suy, hạng có thể là số lẻ. Bước đối chiếu bằng một vị trí trong dãy log thì cần một chỉ số nguyên. Với 200 lượt cả hai đều dùng 190, nhờ vậy ví dụ đầu chỉ so ảnh hưởng của việc mất vị trí bên trong bucket.</p>
+<p>Bạn có thể kiểm tra độ nhạy của con số 80 bằng một trò đổi dữ liệu. Giữ 189 lượt nhanh và sáu lượt chậm, cho năm lượt giữa cùng bằng 51 ms. Bảng histogram vẫn y như cũ. Lần thứ hai thay 51 bằng 199 ms, bảng cũng chẳng đổi một ô. Phần mềm sẽ vẽ cùng một điểm 80 cho cả hai lần, trong khi p95 đọc từ log lần lượt là 51 và 199. Sai lệch vì thế có thể nằm ở cả hai phía. Việc đã chọn đúng bucket chỉ bảo đảm hạng nằm giữa hai biên, chưa xác định nó ở gần đầu nào hơn.</p>
+<h2 id="một-bài-kiểm-tra-khác-cho-cam-kết-100-ms">Một bài kiểm tra khác cho cam kết 100 ms<a class="anchor ms-1" href="#một-bài-kiểm-tra-khác-cho-cam-kết-100-ms"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử hợp đồng dịch vụ ghi “ít nhất 95% yêu cầu hoàn tất trong tối đa 100 ms”. Có một cách đọc hợp đồng trực tiếp hơn là tranh luận về con số 80. Hãy đếm tất cả lượt có độ trễ không quá 100 ms và chia cho tổng lượt. Ở ca đầu, log cho 194/200 = <strong>97%</strong>, nghĩa là đạt. Nhưng với năm lượt giữa cùng bằng 199 ms, chỉ 189/200 = <strong>94,5%</strong> đạt mốc. Cùng một bảng bucket thô, cùng một p95 nội suy, hai phán quyết khác nhau.</p>
+<p>Nếu chỉ có bảng cũ, ta có thể công bố một khoảng cho tỷ lệ đạt. Tất cả 189 lượt không quá 50 ms chắc chắn đạt. Tối đa cả 194 lượt không quá 200 ms có thể đạt. Không có cơ sở để khẳng định bất kỳ lượt nào trong năm lượt bổ sung nằm trước hay sau mốc 100. Như vậy khoảng có thể là từ 94,5% đến 97%, bao trùm cả hai phía của mục tiêu 95%. Trong trường hợp khác, nếu riêng hàng 50 ms đã có đủ 190 lượt thì ta có thể xác nhận đạt ngay cả khi thiếu đúng biên 100.</p>
+<p>Cách thiết kế phù hợp với hợp đồng là thêm hẳn biên 100 ms vào bộ đếm ở <strong>mọi</strong> máy. Với ca đầu, bảng mới báo 194 lượt ở biên đó. Người trực có thể biết tỷ lệ đạt chính xác với độ phân giải thời gian của phép đo. Có một kết quả hơi bất ngờ: thêm biên rồi chạy lại nội suy p95 thì con số 80 lại thành <strong>60 ms</strong>, xa giá trị log 100 ms hơn trước. Bây giờ năm lượt nằm trong khoảng 50–100, và một phần năm quãng đường ấy chỉ còn 10 ms.</p>
+<p>Việc thêm biên làm khoảng chứa p95 hẹp lại và làm tỷ lệ đạt ở 100 ms trở nên xác định. Điều đó hoàn toàn tương thích với chuyện một điểm nội suy cụ thể dịch xa giá trị thật hơn. Cả năm lượt thật đang dồn vào mép phải, trong khi mô hình nội suy phân chúng đều. Khi đánh giá một cấu hình bucket mới, mình sẽ ghi riêng <strong>độ rộng khoảng</strong>, <strong>sai số quan sát trên log đối chiếu</strong> và <strong>khả năng đếm trực tiếp tại ngưỡng cam kết</strong>. Ba đại lượng này phục vụ các quyết định khác nhau.</p>
+<h2 id="chạy-phép-thử-trước-khi-đưa-số-lên-dashboard">Chạy phép thử trước khi đưa số lên dashboard<a class="anchor ms-1" href="#chạy-phép-thử-trước-khi-đưa-số-lên-dashboard"><i class="fas fa-link"></i></a></h2>
+<p>Mã sau dùng Python chuẩn. Mình chọn phân số cho hạng 95% để tránh một phép làm tròn số thực tình cờ đẩy hạng sát biên sang bucket bên cạnh. Hàm <code>bisect_right</code> trả số phần tử nhỏ hơn hoặc bằng biên trong dãy đã sắp xếp. Đây là chi tiết khiến một lượt <strong>đúng</strong> 100 ms được tính vào hàng 100. Nếu thay bằng cách đếm nhỏ hơn nghiêm ngặt, ví dụ có năm lượt nằm đúng biên sẽ bắt được lỗi ngay.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">bisect</span> <span class="kn">import</span> <span class="n">bisect_right</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">math</span> <span class="kn">import</span> <span class="n">ceil</span><span class="p">,</span> <span class="n">inf</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="kn">from</span> <span class="nn">fractions</span> <span class="kn">import</span> <span class="n">Fraction</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="kn">from</span> <span class="nn">random</span> <span class="kn">import</span> <span class="n">Random</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="k">def</span> <span class="nf">p95</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="n">ordered</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="k">return</span> <span class="n">ordered</span><span class="p">[</span><span class="n">ceil</span><span class="p">(</span><span class="n">Fraction</span><span class="p">(</span><span class="mi">95</span><span class="p">,</span> <span class="mi">100</span><span class="p">)</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">ordered</span><span class="p">))</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="k">def</span> <span class="nf">cumulative</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">bounds</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">    <span class="n">ordered</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">    <span class="k">return</span> <span class="p">[</span><span class="n">bisect_right</span><span class="p">(</span><span class="n">ordered</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">bounds</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">
+</span></span><span class="line"><span class="ln">14</span><span class="cl"><span class="k">def</span> <span class="nf">interpolate95</span><span class="p">(</span><span class="n">counts</span><span class="p">,</span> <span class="n">bounds</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">    <span class="c1"># Nonnegative durations, complete cumulative counts, identical schema.</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">    <span class="k">if</span> <span class="ow">not</span> <span class="n">counts</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]:</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">        <span class="k">return</span> <span class="kc">None</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">    <span class="n">rank</span> <span class="o">=</span> <span class="n">Fraction</span><span class="p">(</span><span class="mi">95</span><span class="p">,</span> <span class="mi">100</span><span class="p">)</span> <span class="o">*</span> <span class="n">counts</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">    <span class="n">left</span><span class="p">,</span> <span class="n">previous</span> <span class="o">=</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">    <span class="k">for</span> <span class="n">right</span><span class="p">,</span> <span class="n">count</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">bounds</span><span class="p">,</span> <span class="n">counts</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">        <span class="k">if</span> <span class="n">count</span> <span class="o">&gt;=</span> <span class="n">rank</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">            <span class="k">if</span> <span class="n">right</span> <span class="o">==</span> <span class="n">inf</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">                <span class="k">return</span> <span class="n">left</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">            <span class="k">return</span> <span class="n">left</span> <span class="o">+</span> <span class="p">(</span><span class="n">right</span> <span class="o">-</span> <span class="n">left</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="n">rank</span> <span class="o">-</span> <span class="n">previous</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="n">count</span> <span class="o">-</span> <span class="n">previous</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">        <span class="n">left</span><span class="p">,</span> <span class="n">previous</span> <span class="o">=</span> <span class="n">right</span><span class="p">,</span> <span class="n">count</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">
+</span></span><span class="line"><span class="ln">27</span><span class="cl"><span class="k">def</span> <span class="nf">merged</span><span class="p">(</span><span class="n">groups</span><span class="p">,</span> <span class="n">bounds</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">    <span class="n">tables</span> <span class="o">=</span> <span class="p">[</span><span class="n">cumulative</span><span class="p">(</span><span class="n">group</span><span class="p">,</span> <span class="n">bounds</span><span class="p">)</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">    <span class="k">return</span> <span class="p">[</span><span class="nb">sum</span><span class="p">(</span><span class="n">column</span><span class="p">)</span> <span class="k">for</span> <span class="n">column</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="n">tables</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl">
+</span></span><span class="line"><span class="ln">31</span><span class="cl"><span class="n">a</span> <span class="o">=</span> <span class="p">[</span><span class="mi">10</span><span class="p">]</span> <span class="o">*</span> <span class="mi">95</span> <span class="o">+</span> <span class="p">[</span><span class="mi">900</span><span class="p">]</span> <span class="o">*</span> <span class="mi">5</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl"><span class="n">b</span> <span class="o">=</span> <span class="p">[</span><span class="mi">10</span><span class="p">]</span> <span class="o">*</span> <span class="mi">94</span> <span class="o">+</span> <span class="p">[</span><span class="mi">100</span><span class="p">]</span> <span class="o">*</span> <span class="mi">5</span> <span class="o">+</span> <span class="p">[</span><span class="mi">900</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">33</span><span class="cl"><span class="n">bounds</span> <span class="o">=</span> <span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">200</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="n">inf</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">34</span><span class="cl"><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">first</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">&#34;ca 1&#34;</span><span class="p">,</span> <span class="n">a</span><span class="p">),</span> <span class="p">(</span><span class="s2">&#34;ca 2&#34;</span><span class="p">,</span> <span class="p">[</span><span class="mi">10</span><span class="p">]</span> <span class="o">*</span> <span class="mi">96</span> <span class="o">+</span> <span class="p">[</span><span class="mi">900</span><span class="p">]</span> <span class="o">*</span> <span class="mi">4</span><span class="p">)]:</span>
+</span></span><span class="line"><span class="ln">35</span><span class="cl">    <span class="n">all_rows</span> <span class="o">=</span> <span class="n">first</span> <span class="o">+</span> <span class="n">b</span>
+</span></span><span class="line"><span class="ln">36</span><span class="cl">    <span class="n">counts</span> <span class="o">=</span> <span class="n">merged</span><span class="p">([</span><span class="n">first</span><span class="p">,</span> <span class="n">b</span><span class="p">],</span> <span class="n">bounds</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">37</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">p95</span><span class="p">(</span><span class="n">first</span><span class="p">),</span> <span class="n">p95</span><span class="p">(</span><span class="n">b</span><span class="p">),</span> <span class="n">p95</span><span class="p">(</span><span class="n">all_rows</span><span class="p">),</span> <span class="n">counts</span><span class="p">,</span>
+</span></span><span class="line"><span class="ln">38</span><span class="cl">          <span class="nb">float</span><span class="p">(</span><span class="n">interpolate95</span><span class="p">(</span><span class="n">counts</span><span class="p">,</span> <span class="n">bounds</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln">39</span><span class="cl">    <span class="k">assert</span> <span class="n">counts</span> <span class="o">==</span> <span class="n">cumulative</span><span class="p">(</span><span class="n">all_rows</span><span class="p">,</span> <span class="n">bounds</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">40</span><span class="cl">
+</span></span><span class="line"><span class="ln">41</span><span class="cl"><span class="k">for</span> <span class="n">middle</span> <span class="ow">in</span> <span class="p">[</span><span class="mi">51</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">199</span><span class="p">]:</span>
+</span></span><span class="line"><span class="ln">42</span><span class="cl">    <span class="n">rows</span> <span class="o">=</span> <span class="p">[</span><span class="mi">10</span><span class="p">]</span> <span class="o">*</span> <span class="mi">189</span> <span class="o">+</span> <span class="p">[</span><span class="n">middle</span><span class="p">]</span> <span class="o">*</span> <span class="mi">5</span> <span class="o">+</span> <span class="p">[</span><span class="mi">900</span><span class="p">]</span> <span class="o">*</span> <span class="mi">6</span>
+</span></span><span class="line"><span class="ln">43</span><span class="cl">    <span class="n">counts</span> <span class="o">=</span> <span class="n">cumulative</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">bounds</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">44</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">middle</span><span class="p">,</span> <span class="n">p95</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">interpolate95</span><span class="p">(</span><span class="n">counts</span><span class="p">,</span> <span class="n">bounds</span><span class="p">)),</span>
+</span></span><span class="line"><span class="ln">45</span><span class="cl">          <span class="n">bisect_right</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span> <span class="mi">100</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">46</span><span class="cl">    <span class="k">assert</span> <span class="n">counts</span> <span class="o">==</span> <span class="n">merged</span><span class="p">([</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">],</span> <span class="n">bounds</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">47</span><span class="cl">
+</span></span><span class="line"><span class="ln">48</span><span class="cl"><span class="n">fine</span> <span class="o">=</span> <span class="p">[</span><span class="mi">10</span><span class="p">,</span> <span class="mi">50</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">200</span><span class="p">,</span> <span class="mi">1000</span><span class="p">,</span> <span class="n">inf</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">49</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;fine&#34;</span><span class="p">,</span> <span class="n">merged</span><span class="p">([</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">],</span> <span class="n">fine</span><span class="p">),</span> <span class="nb">float</span><span class="p">(</span><span class="n">interpolate95</span><span class="p">(</span><span class="n">merged</span><span class="p">([</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">],</span> <span class="n">fine</span><span class="p">),</span> <span class="n">fine</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln">50</span><span class="cl">
+</span></span><span class="line"><span class="ln">51</span><span class="cl"><span class="n">rng</span> <span class="o">=</span> <span class="n">Random</span><span class="p">(</span><span class="mi">20261202</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">52</span><span class="cl"><span class="n">rows</span> <span class="o">=</span> <span class="n">a</span> <span class="o">+</span> <span class="n">b</span>
+</span></span><span class="line"><span class="ln">53</span><span class="cl"><span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">21</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">54</span><span class="cl">    <span class="n">rng</span><span class="o">.</span><span class="n">shuffle</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">55</span><span class="cl">    <span class="n">groups</span> <span class="o">=</span> <span class="p">[</span><span class="n">rows</span><span class="p">[</span><span class="n">j</span><span class="p">::</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">k</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">56</span><span class="cl">    <span class="k">assert</span> <span class="n">merged</span><span class="p">(</span><span class="n">groups</span><span class="p">,</span> <span class="n">bounds</span><span class="p">)</span> <span class="o">==</span> <span class="n">cumulative</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">bounds</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">57</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;partition checks:&#34;</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span>
+</span></span></code></pre></div><table>
+	<thead>
+			<tr>
+					<th>Phép thử</th>
+					<th style="text-align: right">Số đọc từ log</th>
+					<th style="text-align: right">Số đọc từ histogram</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Ca đầu, bộ biên thô</td>
+					<td style="text-align: right">100 ms</td>
+					<td style="text-align: right">80 ms</td>
+			</tr>
+			<tr>
+					<td>Chuyển một lượt 900 thành 10 trên A</td>
+					<td style="text-align: right">10 ms</td>
+					<td style="text-align: right">10 ms</td>
+			</tr>
+			<tr>
+					<td>Năm lượt giữa cùng là 51 ms</td>
+					<td style="text-align: right">51 ms</td>
+					<td style="text-align: right">80 ms</td>
+			</tr>
+			<tr>
+					<td>Năm lượt giữa cùng là 199 ms</td>
+					<td style="text-align: right">199 ms</td>
+					<td style="text-align: right">80 ms</td>
+			</tr>
+			<tr>
+					<td>Ca đầu, thêm biên 100 ms</td>
+					<td style="text-align: right">100 ms</td>
+					<td style="text-align: right">60 ms</td>
+			</tr>
+	</tbody>
+</table>
+<p>Đây là kết quả mình nhận được trên Python 3.12.13. Dòng cuối chương trình còn báo đã kiểm 20 cách chia dữ liệu với hạt giống 20261202. Sau khi xáo trộn 200 lượt, ta chia cho một đến hai mươi nhóm và cộng bảng theo từng cột. Mỗi lần, chương trình so <strong>mọi bộ đếm</strong> với bảng tính trực tiếp trên log. Nếu chỉ so một điểm p95 cuối, một lỗi ở bucket phía trên phân vị đang xét có thể lọt qua. Thử nghiệm này kiểm phép gộp trên dữ liệu dựng sẵn và không đo hiệu năng chạy của hệ thống thu thập.</p>
+<p>Hàm nội suy minh họa nhận các số đếm hợp lệ trên cùng dãy biên tăng, có biên vô cực ở cuối và thời gian không âm. Với ca rỗng, mã trả về <code>None</code> để người dùng có thể hiển thị “chưa có lượt”. Với hạng nằm trong bucket vô cực, mã trả biên hữu hạn ngay trước theo quy ước của classic histogram trong Prometheus. Bạn nên xem kết quả ấy cùng số lượt vượt biên cuối. Nếu lượt thứ 190 thuộc phần chưa có trần, dữ liệu tổng hợp chỉ nói nó lớn hơn biên hữu hạn cuối; riêng con số trên biểu đồ không thể cho biết nó kéo dài thêm vài mili giây hay vài giây.</p>
+<h3 id="hai-phép-thử-ở-nơi-biểu-đồ-dễ-gây-nhầm-nhất">Hai phép thử ở nơi biểu đồ dễ gây nhầm nhất<a class="anchor ms-1" href="#hai-phép-thử-ở-nơi-biểu-đồ-dễ-gây-nhầm-nhất"><i class="fas fa-link"></i></a></h3>
+<p>Bạn hãy cho ca làm việc kết thúc sớm sau đúng 21 lượt. Giả sử có 19 lượt mất 10 ms, hai lượt còn lại mất 100 ms. Ít nhất 95% của 21 là 19,95 lượt, nên cần đủ 20 lượt hoàn tất mới đạt. Ở 10 ms chỉ có 19 lượt, còn ở 100 ms có đủ cả 21. Theo định nghĩa đã chốt, p95 đọc từ log là 100 ms. Nếu gọi một hàm phân vị khác và nhận kết quả giữa hai độ trễ, hãy xem lại quy ước chọn hạng trước khi nghi hai máy đếm sai. Trên một tập ít lượt, hai quy ước mang cùng tên p95 có thể cho những cách diễn giải khác nhau khi so với cam kết.</p>
+<p>Tiếp theo, thử đưa toàn bộ dãy vào một bucket đầu tiên quá rộng. Với đúng 200 lượt đều kéo dài 10 ms và biên hữu hạn đầu tiên đặt ở 200 ms, histogram chỉ còn biết cả 200 lượt nằm giữa 0 và 200. Với thời gian không âm và nội suy đều, hạng 190 nằm ở 95% quãng này, tức 190 ms. Log cho đáp án 10 ms. Khoảng sai lệch lớn dù chẳng có lượt nào bất thường; chính cách đặt biên đã bỏ hết độ phân giải ở vùng mà dịch vụ thường chạy. Thay vì thêm đều nhiều biên từ 0 đến vài chục giây, bạn có thể dành thêm biên cho vùng thời gian hay gặp và cho các mốc ra quyết định.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln">1</span><span class="cl"><span class="n">short</span> <span class="o">=</span> <span class="p">[</span><span class="mi">10</span><span class="p">]</span> <span class="o">*</span> <span class="mi">19</span> <span class="o">+</span> <span class="p">[</span><span class="mi">100</span><span class="p">]</span> <span class="o">*</span> <span class="mi">2</span>
+</span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="n">wide</span> <span class="o">=</span> <span class="p">[</span><span class="mi">200</span><span class="p">,</span> <span class="n">inf</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">3</span><span class="cl"><span class="n">flat</span> <span class="o">=</span> <span class="p">[</span><span class="mi">10</span><span class="p">]</span> <span class="o">*</span> <span class="mi">200</span>
+</span></span><span class="line"><span class="ln">4</span><span class="cl"><span class="k">assert</span> <span class="n">p95</span><span class="p">(</span><span class="n">short</span><span class="p">)</span> <span class="o">==</span> <span class="mi">100</span>
+</span></span><span class="line"><span class="ln">5</span><span class="cl"><span class="k">assert</span> <span class="n">p95</span><span class="p">(</span><span class="n">flat</span><span class="p">)</span> <span class="o">==</span> <span class="mi">10</span>
+</span></span><span class="line"><span class="ln">6</span><span class="cl"><span class="k">assert</span> <span class="n">interpolate95</span><span class="p">(</span><span class="n">cumulative</span><span class="p">(</span><span class="n">flat</span><span class="p">,</span> <span class="n">wide</span><span class="p">),</span> <span class="n">wide</span><span class="p">)</span> <span class="o">==</span> <span class="mi">190</span>
+</span></span></code></pre></div><p>Ba phép kiểm này chạy tiếp sau khối mã chính. Phép thứ nhất buộc bộ kiểm đọc đúng quy ước vị trí trên dữ liệu nhỏ. Hai phép sau giữ nguyên dãy quan sát, chỉ đổi cách biểu diễn nó, nên bạn biết sai lệch bắt đầu ở bước chuyển sang histogram.</p>
+<h2 id="mang-phép-cộng-từ-python-sang-các-bộ-đếm-đang-chạy">Mang phép cộng từ Python sang các bộ đếm đang chạy<a class="anchor ms-1" href="#mang-phép-cộng-từ-python-sang-các-bộ-đếm-đang-chạy"><i class="fas fa-link"></i></a></h2>
+<p>Các hàng trong bảng ví dụ đều là số lượt của <strong>một ca đã chốt</strong>. Trong một hệ thống đang chạy, giá trị đọc được ở một thời điểm thường là bộ đếm tích lũy từ lúc tiến trình khởi động. Nếu máy A hoạt động từ tuần trước còn B vừa khởi động buổi sáng, cộng hai giá trị hiện thời sẽ trộn các khoảng quan sát khác nhau. Mình sẽ bắt đầu từ cửa sổ thời gian muốn hiển thị, chẳng hạn năm phút gần nhất, tính mức tăng hoặc tốc độ của từng chuỗi bộ đếm trong cửa sổ đó, rồi mới tổng hợp.</p>
+<p>Với classic histogram của Prometheus, chuỗi kết thúc bằng <code>_bucket</code> mang nhãn <code>le</code> cho cận trên. Để ước lượng p95 trên nhiều instance, trước hết lấy <code>rate</code> cho từng chuỗi gốc. Sau đó cộng các chuỗi theo <code>le</code> và các nhãn muốn giữ, cuối cùng áp dụng <code>histogram_quantile</code> với phân vị 0,95. Có thể giữ nhãn dịch vụ nếu một dashboard cần một đường cho từng dịch vụ. Nếu vô tình bỏ nhãn <code>le</code> ở bước cộng thì ta đã cộng lẫn các điều kiện khác nhau, mất bảng theo biên mà hàm phân vị cần đọc.</p>
+<p>Lý do lấy tốc độ trước khi cộng là bộ đếm của từng tiến trình có thể quay về 0 sau khởi động lại. Một bước giảm trên máy này có thể bị mức tăng trên máy khác che mất trong tổng. Khi xử lý từng chuỗi trước, hàm tính tốc độ có thể nhận diện bước giảm trong đúng lịch sử của chuỗi ấy. Các giá trị sau bước này có đơn vị lượt mỗi giây và có thể là số lẻ. Khi tất cả cột cùng đo trên một cửa sổ, việc chia số ở một biên cho tổng tốc độ vẫn cho tỷ lệ. Những số lẻ ấy có ý nghĩa khác với 189 yêu cầu đếm chính xác trong tệp thử.</p>
+<p>Cũng hãy mở định nghĩa metric để xác nhận đơn vị. Mình dùng mili giây trong bài để dễ tính nhẩm. Với metric mang tên kết thúc bằng <code>_seconds</code>, ngưỡng 100 ms tương ứng với <strong>0,1 giây</strong>. Chọn hàng có biên 100 trên metric đó là đang hỏi về các yêu cầu hoàn tất trong 100 giây. Một kiểm tra đơn vị rẻ là gửi một số độ trễ đã biết qua bộ ghi thử rồi xem đúng những hàng nào tăng. Hãy gửi ít nhất một lượt nằm ngay trên biên vì giá trị ấy phân biệt được cả lỗi đổi đơn vị lẫn lỗi chọn dấu so sánh.</p>
+<p>Có lúc hai phiên bản ứng dụng chạy song song, phiên bản mới vừa thêm biên 100 còn bản cũ chưa thêm. Nếu truy vấn tử số chỉ nhặt chuỗi có biên đúng 100 nhưng mẫu số lấy toàn bộ lượt của cả hai phiên bản, kết quả có thể rơi mạnh vào ngày triển khai dù mọi yêu cầu vẫn chạy như cũ. Trước khi đưa biên mới lên biểu đồ chung, đối chiếu số instance hoặc tổng lưu lượng mà tử số và mẫu số thật sự bao phủ. Khi cần báo cáo gộp cả hai phiên bản trong giai đoạn chuyển tiếp, chỉ những biên có mặt ở cả hai phía mới dùng trực tiếp cho toàn bộ lưu lượng.</p>
+<p>Cuối cùng, cần xác định điều gì xảy ra với lượt bị hủy hoặc hết thời gian chờ. Nếu bộ đếm chỉ tăng khi handler trả kết quả thành công, hàng vô cực là tổng lượt được handler ghi nhận theo quy tắc ấy. Một dòng chữ “95% tất cả yêu cầu” trên dashboard lúc đó có thể bao quát nhiều hơn điều bộ đếm thực sự quan sát. Cách kiểm thiết thực là phát thử một yêu cầu hoàn tất, một yêu cầu timeout và một yêu cầu bị hủy, rồi đối chiếu bộ đếm tổng với quy định đo của dịch vụ. Nếu log lưu chi tiết còn bị lấy mẫu khác nhau giữa các luồng, <a href="/blog/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/">bài ước lượng tỷ lệ lỗi từ log phân tầng</a> minh họa tác động của việc đổi tập lượt ở mẫu số.</p>
+<p>Quay lại ô trống đầu ca, với log đầy đủ mình điền <strong>100 ms</strong> cho ca đầu và <strong>10 ms</strong> cho ca sau. Nếu chỉ còn histogram thô của ca đầu, mình ghi <strong>p95 ước tính 80 ms, thuộc khoảng trên 50 đến 200 ms</strong>. Còn khi người trực cần quyết định có đạt cam kết 100 ms hay không, hàng đếm đúng ở 100 ms cho câu trả lời dễ kiểm nhất: <strong>194 trong 200 lượt đạt, tức 97%</strong>. Một bảng theo biên có thể phục vụ cả hai nhu cầu, miễn là ta biết mình vừa đếm điều gì và vừa phải ước lượng điều gì.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li>Prometheus, <a href="https://prometheus.io/docs/practices/histograms/" target="_blank" rel="noopener noreferrer">Histograms and summaries</a>, cách tổng hợp histogram và phân biệt nguồn sai số của phân vị.</li>
+<li>Prometheus, <a href="https://prometheus.io/docs/prometheus/latest/querying/functions/" target="_blank" rel="noopener noreferrer">Query functions</a>, quy ước nội suy của histogram_quantile và thứ tự tính rate trước khi tổng hợp.</li>
+<li>NumPy, <a href="https://numpy.org/doc/stable/reference/generated/numpy.quantile.html" target="_blank" rel="noopener noreferrer">numpy.quantile</a>, các định nghĩa phân vị và phương pháp inverted_cdf dùng để đối chiếu log thô.</li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/">Tính Average Precision khi nhiều dự đoán đồng điểm
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/">Ước lượng tỷ lệ lỗi từ log lấy mẫu phân tầng bằng Python
+</a>
+          <span class="float-end post-date">30/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/">Gộp phương sai từ nhiều tệp log bằng Welford và Python
+</a>
+          <span class="float-end post-date">29/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-27-cua-so-thoi-gian-sqlite-dac-trung-hoc-may-log-den-muon/">Tính đặc trưng 60 phút bằng SQLite khi log đến muộn
+</a>
+          <span class="float-end post-date">27/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-23-gop-mau-ngau-nhien-tu-nhieu-tep-log-python/">Gộp mẫu ngẫu nhiên từ nhiều tệp log bằng Python
+</a>
+          <span class="float-end post-date">23/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-19-bloom-filter-sqlite-truy-van-hut-bo-loc-cu/">Bloom filter trước SQLite: giảm truy vấn hụt và phát hiện bộ lọc cũ
+</a>
+          <span class="float-end post-date">19/11/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/">Gộp p95 độ trễ của nhiều máy bằng histogram
+</a>
+      </li><li>
+        <a href="/blog/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/">Tính Average Precision khi nhiều dự đoán đồng điểm
+</a>
+      </li><li>
+        <a href="/blog/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/">Ước lượng tỷ lệ lỗi từ log lấy mẫu phân tầng bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/">Gộp phương sai từ nhiều tệp log bằng Welford và Python
+</a>
+      </li><li>
+        <a href="/blog/2026-11-28-do-do-tre-tao-video-ltx-2-5-tren-trainium3/">Tạo video 10 giây với LTX-2.5 trên Trainium3 mất bao lâu?
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">37</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
+            Llm<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Vật Lý Lượng Tử">
+            Vật Lý Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
