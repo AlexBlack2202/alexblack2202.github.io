@@ -1,0 +1,639 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vì sao SQL JOIN làm tăng doanh thu? Gộp theo đơn hàng trước khi nối - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Lần theo sáu dòng trong SQLite để thấy vì sao JOIN làm tăng doanh thu. Gộp tiền hàng và tiền thu theo đơn, giữ đơn chưa trả và kiểm tra bằng Python." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Vì sao SQL JOIN làm tăng doanh thu? Gộp theo đơn hàng trước khi nối">
+<meta property="og:description" content="Lần theo sáu dòng trong SQLite để thấy vì sao JOIN làm tăng doanh thu. Gộp tiền hàng và tiền thu theo đơn, giữ đơn chưa trả và kiểm tra bằng Python.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/cover-v1-1200_hu_3baea99743b00ced.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Vì sao SQL JOIN làm tăng doanh thu? Gộp theo đơn hàng trước khi nối">
+<meta name="twitter:description" content="Lần theo sáu dòng trong SQLite để thấy vì sao JOIN làm tăng doanh thu. Gộp tiền hàng và tiền thu theo đơn, giữ đơn chưa trả và kiểm tra bằng Python.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/cover-v1-1200_hu_3baea99743b00ced.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-03T08:11:00&#43;07:00"><meta property="article:modified_time" content="2026-12-03T08:11:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-03T08:11:00+07:00","datePublished":"2026-12-03T08:11:00+07:00","description":"Lần theo sáu dòng trong SQLite để thấy vì sao JOIN làm tăng doanh thu. Gộp tiền hàng và tiền thu theo đơn, giữ đơn chưa trả và kiểm tra bằng Python.","headline":"Vì sao SQL JOIN làm tăng doanh thu? Gộp theo đơn hàng trước khi nối","image":["https://www.phamduytung.com/site-images/posts/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/cover-v1-1200_hu_3baea99743b00ced.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/","wordCount":3885},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/","name":"Vì sao SQL JOIN làm tăng doanh thu? Gộp theo đơn hàng trước khi nối","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=V%c3%ac%20sao%20SQL%20JOIN%20l%c3%a0m%20t%c4%83ng%20doanh%20thu%3f%20G%e1%bb%99p%20theo%20%c4%91%c6%a1n%20h%c3%a0ng%20tr%c6%b0%e1%bb%9bc%20khi%20n%e1%bb%91i&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Vì sao SQL JOIN làm tăng doanh thu? Gộp theo đơn hàng trước khi nối</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/cover-v1-1200_hu_3baea99743b00ced.webp" alt="Vì sao SQL JOIN làm tăng doanh thu? Gộp theo đơn hàng trước khi nối" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/cover-v1-1200_hu_b4756037d0cf8359.webp 480w, /site-images/posts/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/cover-v1-1200_hu_173f462817c96e0d.webp 768w, /site-images/posts/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/cover-v1-1200_hu_3baea99743b00ced.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Vì sao SQL JOIN làm tăng doanh thu? Gộp theo đơn hàng trước khi nối
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-03 08:11:00 &#43;0700 &#43;07.">
+    03/12/2026
+  </span><span class="post-reading-time">
+    19 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data-engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Một khách mua hai món, giá 40 và 60 nghìn đồng. Khách đưa trước 20 nghìn, chuyển khoản 30 nghìn rồi trả nốt 50 nghìn. Bạn mở báo cáo cuối ngày và thấy đơn này bán được <strong>300 nghìn</strong>, đã thu <strong>200 nghìn</strong>. Từng dòng trong hai bảng nguồn đều đúng. Cả ba giao dịch cũng có mã riêng. Vậy một trăm nghìn tiền hàng đã biến thành ba trăm ở dòng SQL nào?</p>
+<p>Bạn thử lấy một tờ giấy, viết hai món hàng dọc mép trái và ba lần thu tiền ngang mép trên. Điền vào mỗi ô tên món và số tiền thanh toán của cột ấy. Tờ giấy này chính là kết quả trung gian của một phép nối rất tự nhiên. Mình sẽ giữ nó cạnh bàn phím khi chạy SQLite để xem chính xác những gì máy cộng, rồi dùng một lần tách giao dịch và một lần hoàn tiền để thử xem bản sửa có đứng vững hay không.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#viết-lời-hứa-cho-mỗi-dòng-của-báo-cáo">Viết lời hứa cho mỗi dòng của báo cáo</a></li>
+        <li><a href="#trước-khi-viết-sum-hãy-đọc-đủ-sáu-ô">Trước khi viết SUM, hãy đọc đủ sáu ô</a></li>
+        <li><a href="#bốn-đơn-đủ-để-bác-bỏ-ba-cách-sửa-vội">Bốn đơn đủ để bác bỏ ba cách sửa vội</a></li>
+        <li><a href="#vì-sao-distinct-có-thể-khiến-lỗi-khó-phát-hiện-hơn">Vì sao DISTINCT có thể khiến lỗi khó phát hiện hơn?</a></li>
+        <li><a href="#thu-hai-nhánh-về-cùng-một-dòng-cho-mỗi-đơn">Thu hai nhánh về cùng một dòng cho mỗi đơn</a></li>
+        <li><a href="#tách-một-khoản-thu-thành-hai-và-dự-đoán-kết-quả">Tách một khoản thu thành hai và dự đoán kết quả</a></li>
+        <li><a href="#nếu-chỉ-cần-đơn-đã-có-thanh-toán-thì-sao">Nếu chỉ cần đơn đã có thanh toán thì sao?</a></li>
+        <li><a href="#khi-báo-cáo-chuyển-sang-ngày-sản-phẩm-hoặc-cửa-hàng">Khi báo cáo chuyển sang ngày, sản phẩm hoặc cửa hàng</a></li>
+        <li><a href="#từ-một-đơn-sai-tới-cách-kiểm-báo-cáo-kế-tiếp">Từ một đơn sai tới cách kiểm báo cáo kế tiếp</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="viết-lời-hứa-cho-mỗi-dòng-của-báo-cáo">Viết lời hứa cho mỗi dòng của báo cáo<a class="anchor ms-1" href="#viết-lời-hứa-cho-mỗi-dòng-của-báo-cáo"><i class="fas fa-link"></i></a></h2>
+<p>Người đối soát muốn tìm một đơn theo mã và đọc hai đại lượng cạnh nhau. Một là giá trị hàng ghi trên đơn. Hai là số tiền thực thu của đơn ấy, có trừ các khoản hoàn đã ghi nhận. Trong bài, mình gọi ngắn đại lượng thứ nhất là tiền hàng. Việc ghi nhận doanh thu kế toán theo ngày giao hàng, chính sách hoàn trả hay thuế cần thêm thông tin. Bài tập ở đây đủ nhỏ để kiểm từng đồng đã ghi trong hai sổ.</p>
+<p>Hãy viết lời hứa ra trước khi chọn cột: <strong>mỗi mã đơn xuất hiện đúng một lần, kể cả đơn chưa thu tiền</strong>. Khóa của bảng kết quả là mã đơn. Ngược lại, một dòng chi tiết hàng đại diện cho một món đã tính tiền, còn một dòng thanh toán đại diện cho một lần tiền di chuyển. Hai bảng con cùng biết mình thuộc đơn nào. Chúng không cho biết khoản chuyển 30 nghìn đã trả cho món 40 hay món 60. Nếu báo cáo phải trả lời câu hỏi thứ hai, dữ liệu còn thiếu một quan hệ phân bổ.</p>
+<p>Mình dùng số nguyên, đơn vị nghìn đồng, và toàn bộ số trong ví dụ đều là bội của một nghìn. Bạn có thể đổi sang đơn vị đồng và nhân toàn bộ giá trị lên một nghìn mà số lần lặp vẫn y nguyên. Mỗi dòng hàng đã chứa thành tiền. Nếu nguồn thật lưu đơn giá và số lượng, hãy tính thành tiền ở cấp dòng hàng với quy tắc làm tròn của nguồn trước khi làm theo bài. Lấy tổng số lượng nhân tổng đơn giá sẽ tạo thêm một lỗi độc lập với phép nối.</p>
+<h2 id="trước-khi-viết-sum-hãy-đọc-đủ-sáu-ô">Trước khi viết SUM, hãy đọc đủ sáu ô<a class="anchor ms-1" href="#trước-khi-viết-sum-hãy-đọc-đủ-sáu-ô"><i class="fas fa-link"></i></a></h2>
+<p>Ở đơn số 1, mình đặt tên hai dòng hàng là 11 và 12, ba khoản thu là 101, 102 và 103. Truy vấn nối bảng đơn với bảng hàng qua mã đơn, rồi nối với bảng thu cũng qua mã đơn. Sau lần nối đầu, dòng đơn số 1 có hai bản trong kết quả. Khi xử lý khoản thu 101, cả hai bản đều thỏa điều kiện. Khoản thu 102 cũng gặp đúng hai bản đó. Đến khoản 103, máy vẫn có hai cách ghép hợp lệ.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Dòng hàng</th>
+					<th>Lần thu</th>
+					<th style="text-align: right">Tiền hàng (nghìn đồng)</th>
+					<th style="text-align: right">Tiền thu (nghìn đồng)</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>11</td>
+					<td>101</td>
+					<td style="text-align: right">40</td>
+					<td style="text-align: right">20</td>
+			</tr>
+			<tr>
+					<td>11</td>
+					<td>102</td>
+					<td style="text-align: right">40</td>
+					<td style="text-align: right">30</td>
+			</tr>
+			<tr>
+					<td>11</td>
+					<td>103</td>
+					<td style="text-align: right">40</td>
+					<td style="text-align: right">50</td>
+			</tr>
+			<tr>
+					<td>12</td>
+					<td>101</td>
+					<td style="text-align: right">60</td>
+					<td style="text-align: right">20</td>
+			</tr>
+			<tr>
+					<td>12</td>
+					<td>102</td>
+					<td style="text-align: right">60</td>
+					<td style="text-align: right">30</td>
+			</tr>
+			<tr>
+					<td>12</td>
+					<td>103</td>
+					<td style="text-align: right">60</td>
+					<td style="text-align: right">50</td>
+			</tr>
+	</tbody>
+</table>
+<p>Thử đặt ngón tay lên số 40 đầu tiên rồi đi xuống. Hai số 40 tiếp theo mang cùng mã dòng hàng 11. Chúng có mặt vì ta đang nhìn món thứ nhất lần lượt cạnh ba khoản thu. Đổi sang cột cuối và lần theo khoản 20 nghìn. Hai lần gặp số 20 đều có mã thu 101 nhưng mã hàng khác nhau. Cả sáu cặp khóa đều riêng biệt. Một lệnh xóa các dòng giống hệt nhau sẽ giữ đủ sáu dòng.</p>
+<p><img src="/images/posts/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/sau-cap.svg" alt="Hai hàng 40 và 60 nghìn cắt ba cột 20, 30 và 50 nghìn thành sáu cặp của đơn 1." class="img-fluid" loading="lazy" decoding="async"></p>
+<p><em>Mỗi bước ngang lặp lại cùng một món hàng, mỗi bước dọc lặp lại cùng một khoản thu. Đọc hàng đầu để tìm ba lần xuất hiện của 40 nghìn.</em></p>
+<p>Gọi số món là m và số lần thu là n. Khi cả hai số đều dương và điều kiện nối duy nhất giữa hai nhánh là cùng mã đơn, số cặp của một đơn là:</p>
+$$
+N = m \times n = 2 \times 3 = 6.
+$$<p>N đếm dòng trung gian, đơn vị là cặp hàng–thu. Sáu dòng là câu trả lời đúng nếu câu hỏi là “liệt kê mọi cách ghép món với khoản thu thuộc cùng đơn”. Nhưng người đọc báo cáo hỏi tổng tiền. Cộng theo chiều ngang trong hình sẽ tính mỗi món ba lần, thành 300 nghìn. Cộng theo chiều dọc tính mỗi khoản thu hai lần, thành 200 nghìn. Cuối cùng, lấy tiền hàng trừ tiền thu còn tạo ra một khoản thiếu 100 nghìn có vẻ hợp lý đến mức bạn có thể gọi nhầm cho một khách đã trả đủ.</p>
+<h2 id="bốn-đơn-đủ-để-bác-bỏ-ba-cách-sửa-vội">Bốn đơn đủ để bác bỏ ba cách sửa vội<a class="anchor ms-1" href="#bốn-đơn-đủ-để-bác-bỏ-ba-cách-sửa-vội"><i class="fas fa-link"></i></a></h2>
+<p>Chỉ thử đơn đầu thì rất dễ tự thuyết phục rằng chia tổng tiền hàng cho ba là xong. Mình thêm một đơn có hai món <strong>cùng giá</strong> 50 nghìn và một khoản thanh toán 100 nghìn. Lần này phép cộng tiền hàng tình cờ đúng vì chỉ có một khoản thanh toán. Tổng thu vẫn bị nhân đôi. Nếu bạn chạy hai báo cáo riêng rồi chỉ so cột tiền hàng ở đơn thứ hai, cả hai báo cáo cùng cho 100. Phép thử ấy chưa chạm tới trường hợp gây lỗi.</p>
+<p>Đơn thứ ba có một món 25 nghìn, chưa thu tiền. Đơn thứ tư vừa mở, chưa có món nào và cũng chưa thu. Chúng giúp làm rõ nghĩa của số không. Với dữ liệu giả lập này, mình biết hai sổ nguồn đã đầy đủ và giá trị của từng sự kiện đều bắt buộc có. Vì thế, một tập rỗng có thể được trình bày bằng số tiền 0. Nếu trang thu tiền thực tế vừa ngừng đồng bộ, hiển thị số 0 sẽ nói quá điều bạn biết. Khi đó báo cáo cần thêm trạng thái dữ liệu hoặc mốc đồng bộ gần nhất.</p>
+<p>Khối Python sau tạo cơ sở dữ liệu trong bộ nhớ. Bạn có thể chép cả hai khối Python trong bài vào cùng một tệp rồi chạy lần lượt. Các khóa chính nhận diện sự kiện riêng biệt. Khóa ngoại bảo đảm một dòng con trỏ tới một đơn có thật. Bạn để ý bảng con được phép có nhiều dòng cùng mã đơn, vì chính khả năng mua nhiều món và thanh toán nhiều lần là yêu cầu của hệ thống.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">import</span> <span class="nn">sqlite3</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="n">db</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">&#34;:memory:&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">executescript</span><span class="p">(</span><span class="s2">&#34;&#34;&#34;
+</span></span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="s2">    PRAGMA foreign_keys = ON;
+</span></span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="s2">    CREATE TABLE orders(id INTEGER PRIMARY KEY);
+</span></span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="s2">    CREATE TABLE lines(id INTEGER PRIMARY KEY, oid INTEGER NOT NULL REFERENCES orders(id),
+</span></span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="s2">                       amount INTEGER NOT NULL);
+</span></span></span><span class="line"><span class="ln"> 9</span><span class="cl"><span class="s2">    CREATE TABLE payments(id INTEGER PRIMARY KEY, oid INTEGER NOT NULL REFERENCES orders(id),
+</span></span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="s2">                          amount INTEGER NOT NULL);
+</span></span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="s2">    INSERT INTO orders VALUES (1), (2), (3), (4);
+</span></span></span><span class="line"><span class="ln">12</span><span class="cl"><span class="s2">    INSERT INTO lines VALUES (11,1,40), (12,1,60), (21,2,50), (22,2,50), (31,3,25);
+</span></span></span><span class="line"><span class="ln">13</span><span class="cl"><span class="s2">    INSERT INTO payments VALUES (101,1,20), (102,1,30), (103,1,50), (201,2,100);
+</span></span></span><span class="line"><span class="ln">14</span><span class="cl"><span class="s2">&#34;&#34;&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">
+</span></span><span class="line"><span class="ln">16</span><span class="cl"><span class="n">joined</span> <span class="o">=</span> <span class="s2">&#34;&#34;&#34;
+</span></span></span><span class="line"><span class="ln">17</span><span class="cl"><span class="s2">    FROM orders AS o
+</span></span></span><span class="line"><span class="ln">18</span><span class="cl"><span class="s2">    LEFT JOIN lines AS l ON l.oid = o.id
+</span></span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="s2">    LEFT JOIN payments AS p ON p.oid = o.id
+</span></span></span><span class="line"><span class="ln">20</span><span class="cl"><span class="s2">&#34;&#34;&#34;</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl"><span class="n">wrong</span> <span class="o">=</span> <span class="s2">&#34;SELECT o.id, count(*), sum(l.amount), sum(p.amount) &#34;</span> <span class="o">+</span> <span class="n">joined</span> <span class="o">+</span> <span class="s2">&#34; GROUP BY o.id ORDER BY o.id&#34;</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl"><span class="n">report</span> <span class="o">=</span> <span class="s2">&#34;&#34;&#34;
+</span></span></span><span class="line"><span class="ln">23</span><span class="cl"><span class="s2">    WITH sold AS (
+</span></span></span><span class="line"><span class="ln">24</span><span class="cl"><span class="s2">        SELECT oid, sum(amount) AS billed FROM lines GROUP BY oid
+</span></span></span><span class="line"><span class="ln">25</span><span class="cl"><span class="s2">    ), received AS (
+</span></span></span><span class="line"><span class="ln">26</span><span class="cl"><span class="s2">        SELECT oid, sum(amount) AS paid FROM payments GROUP BY oid
+</span></span></span><span class="line"><span class="ln">27</span><span class="cl"><span class="s2">    )
+</span></span></span><span class="line"><span class="ln">28</span><span class="cl"><span class="s2">    SELECT o.id, coalesce(s.billed, 0), coalesce(r.paid, 0)
+</span></span></span><span class="line"><span class="ln">29</span><span class="cl"><span class="s2">    FROM orders AS o
+</span></span></span><span class="line"><span class="ln">30</span><span class="cl"><span class="s2">    LEFT JOIN sold AS s ON s.oid = o.id
+</span></span></span><span class="line"><span class="ln">31</span><span class="cl"><span class="s2">    LEFT JOIN received AS r ON r.oid = o.id
+</span></span></span><span class="line"><span class="ln">32</span><span class="cl"><span class="s2">    ORDER BY o.id
+</span></span></span><span class="line"><span class="ln">33</span><span class="cl"><span class="s2">&#34;&#34;&#34;</span>
+</span></span><span class="line"><span class="ln">34</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;SQLite&#34;</span><span class="p">,</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">sqlite_version</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">35</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;join&#34;</span><span class="p">,</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">wrong</span><span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">())</span>
+</span></span><span class="line"><span class="ln">36</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;report&#34;</span><span class="p">,</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">report</span><span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">())</span>
+</span></span><span class="line"><span class="ln">37</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;distinct&#34;</span><span class="p">,</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;SELECT sum(DISTINCT l.amount) &#34;</span> <span class="o">+</span> <span class="n">joined</span> <span class="o">+</span> <span class="s2">&#34; WHERE o.id=2&#34;</span><span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">())</span>
+</span></span></code></pre></div><p>Trên SQLite 3.53.1, truy vấn đầu trả về các bộ dưới đây. Mỗi hàng lần lượt chứa mã đơn, số dòng sau nối, tổng tiền hàng và tổng tiền thu. Python hiển thị giá trị SQL NULL thành <code>None</code>.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Đơn</th>
+					<th style="text-align: right">Dòng sau nối</th>
+					<th style="text-align: right">Tiền hàng</th>
+					<th style="text-align: right">Tiền thu</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>1</td>
+					<td style="text-align: right">6</td>
+					<td style="text-align: right">300</td>
+					<td style="text-align: right">200</td>
+			</tr>
+			<tr>
+					<td>2</td>
+					<td style="text-align: right">2</td>
+					<td style="text-align: right">100</td>
+					<td style="text-align: right">200</td>
+			</tr>
+			<tr>
+					<td>3</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">25</td>
+					<td style="text-align: right">NULL</td>
+			</tr>
+			<tr>
+					<td>4</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">NULL</td>
+					<td style="text-align: right">NULL</td>
+			</tr>
+	</tbody>
+</table>
+<p>Có hai con số 1 ở cột đếm mà bạn rất nên dừng lại xem. Với đơn 3, dòng hàng sống sót qua lần nối với bảng thu nhờ LEFT JOIN. Với đơn 4, bảng đơn vẫn đóng góp một dòng ngay cả khi hai bảng con đều rỗng ở mã này. COUNT(*) đếm dòng kết quả đang xét, nên cả hai trường hợp đều trả về 1. Nếu cần số khoản thu, hãy đếm mã thu ở chính bảng thanh toán rồi đem kết quả sang đơn. Đếm mã thu ngay trong sáu ô của đơn 1 vẫn thu được sáu.</p>
+<h2 id="vì-sao-distinct-có-thể-khiến-lỗi-khó-phát-hiện-hơn">Vì sao DISTINCT có thể khiến lỗi khó phát hiện hơn?<a class="anchor ms-1" href="#vì-sao-distinct-có-thể-khiến-lỗi-khó-phát-hiện-hơn"><i class="fas fa-link"></i></a></h2>
+<p>Một ý tưởng khá thuyết phục là dùng DISTINCT để mỗi giá trị chỉ cộng một lần. Ở đơn 1, hai giá hàng khác nhau, ba giá trị thanh toán cũng khác nhau. SUM(DISTINCT l.amount) trả 100, đúng bằng số bạn đang đợi. Giả sử hôm đó bạn chọn ngẫu nhiên đúng đơn này để xác nhận bản sửa. Đèn kiểm tra chuyển xanh chỉ vì tình cờ hai món khác giá.</p>
+<p>Bây giờ nhìn đơn 2. Hai dòng 21 và 22 là hai món thật, cùng có giá 50 nghìn. Dòng lệnh in <code>distinct</code> trả về 50. Máy đã đối chiếu con số 50 với chính nó và giữ lại một bản theo đúng chỉ dẫn. Điều người đối soát muốn giữ lại là mỗi <strong>mã dòng hàng</strong> một lần. Giá tiền là thuộc tính của sự kiện. Hai sự kiện hợp lệ hoàn toàn có thể trùng thuộc tính, giống hai khách đi xe buýt có thể mua hai vé cùng giá.</p>
+<p>Đôi khi DISTINCT trên cặp mã dòng và thành tiền có ích để điều tra. Hãy lấy sáu dòng của đơn 1, chiếu xuống hai cột này, bạn sẽ khôi phục được hai dòng hàng ban đầu. Làm tương tự với mã thu và số tiền, bạn sẽ khôi phục được ba lần thu. Nhưng đến đây bạn đã phải tách thành hai phép tính, mỗi phép dùng một loại khóa. Làm hai phép tính ngay trên bảng nguồn sẽ dễ đọc hơn nhiều. Nếu cơ sở dữ liệu cho phép sửa nội dung cùng một mã theo thời gian, còn phải xác định phiên bản hợp lệ trước khi cộng.</p>
+<h2 id="thu-hai-nhánh-về-cùng-một-dòng-cho-mỗi-đơn">Thu hai nhánh về cùng một dòng cho mỗi đơn<a class="anchor ms-1" href="#thu-hai-nhánh-về-cùng-một-dòng-cho-mỗi-đơn"><i class="fas fa-link"></i></a></h2>
+<p>Trong truy vấn <code>report</code>, hãy tạm che phần sau WITH và đọc riêng <code>sold</code>. Nó nhận năm dòng hàng từ bốn đơn và trả ba dòng có mã 1, 2, 3. Đơn 4 vắng mặt vì bảng hàng chưa biết đơn này. Tổng tiền lần lượt là 100, 100, 25. Khóa của kết quả bây giờ là mã đơn, vì mỗi nhóm chỉ sinh một dòng. Khi cần kiểm chứng, bạn có thể chạy riêng SELECT bên trong dấu ngoặc và xem ba dòng trước khi cho chúng gặp bảng khác.</p>
+<p>Nhánh <code>received</code> làm việc độc lập với bốn khoản thu và sinh hai dòng. Đơn 1 thu đủ 100 qua ba lần. Đơn 2 cũng thu 100 nhưng chỉ một lần. Hai kết quả giống nhau về giá trị vẫn được giữ nguyên vì chúng ở hai mã đơn khác nhau. Lúc này bảng đơn có thể hỏi từng nhánh một câu hỏi với nhiều nhất một câu trả lời. Khi cả hai nhánh đã có tính chất này, nối thêm cột <code>paid</code> không thể tạo thêm bản sao của <code>billed</code>.</p>
+<p><img src="/images/posts/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/hai-so.svg" alt="Hai bảng gộp theo mã đơn trả 100 và 100 cho đơn 1, 25 và trống cho đơn 3, trước khi ghép vào báo cáo." class="img-fluid" loading="lazy" decoding="async"></p>
+<p><em>Đọc ngang dòng của đơn 3. Bên trái có 25 nghìn, bên phải chưa có khoản thu. Bảng đơn giữ mã 3 để báo cáo vẫn hiện khách chưa thanh toán.</em></p>
+<p>Kết quả thực chạy của <code>report</code> là <code>[(1, 100, 100), (2, 100, 100), (3, 25, 0), (4, 0, 0)]</code>. Nếu cần một dòng toàn cửa hàng, bây giờ bạn có thể cộng cột thứ hai và thứ ba, lần lượt được 225 và 200 nghìn. Đối chiếu lại hai sổ gốc riêng rẽ cũng được đúng hai con số đó. Khoản chưa thu 25 nghìn nằm trọn ở đơn 3. Ta có thể đi từ tổng cuối ngày về đúng chứng từ, một kiểm tra chặt hơn việc chỉ thấy con số cuối đẹp mắt.</p>
+<p>CTE trong ví dụ là cách đặt tên cho hai kết quả trung gian trong phạm vi truy vấn. Tính đúng xuất phát từ khóa và phép nhóm ở từng nhánh. Bạn có thể viết bằng bảng dẫn xuất và giữ cùng quan hệ giữa các dòng. Cũng đừng suy ra hệ quản trị chắc chắn tạo hai bảng vật lý hay chắc chắn quét ít trang đĩa hơn. Muốn trả lời câu hỏi về tốc độ trên dữ liệu lớn, bạn cần xem kế hoạch thực thi và đo với phân bố mã đơn thật. Bài <a href="/blog/2026-11-08-duckdb-phan-tich-csv-vuot-ngan-sach-bo-nho/">đo tài nguyên khi phân tích CSV bằng DuckDB</a> đi sâu vào cách thiết kế một phép đo như vậy.</p>
+<h2 id="tách-một-khoản-thu-thành-hai-và-dự-đoán-kết-quả">Tách một khoản thu thành hai và dự đoán kết quả<a class="anchor ms-1" href="#tách-một-khoản-thu-thành-hai-và-dự-đoán-kết-quả"><i class="fas fa-link"></i></a></h2>
+<p>Trước khi chạy tiếp, hãy lấy giao dịch 50 nghìn cuối cùng của đơn 1 và thay bằng hai giao dịch 25 nghìn. Số tiền khách đã trả giữ nguyên. Hai món hàng vẫn nằm yên trên kệ lịch sử. Điều duy nhất bạn đổi là hình thức ghi nhận một lần tiền vào thành hai lần. Vậy nếu tổng tiền hàng bỗng tăng, chắc chắn báo cáo đã để lịch sử thanh toán làm thay đổi một đại lượng thuộc sổ hàng.</p>
+<p>Trong hình đầu, bạn có thể gạch cột 50 và vẽ hai cột 25 cạnh nhau. Bây giờ có tám ô. Mỗi món xuất hiện bốn lần nên tổng tiền hàng trong truy vấn đầu nhảy lên 400. Tiền thu vẫn xuất hiện hai lượt cho từng giao dịch, nên tổng sai của nó giữ ở 200. Thử đoán tiếp nếu có một giao dịch hoàn 10 nghìn: số ô tăng, số tiền thực thu giảm. Hai đại lượng ấy thậm chí có thể đi ngược chiều dù dữ liệu hoàn toàn nhất quán.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="k">def</span> <span class="nf">check_report</span><span class="p">():</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">    <span class="n">rows</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">report</span><span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">    <span class="n">ids</span> <span class="o">=</span> <span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">    <span class="k">assert</span> <span class="n">ids</span> <span class="o">==</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">    <span class="k">for</span> <span class="n">oid</span><span class="p">,</span> <span class="n">billed</span><span class="p">,</span> <span class="n">paid</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">        <span class="n">a</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;SELECT coalesce(sum(amount), 0) FROM lines WHERE oid=?&#34;</span><span class="p">,</span> <span class="p">(</span><span class="n">oid</span><span class="p">,))</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">        <span class="n">b</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;SELECT coalesce(sum(amount), 0) FROM payments WHERE oid=?&#34;</span><span class="p">,</span> <span class="p">(</span><span class="n">oid</span><span class="p">,))</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">        <span class="k">assert</span> <span class="p">(</span><span class="n">billed</span><span class="p">,</span> <span class="n">paid</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">    <span class="k">return</span> <span class="n">rows</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">
+</span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="n">check_report</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;DELETE FROM payments WHERE id=103&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">executemany</span><span class="p">(</span><span class="s2">&#34;INSERT INTO payments VALUES (?, 1, 25)&#34;</span><span class="p">,</span> <span class="p">[(</span><span class="mi">104</span><span class="p">,),</span> <span class="p">(</span><span class="mi">105</span><span class="p">,)])</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;split&#34;</span><span class="p">,</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">wrong</span><span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">(),</span> <span class="n">check_report</span><span class="p">())</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;INSERT INTO payments VALUES (106, 1, -10)&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;refund&#34;</span><span class="p">,</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">wrong</span><span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">(),</span> <span class="n">check_report</span><span class="p">())</span>
+</span></span></code></pre></div><p>Ở lượt <code>split</code>, máy in <code>(1, 8, 400, 200)</code> bên cạnh <code>(1, 100, 100)</code>. Sang lượt <code>refund</code>, hai bộ là <code>(1, 10, 500, 180)</code> và <code>(1, 100, 90)</code>. Số âm ở đây là quy ước của sổ thu giả lập. Nếu hệ thống của bạn lưu hoàn tiền bằng số dương kèm loại nghiệp vụ, bước đầu tiên trong nhánh thu phải chuyển từng loại về đúng dấu. Lấy trị tuyệt đối sẽ âm thầm làm tiền hoàn biến thành tiền khách trả thêm.</p>
+<p>Hàm kiểm tra cũng đáng đọc như một phần của thí nghiệm. Nó kiểm danh sách mã đơn trước, rồi lần lượt lấy tổng từ <strong>một bảng nguồn</strong> cho đúng mã và so với hai cột báo cáo. Không có cơ hội nhân cặp trong truy vấn đối chứng ấy. Kiểm theo đơn còn phát hiện trường hợp tiền bị gán nhầm khách mà tổng toàn cửa hàng vẫn đúng. Dữ liệu kiểm thử chỉ có bốn đơn nên việc chạy hai truy vấn nhỏ cho từng đơn rất thuận tiện. Với hàng triệu đơn, bạn có thể đối chiếu theo lô hoặc kiểm riêng một tập mã đại diện trong cùng một ảnh chụp dữ liệu.</p>
+<h2 id="nếu-chỉ-cần-đơn-đã-có-thanh-toán-thì-sao">Nếu chỉ cần đơn đã có thanh toán thì sao?<a class="anchor ms-1" href="#nếu-chỉ-cần-đơn-đã-có-thanh-toán-thì-sao"><i class="fas fa-link"></i></a></h2>
+<p>Có báo cáo chỉ hỏi những đơn nào đã từng có một khoản thu, sau đó cộng giá trị hàng của các đơn ấy. Lúc này người viết SQL rất dễ nối bảng thanh toán chỉ để kiểm tra sự hiện diện. Đơn có ba lần thu lập tức có ba cơ hội đi tiếp. Hãy đọc lại động từ trong câu hỏi. Bạn chỉ cần biết có tồn tại một giao dịch, nên một điều kiện EXISTS theo mã đơn diễn đạt đúng ý và không mang các dòng giao dịch vào đầu vào của phép cộng tiền hàng.</p>
+<p>Nhưng “đã có giao dịch” và “còn số dư thu dương” cũng là hai câu khác nhau. Hình dung một khách trả đủ rồi cửa hàng hoàn toàn bộ. Điều kiện tồn tại vẫn đúng vì lịch sử còn hai giao dịch. Tổng thu ròng có thể bằng 0. Nếu muốn tìm đơn đã thu đủ, hãy so số tiền thu ròng với số phải thu sau khi hai nhánh đã được gộp. Cũng cần quyết định đơn trống có số phải thu bằng 0 có được gọi là đã trả đủ không. Quyết định nhỏ ấy ảnh hưởng tới danh sách vận hành dù không đổi tổng tiền nào.</p>
+<p>Khi cần lọc giao dịch theo trạng thái, đặt bộ lọc trong nhánh phụ trách khoản thu. Ví dụ sổ có cả giao dịch đang chờ xác nhận. Nếu mục tiêu là hiện mọi đơn cùng số tiền đã xác nhận, chỉ những khoản đã xác nhận đi vào <code>received</code>. Bảng đơn vẫn giữ những đơn chưa nhận đồng nào. Đặt bộ lọc trạng thái ở WHERE sau LEFT JOIN có thể làm rơi cả đơn chưa có khoản thu, vì giá trị trên phần bên phải của dòng ấy là NULL. Khi nghiệm thu, một mã đơn chưa thanh toán có ích hơn mười mã đã thanh toán trọn vẹn cho riêng tình huống này.</p>
+<h2 id="khi-báo-cáo-chuyển-sang-ngày-sản-phẩm-hoặc-cửa-hàng">Khi báo cáo chuyển sang ngày, sản phẩm hoặc cửa hàng<a class="anchor ms-1" href="#khi-báo-cáo-chuyển-sang-ngày-sản-phẩm-hoặc-cửa-hàng"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử khách mua ngày thứ Hai và trả nốt vào thứ Ba. Nếu câu hỏi là “đơn lập thứ Hai đã thu được bao nhiêu tính đến hiện tại”, có thể gộp giao dịch theo đơn rồi nhóm theo ngày lập của bảng đơn. Nếu câu hỏi là “tiền nào vào két thứ Ba”, phải bắt đầu từ thời điểm của giao dịch thu. Cùng hai bảng, cùng phép cộng, cùng bộ đơn; câu trả lời vẫn có thể khác vì trục thời gian khác. Chọn ngày trên giao diện sau khi đã bỏ mất ngày ở bước gộp sẽ không lấy lại được thông tin đó. Bạn có thể thử thêm chiều thời gian bằng cách theo dõi <a href="/blog/2026-11-27-cua-so-thoi-gian-sqlite-dac-trung-hoc-may-log-den-muon/">sự kiện đến muộn trong cửa sổ SQLite</a>.</p>
+<p>Đổi yêu cầu thành “tiền thu theo sản phẩm” thì khó hơn. Một đơn có hai món khác loại và ba lần thu. Không có cột nào cho biết giao dịch 101 dành cho món nào. Sao chép toàn bộ tiền đã thu sang cả hai món là cách tái tạo lỗi ban đầu. Muốn báo cáo này có nghĩa, cần một bảng phân bổ hoặc quy tắc nghiệp vụ được chấp nhận, chẳng hạn chia theo tỷ trọng giá trị món. Khi làm tròn đến đồng cuối cùng, bạn còn phải quyết định phần dư thuộc món nào. Phần phân bổ theo tất cả sản phẩm của một giao dịch phải cộng ngược về đúng giá trị giao dịch ấy.</p>
+<p>Một thay đổi khó thấy hơn là mã đơn chỉ duy nhất trong từng cửa hàng. Nếu cả hai cửa hàng đều có đơn số 1, GROUP BY mỗi mã số sẽ trộn hai khách trước cả lúc nối bảng. Lúc ấy khóa phải là cặp cửa hàng và mã đơn, hoặc một mã đơn toàn cục có tính duy nhất đã được kiểm chứng. Hãy mang đủ thành phần của khóa qua cả GROUP BY lẫn điều kiện nối. Bạn có thể tạo một bộ thử đối xứng với cùng mã 1 ở hai cửa hàng và hai số tiền khác nhau; kết quả phải trả đúng tổng riêng cho từng cửa hàng.</p>
+<h2 id="từ-một-đơn-sai-tới-cách-kiểm-báo-cáo-kế-tiếp">Từ một đơn sai tới cách kiểm báo cáo kế tiếp<a class="anchor ms-1" href="#từ-một-đơn-sai-tới-cách-kiểm-báo-cáo-kế-tiếp"><i class="fas fa-link"></i></a></h2>
+<p>Lần sau gặp tổng tiền bất ngờ tăng sau khi thêm cột, mình sẽ chọn <strong>một mã đơn có nhiều dòng ở cả hai nhánh</strong>, bỏ hàm tổng hợp và in hai mã sự kiện cạnh nhau. Sáu cặp trong bài cho phép chỉ ra đích danh tiền nào bị lặp và do giao dịch nào. Bắt đầu ở tổng của cả tháng thì khó hơn nhiều: một số đơn chỉ có một lần thu sẽ vô tình tính đúng, trong khi vài đơn nhiều món làm sai số tập trung ở một góc của dữ liệu.</p>
+<p>Mình cũng giữ hai phép thử có chủ ý trong bộ kiểm của báo cáo. Thứ nhất là hai sự kiện có cùng giá để phát hiện việc khử trùng theo giá trị. Thứ hai là tách một khoản thu thành hai phần có cùng tổng để kiểm tra tiền hàng vẫn đứng yên. Nếu nguồn cập nhật liên tục, hãy đọc báo cáo và hai tổng đối chứng trên cùng một phiên bản dữ liệu. Một giao dịch phát sinh giữa hai lần đọc có thể khiến bản đối chiếu báo lệch dù câu SQL đúng.</p>
+<p>Trở lại tờ giấy lúc đầu, khách mua 100 nghìn và đã trả đủ 100 nghìn. Ta biết điều đó vì 40 và 60 mỗi số được tính đúng một lần ở sổ hàng, còn 20, 30 và 50 mỗi khoản được tính đúng một lần ở sổ thu. Gom hai sổ về cùng mã đơn là đủ cho câu hỏi đối soát theo đơn. Khi người đọc đổi câu hỏi sang từng món, từng ngày nhận tiền hoặc từng cửa hàng, hãy viết lại lời hứa cho một dòng kết quả trước khi kéo thêm bảng vào truy vấn.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li>SQLite, <a href="https://www.sqlite.org/lang_select.html" target="_blank" rel="noopener noreferrer">SELECT và cách xác định tập dòng đầu vào của phép nối</a>.</li>
+<li>SQLite, <a href="https://www.sqlite.org/lang_aggfunc.html" target="_blank" rel="noopener noreferrer">các hàm tổng hợp, DISTINCT, COUNT và SUM</a>.</li>
+<li>SQLite, <a href="https://www.sqlite.org/lang_with.html" target="_blank" rel="noopener noreferrer">mệnh đề WITH và common table expression</a>.</li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/">Gộp p95 độ trễ của nhiều máy bằng histogram
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/">Gộp p95 độ trễ của nhiều máy bằng histogram
+</a>
+          <span class="float-end post-date">02/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/">Ước lượng tỷ lệ lỗi từ log lấy mẫu phân tầng bằng Python
+</a>
+          <span class="float-end post-date">30/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/">Gộp phương sai từ nhiều tệp log bằng Welford và Python
+</a>
+          <span class="float-end post-date">29/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-27-cua-so-thoi-gian-sqlite-dac-trung-hoc-may-log-den-muon/">Tính đặc trưng 60 phút bằng SQLite khi log đến muộn
+</a>
+          <span class="float-end post-date">27/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-23-gop-mau-ngau-nhien-tu-nhieu-tep-log-python/">Gộp mẫu ngẫu nhiên từ nhiều tệp log bằng Python
+</a>
+          <span class="float-end post-date">23/11/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/">Vì sao SQL JOIN làm tăng doanh thu? Gộp theo đơn hàng trước khi nối
+</a>
+      </li><li>
+        <a href="/blog/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/">Gộp p95 độ trễ của nhiều máy bằng histogram
+</a>
+      </li><li>
+        <a href="/blog/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/">Tính Average Precision khi nhiều dự đoán đồng điểm
+</a>
+      </li><li>
+        <a href="/blog/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/">Ước lượng tỷ lệ lỗi từ log lấy mẫu phân tầng bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/">Gộp phương sai từ nhiều tệp log bằng Welford và Python
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
+            Llm<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Vật Lý Lượng Tử">
+            Vật Lý Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
