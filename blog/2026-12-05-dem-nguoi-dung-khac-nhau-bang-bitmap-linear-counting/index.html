@@ -1,0 +1,598 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đếm người dùng khác nhau từ nhiều máy bằng bitmap và Linear Counting - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Ước lượng số người dùng khác nhau từ nhiều máy bằng cách đếm ô trống trong bitmap. Thử bằng Python để thấy khi nào gộp đúng và khi nào bộ đếm bão hòa." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Đếm người dùng khác nhau từ nhiều máy bằng bitmap và Linear Counting">
+<meta property="og:description" content="Ước lượng số người dùng khác nhau từ nhiều máy bằng cách đếm ô trống trong bitmap. Thử bằng Python để thấy khi nào gộp đúng và khi nào bộ đếm bão hòa.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/cover-v1-1200_hu_7b175e59da8b2e4f.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Đếm người dùng khác nhau từ nhiều máy bằng bitmap và Linear Counting">
+<meta name="twitter:description" content="Ước lượng số người dùng khác nhau từ nhiều máy bằng cách đếm ô trống trong bitmap. Thử bằng Python để thấy khi nào gộp đúng và khi nào bộ đếm bão hòa.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/cover-v1-1200_hu_7b175e59da8b2e4f.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-05T08:04:00&#43;07:00"><meta property="article:modified_time" content="2026-12-05T08:04:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-05T08:04:00+07:00","datePublished":"2026-12-05T08:04:00+07:00","description":"Ước lượng số người dùng khác nhau từ nhiều máy bằng cách đếm ô trống trong bitmap. Thử bằng Python để thấy khi nào gộp đúng và khi nào bộ đếm bão hòa.","headline":"Đếm người dùng khác nhau từ nhiều máy bằng bitmap và Linear Counting","image":["https://www.phamduytung.com/site-images/posts/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/cover-v1-1200_hu_7b175e59da8b2e4f.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/","wordCount":3750},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/","name":"Đếm người dùng khác nhau từ nhiều máy bằng bitmap và Linear Counting","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=%c4%90%e1%ba%bfm%20ng%c6%b0%e1%bb%9di%20d%c3%b9ng%20kh%c3%a1c%20nhau%20t%e1%bb%ab%20nhi%e1%bb%81u%20m%c3%a1y%20b%e1%ba%b1ng%20bitmap%20v%c3%a0%20Linear%20Counting&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Đếm người dùng khác nhau từ nhiều máy bằng bitmap và Linear Counting</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/cover-v1-1200_hu_7b175e59da8b2e4f.webp" alt="Đếm người dùng khác nhau từ nhiều máy bằng bitmap và Linear Counting" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/cover-v1-1200_hu_4337617a7466043e.webp 480w, /site-images/posts/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/cover-v1-1200_hu_55d1d916acc1e078.webp 768w, /site-images/posts/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/cover-v1-1200_hu_7b175e59da8b2e4f.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Đếm người dùng khác nhau từ nhiều máy bằng bitmap và Linear Counting
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-05 08:04:00 &#43;0700 &#43;07.">
+    05/12/2026
+  </span><span class="post-reading-time">
+    18 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data-engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Bạn trực ở một hội sách có hai cửa. Một bạn nhỏ chạy vào cửa Tây, ra ngoài ăn kem rồi quay lại qua cửa Đông. Cuối buổi, hai người giữ cửa cộng số khách của mình và đếm bạn ấy hai lần. Nếu mỗi cửa chỉ được gửi về một tấm thẻ có tám ô để đánh dấu, liệu mình còn biết có khoảng bao nhiêu người khác nhau đã vào hội sách?</p>
+<p>Có một cách nghe hơi ngược đời: <strong>đếm những ô còn trống</strong>. Mỗi mã khách luôn chọn cùng một ô. Hai cửa chồng thẻ lên nhau, giữ lại mọi dấu đã có, rồi dùng tỷ lệ ô trống để ước lượng số mã khác nhau. Kỹ thuật ấy gọi là <em>Linear Counting</em>. Với năm khách và tám ô trong ví dụ đầu, nó cho kết quả 3,76. Con số sai ấy là điểm bắt đầu hay hơn một lần đoán trúng: nó cho ta thấy chính xác thông tin nào còn giữ được, thông tin nào đã mất và khi nào nên ngừng đưa ra một con số.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#bảy-lượt-qua-cửa-năm-mã-khách-ba-ô-được-đánh-dấu">Bảy lượt qua cửa, năm mã khách, ba ô được đánh dấu</a></li>
+        <li><a href="#vì-sao-một-ô-tối-lại-nói-được-điều-gì">Vì sao một ô tối lại nói được điều gì?</a></li>
+        <li><a href="#viết-bộ-đếm-chỉ-giữ-một-bit-mỗi-ô">Viết bộ đếm chỉ giữ một bit mỗi ô</a></li>
+        <li><a href="#đưa-hai-cửa-lên-hai-máy-thống-nhất-những-gì">Đưa hai cửa lên hai máy, thống nhất những gì?</a></li>
+        <li><a href="#thử-32-cách-gán-vị-trí-rồi-đo-cả-những-lần-thất-bại">Thử 32 cách gán vị trí rồi đo cả những lần thất bại</a></li>
+        <li><a href="#khi-tấm-thẻ-gần-kín-một-dấu-thay-đổi-cả-câu-chuyện">Khi tấm thẻ gần kín, một dấu thay đổi cả câu chuyện</a></li>
+        <li><a href="#chọn-đúng-khoảng-thời-gian-trước-khi-gộp">Chọn đúng khoảng thời gian trước khi gộp</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="bảy-lượt-qua-cửa-năm-mã-khách-ba-ô-được-đánh-dấu">Bảy lượt qua cửa, năm mã khách, ba ô được đánh dấu<a class="anchor ms-1" href="#bảy-lượt-qua-cửa-năm-mã-khách-ba-ô-được-đánh-dấu"><i class="fas fa-link"></i></a></h2>
+<p>Hãy viết các số từ 0 tới 7 thành một hàng trên giấy. Mình cho trước một bảng tra nhỏ để bạn chưa cần biết hàm băm làm gì. Khách A được gán ô 1, B vào ô 4, C cũng vào ô 1, D vào ô 6 và E vào ô 4. Ở thí nghiệm sau ta sẽ thay bảng tra bằng một hàm mà cả hai cửa đều chạy được. Bây giờ chỉ cần giữ một nguyên tắc: mỗi lần thấy cùng một chữ, tay bạn phải quay về đúng ô lần trước.</p>
+<p>Cửa Tây ghi chuỗi A, B, A, C. Đánh dấu ô 1 rồi ô 4. Lượt thứ ba vẫn là A nên ô 1 đã có dấu. Lượt cuối là C, một người khác, nhưng bảng tra cũng dẫn tới ô 1. Sau bốn lượt, tờ giấy của cửa Tây có hai dấu. Nếu bạn chỉ thấy tờ giấy này, bạn không phân biệt được lần thứ tư là C hay A quay lại. Còn nếu bạn có sổ gốc, bạn đếm được ba khách khác nhau là A, B và C.</p>
+<p>Cửa Đông ghi B, D, E. Lần này hai dấu nằm ở ô 4 và 6. B đã từng qua cửa Tây. E chưa từng qua cửa Tây nhưng lại trùng ô với B. Khi chồng hai tờ giấy, ô 4 chỉ có một dấu trong kết quả; ô 1 và 6 mỗi ô cũng có một dấu. Đọc từ trái sang phải, bạn thấy năm ô trống. Sổ gốc của cả buổi có bảy lượt và năm mã, trong khi tấm thẻ gộp chỉ có ba vị trí sáng.</p>
+<p><img src="/images/posts/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/hai-cua.svg" alt="Tám ô từ 0 tới 7. Cửa Tây đánh dấu 1 và 4, cửa Đông đánh dấu 4 và 6, thẻ gộp đánh dấu 1, 4 và 6." class="img-fluid" loading="lazy" decoding="async"></p>
+<p><em>Đọc dọc cột 4 để thấy hai dấu thành một. Đọc ngang hàng cuối để tìm năm vị trí chưa từng được chọn.</em></p>
+<p>Chỗ đáng chú ý là thẻ gộp <strong>chính xác từng ô</strong>. Nếu chuyển cả bảy lượt qua một người giữ cửa duy nhất, người đó cũng đánh dấu đúng ba ô này. Sai số chỉ xuất hiện khi suy từ tấm thẻ sang số người. Việc phân biệt hai bước giúp bạn tìm lỗi nhanh hơn nhiều. Hai máy gộp ra một tấm thẻ khác bản xử lý tập trung thì trước hết hãy tìm lỗi dữ liệu hoặc cấu hình. Còn nếu hai tấm thẻ giống từng bit mà số ước lượng lệch sổ gốc, bản thân phương pháp đã cho phép điều ấy.</p>
+<h2 id="vì-sao-một-ô-tối-lại-nói-được-điều-gì">Vì sao một ô tối lại nói được điều gì?<a class="anchor ms-1" href="#vì-sao-một-ô-tối-lại-nói-được-điều-gì"><i class="fas fa-link"></i></a></h2>
+<p>Tạm cất hai tấm thẻ và nhìn riêng ô số 0. Giả sử mỗi mã khách khác nhau được xếp ngẫu nhiên, đều nhau vào tám ô, và lựa chọn của mã này độc lập với mã khác. Một khách mới có bảy lựa chọn giúp ô 0 tiếp tục trống, chỉ một lựa chọn làm nó sáng. Với hai khách khác nhau, thử tưởng tượng một bảng tám hàng và tám cột, mỗi ô trong bảng biểu diễn một cặp lựa chọn có thứ tự. Cả hai khách cùng tránh số 0 trong 49 trên 64 cách. Hai khách vẫn có thể gặp nhau ở ô 1; sự kiện ta đang đếm chỉ đòi họ tránh ô 0.</p>
+<p>Khi một khách cũ xuất hiện lại, bạn không gieo thêm một lượt ngẫu nhiên. Người ấy quay về ô đã được gán từ lần đầu. Đây là lý do mô hình phải nói về số <strong>mã khác nhau</strong>, dù chương trình vẫn đọc mọi dòng log. Giả định ngẫu nhiên nằm ở cách ánh xạ các mã khác nhau tới vị trí. Không có giả định khách phải đến theo thứ tự ngẫu nhiên, hai cửa có cùng lưu lượng hay mỗi người chỉ ghé một lần.</p>
+<p><img src="/images/posts/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/o-trong.svg" alt="Mỗi khách độc lập có bảy lựa chọn trên tám để tránh ô 0. Sau năm khách, ô trống kỳ vọng còn khoảng 4,10 trên tám; thẻ quan sát thực có năm ô trống." class="img-fluid" loading="lazy" decoding="async"></p>
+<p><em>Theo nhánh “tránh ô 0” qua từng khách. So hàng kỳ vọng với năm ô trống quan sát được trước khi dùng số liệu để ước lượng ngược.</em></p>
+<p>Gọi m là số ô của cả tấm thẻ, n là số mã khách khác nhau, V là số ô còn trống khi kết thúc. Sau một khách, xác suất ô đang xét vẫn trống là một trừ đi một phần m. Mỗi mã mới độc lập lặp lại phép thử ấy. Các ô đối xứng nên số ô trống kỳ vọng bằng m lần xác suất một ô còn trống. Ta thu được quan hệ sau, cùng phép xấp xỉ thường dùng khi m lớn:</p>
+$$
+\mathbb{E}[V]=m(1-1/m)^n \;\approx\; m e^{-n/m},\qquad \widehat n=m\ln(m/V).
+$$<p>Ký hiệu bên trái là trung bình lý thuyết nếu lặp việc gán ô rất nhiều lần. V ở vế phải của công thức ước lượng là số ô <strong>thực sự đếm được trong lần này</strong>. Đơn vị của m và V đều là ô, nên tỷ số bên trong logarit không có đơn vị. Kết quả được diễn giải thành số mã. Để đi tới vế cuối, mình thay số ô trống kỳ vọng bằng số quan sát, chia hai bên cho m, rồi lấy logarit tự nhiên để đưa số mũ xuống. Không cần giả định các ô trống độc lập với nhau để cộng kỳ vọng của chúng.</p>
+<p>Thử theo cả hai chiều. Nếu biết trước có năm mã và tám ô, kỳ vọng là tám nhân với bảy phần tám lũy thừa năm, khoảng 4,10 ô trống. Tấm thẻ của mình có năm ô trống, nhiều hơn kỳ vọng; trông nó thưa như một buổi ít khách hơn. Đi ngược từ số quan sát, lấy tám lần logarit của tám phần năm, bạn được 3,76003. Đó là nguồn gốc của số 3,76 ở đầu bài. Dùng luôn biểu thức lũy thừa hữu hạn để đảo ngược quan hệ kỳ vọng cũng không phục hồi được danh sách tên. Với tám ô, xấp xỉ hàm mũ và dao động do gán vị trí là hai nguyên nhân sai số riêng biệt.</p>
+<p>Có một cách tự kiểm mà chẳng cần máy tính. Giữ nguyên các dấu ở vị trí 1, 4, 6 và xóa C cùng E khỏi nhật ký. A, B và D vẫn đủ để để lại y nguyên tấm thẻ. Bây giờ lời giải chính xác là ba người, trước đó là năm. Một thuật toán chỉ được nhìn tấm thẻ cuối phải trả cùng câu trả lời trong hai tình huống. Không có cách sửa vài chữ số sau dấu phẩy nào khiến một con số đồng thời bằng ba và năm.</p>
+<h2 id="viết-bộ-đếm-chỉ-giữ-một-bit-mỗi-ô">Viết bộ đếm chỉ giữ một bit mỗi ô<a class="anchor ms-1" href="#viết-bộ-đếm-chỉ-giữ-một-bit-mỗi-ô"><i class="fas fa-link"></i></a></h2>
+<p>Trong bộ nhớ, mỗi ô có hai trạng thái nên một byte chứa đủ tám ô. Đoạn Python đầu chia vị trí cho tám để tìm byte, dùng số dư để tìm bit bên trong byte ấy. Bạn thử với ô 6: phép dịch trái đặt duy nhất bit số 6 thành một. Lấy OR với byte hiện tại sẽ giữ lại mọi dấu cũ. Nếu chạm đúng ô này lần thứ hai, OR vẫn ra cùng giá trị. Phép OR trong hàm gộp hoạt động tương tự, chỉ khác là nó có thể ghép tám ô cùng lúc.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">hashlib</span> <span class="kn">import</span> <span class="n">blake2b</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">math</span> <span class="kn">import</span> <span class="n">log</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="kn">from</span> <span class="nn">statistics</span> <span class="kn">import</span> <span class="n">median</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="k">def</span> <span class="nf">sketch</span><span class="p">(</span><span class="n">keys</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">locate</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="k">if</span> <span class="n">m</span> <span class="o">&lt;</span> <span class="mi">8</span> <span class="ow">or</span> <span class="n">m</span> <span class="o">%</span> <span class="mi">8</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&#34;m must be a positive multiple of eight&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="n">bits</span> <span class="o">=</span> <span class="nb">bytearray</span><span class="p">(</span><span class="n">m</span> <span class="o">//</span> <span class="mi">8</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">        <span class="n">slot</span> <span class="o">=</span> <span class="n">locate</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">m</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">        <span class="n">byte</span><span class="p">,</span> <span class="n">offset</span> <span class="o">=</span> <span class="nb">divmod</span><span class="p">(</span><span class="n">slot</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">        <span class="n">bits</span><span class="p">[</span><span class="n">byte</span><span class="p">]</span> <span class="o">|=</span> <span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="n">offset</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">    <span class="k">return</span> <span class="n">bits</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">
+</span></span><span class="line"><span class="ln">15</span><span class="cl"><span class="k">def</span> <span class="nf">merge</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="n">right</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">left</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">right</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&#34;different sizes&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">    <span class="k">return</span> <span class="nb">bytearray</span><span class="p">(</span><span class="n">a</span> <span class="o">|</span> <span class="n">b</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="n">right</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">
+</span></span><span class="line"><span class="ln">20</span><span class="cl"><span class="k">def</span> <span class="nf">estimate</span><span class="p">(</span><span class="n">bits</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">    <span class="n">m</span> <span class="o">=</span> <span class="mi">8</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">bits</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">    <span class="n">empty</span> <span class="o">=</span> <span class="n">m</span> <span class="o">-</span> <span class="nb">sum</span><span class="p">(</span><span class="n">byte</span><span class="o">.</span><span class="n">bit_count</span><span class="p">()</span> <span class="k">for</span> <span class="n">byte</span> <span class="ow">in</span> <span class="n">bits</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">    <span class="k">if</span> <span class="n">empty</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">        <span class="k">return</span> <span class="kc">None</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">    <span class="k">return</span> <span class="n">m</span> <span class="o">*</span> <span class="n">log</span><span class="p">(</span><span class="n">m</span> <span class="o">/</span> <span class="n">empty</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">
+</span></span><span class="line"><span class="ln">27</span><span class="cl"><span class="n">positions</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&#34;A&#34;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&#34;B&#34;</span><span class="p">:</span> <span class="mi">4</span><span class="p">,</span> <span class="s2">&#34;C&#34;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&#34;D&#34;</span><span class="p">:</span> <span class="mi">6</span><span class="p">,</span> <span class="s2">&#34;E&#34;</span><span class="p">:</span> <span class="mi">4</span><span class="p">}</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl"><span class="n">toy</span> <span class="o">=</span> <span class="k">lambda</span> <span class="n">key</span><span class="p">,</span> <span class="n">m</span><span class="p">:</span> <span class="n">positions</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl"><span class="n">west</span><span class="p">,</span> <span class="n">east</span> <span class="o">=</span> <span class="s2">&#34;ABAC&#34;</span><span class="p">,</span> <span class="s2">&#34;BDE&#34;</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl"><span class="n">left</span><span class="p">,</span> <span class="n">right</span> <span class="o">=</span> <span class="p">(</span><span class="n">sketch</span><span class="p">(</span><span class="n">keys</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="n">toy</span><span class="p">)</span> <span class="k">for</span> <span class="n">keys</span> <span class="ow">in</span> <span class="p">(</span><span class="n">west</span><span class="p">,</span> <span class="n">east</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl"><span class="n">union</span> <span class="o">=</span> <span class="n">merge</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="n">right</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl"><span class="k">assert</span> <span class="n">union</span> <span class="o">==</span> <span class="n">sketch</span><span class="p">(</span><span class="n">west</span> <span class="o">+</span> <span class="n">east</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="n">toy</span><span class="p">)</span> <span class="o">==</span> <span class="n">merge</span><span class="p">(</span><span class="n">union</span><span class="p">,</span> <span class="n">left</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">33</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;toy&#34;</span><span class="p">,</span> <span class="n">union</span><span class="o">.</span><span class="n">hex</span><span class="p">(),</span> <span class="nb">round</span><span class="p">(</span><span class="n">estimate</span><span class="p">(</span><span class="n">union</span><span class="p">),</span> <span class="mi">3</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">west</span> <span class="o">+</span> <span class="n">east</span><span class="p">)))</span>
+</span></span></code></pre></div><p>Kết quả là <code>toy 52 3.76 5</code>. Chuỗi “52” ở đây là cách viết hệ <strong>thập lục phân</strong> của byte, không phải năm mươi hai ô đã sáng. Ba bit 1, 4 và 6 đóng góp lần lượt 2, 16 và 64 vào giá trị byte; tổng là 82 ở hệ thập phân, viết thành 52 ở hệ mười sáu. Nếu bạn in byte theo thứ tự bit cao ở bên trái, hình sẽ có vẻ ngược so với tờ giấy mình vẽ từ ô 0 đi lên. Cứ dò từng chỉ số như trên thì hai cách hiển thị khớp nhau.</p>
+<p>Đọc tiếp câu <code>assert</code> trước lệnh in. Phần thứ nhất so kết quả gộp với việc đọc cùng một lượt cả hai chuỗi. Phần thứ hai gửi lại thẻ cửa Tây sau khi nó đã có trong bản tổng hợp. Byte không thay đổi. Đặc tính này đáng giá khi thu thập thống kê từ những máy đôi lúc gửi lại báo cáo cũ. Bạn không cần biết gói thống kê ấy đã được cộng lần nào để giữ đúng các bit của phép hợp. Tuy vậy, điều đó chỉ đúng cho phần bitmap. Nếu gói còn mang một cột đếm số lượt thăm và bạn cộng cột ấy hai lần, tổng lượt vẫn sai như thường.</p>
+<p>Nếu từng dùng <a href="/blog/2026-11-19-bloom-filter-sqlite-truy-van-hut-bo-loc-cu/">Bloom filter để lọc truy vấn hụt trước SQLite</a>, bạn có thể nhận ra thao tác đánh dấu. Hãy đối chiếu câu hỏi đầu ra. Ở đây mình đưa <em>toàn bộ</em> thẻ vào hàm ước lượng và hỏi có bao nhiêu mã khác nhau. Mình không hỏi “C đã xuất hiện chưa?” rồi dựa vào câu trả lời để bỏ dòng log của C. Bảng tra đầu bài đã chỉ ra vì sao một ô sáng ở vị trí 1 không kể được đó là A, C hay cả hai. Việc dùng kết quả xác suất để tính thống kê có hệ quả rất khác việc dùng nó để loại một sự kiện nghiệp vụ.</p>
+<h2 id="đưa-hai-cửa-lên-hai-máy-thống-nhất-những-gì">Đưa hai cửa lên hai máy, thống nhất những gì?<a class="anchor ms-1" href="#đưa-hai-cửa-lên-hai-máy-thống-nhất-những-gì"><i class="fas fa-link"></i></a></h2>
+<p>Cả hai máy cần nhìn cùng một định danh cho cùng một người. Giả sử Tây ghi mã số dưới dạng chuỗi “007” còn Đông chuẩn hóa thành “7”. Một hàm băm hoàn toàn đúng sẽ coi đó là hai đầu vào khác nhau. Ngược lại, tự ý bỏ số 0 ở đầu có thể nhập nhầm hai tài khoản mà hệ nguồn phân biệt. Trước khi bàn đến bao nhiêu bit là đủ, hãy viết một bộ ví dụ về mã hợp lệ và thống nhất định nghĩa “người dùng” với người đọc báo cáo. Trình duyệt, thiết bị, phiên đăng nhập và tài khoản đều có thể là đơn vị đếm hợp lệ nhưng chúng trả lời bốn câu hỏi khác nhau.</p>
+<p>Hai máy cũng cần cùng số ô, cùng hàm băm, cùng khóa hoặc seed, cùng cách mã hóa chữ và cùng cách chuyển byte thành số. Khối mã tiếp theo dùng BLAKE2b trên UTF-8, lấy tám byte kết quả, đọc theo thứ tự big-endian rồi lấy dư cho m. Mọi kích thước dùng trong phép thử là lũy thừa của hai. Seed trong thí nghiệm được công khai để bạn tái lập các phép đo. Nó chỉ là cách tạo những phép gán khác nhau cho thí nghiệm, không mang ý nghĩa bảo mật hay ẩn danh cho dữ liệu khách hàng.</p>
+<p>Để thấy tầm quan trọng của hợp đồng này, thử tưởng tượng hai cửa cùng thấy đúng A và không ai khác. Tây dùng một bảng cho A vào ô 1, Đông dùng bảng khác cho A vào ô 6. OR hai thẻ sẽ sáng hai ô dù khách chỉ có một. Hàm <code>merge</code> trong bài kiểm được độ dài, nhưng không có cách đoán seed từ một dãy bit. Trong hệ thống thật, hãy lưu phiên bản cấu hình cùng bản tóm tắt và chỉ gộp các bản tương thích. Khi thay đổi cách chuẩn hóa mã, bạn cần một đợt chuyển đổi có dữ liệu nguồn hoặc một thời điểm bắt đầu chuỗi số mới.</p>
+<h2 id="thử-32-cách-gán-vị-trí-rồi-đo-cả-những-lần-thất-bại">Thử 32 cách gán vị trí rồi đo cả những lần thất bại<a class="anchor ms-1" href="#thử-32-cách-gán-vị-trí-rồi-đo-cả-những-lần-thất-bại"><i class="fas fa-link"></i></a></h2>
+<p>Mình tạo tên người dùng từ u0 trở đi để biết chắc đáp án. Tây nhận các chỉ số chẵn, Đông nhận các chỉ số lẻ, rồi cả hai đều nhận thêm một phần tư đầu danh sách. Vì vậy có cả lặp trong cùng một tệp lẫn trùng giữa các tệp. Mỗi lần chạy đều đối chiếu từng byte của bitmap sau khi gộp với bitmap tạo trực tiếp từ toàn bộ tập tên. Sau đó mới đo chênh lệch giữa số ước lượng và đáp án. Chép khối dưới vào sau khối đầu để dùng lại ba hàm, chạy bằng Python từ phiên bản hỗ trợ <code>int.bit_count()</code>.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="k">def</span> <span class="nf">hasher</span><span class="p">(</span><span class="n">seed</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">    <span class="n">salt</span> <span class="o">=</span> <span class="n">seed</span><span class="o">.</span><span class="n">to_bytes</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="s2">&#34;big&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">    <span class="k">def</span> <span class="nf">locate</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">m</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">        <span class="n">digest</span> <span class="o">=</span> <span class="n">blake2b</span><span class="p">(</span><span class="n">key</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">&#34;utf-8&#34;</span><span class="p">),</span> <span class="n">digest_size</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">salt</span><span class="p">)</span><span class="o">.</span><span class="n">digest</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">        <span class="k">return</span> <span class="nb">int</span><span class="o">.</span><span class="n">from_bytes</span><span class="p">(</span><span class="n">digest</span><span class="p">,</span> <span class="s2">&#34;big&#34;</span><span class="p">)</span> <span class="o">%</span> <span class="n">m</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="k">return</span> <span class="n">locate</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="k">def</span> <span class="nf">run</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">seed</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">    <span class="n">locate</span> <span class="o">=</span> <span class="n">hasher</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">    <span class="n">users</span> <span class="o">=</span> <span class="p">[</span><span class="sa">f</span><span class="s2">&#34;u</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&#34;</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">n</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">    <span class="n">west</span> <span class="o">=</span> <span class="n">users</span><span class="p">[::</span><span class="mi">2</span><span class="p">]</span> <span class="o">+</span> <span class="n">users</span><span class="p">[:</span><span class="n">n</span><span class="o">//</span><span class="mi">4</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">    <span class="n">east</span> <span class="o">=</span> <span class="n">users</span><span class="p">[</span><span class="mi">1</span><span class="p">::</span><span class="mi">2</span><span class="p">]</span> <span class="o">+</span> <span class="n">users</span><span class="p">[:</span><span class="n">n</span><span class="o">//</span><span class="mi">4</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">    <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="p">(</span><span class="n">sketch</span><span class="p">(</span><span class="n">keys</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">locate</span><span class="p">)</span> <span class="k">for</span> <span class="n">keys</span> <span class="ow">in</span> <span class="p">(</span><span class="n">west</span><span class="p">,</span> <span class="n">east</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">    <span class="n">result</span> <span class="o">=</span> <span class="n">merge</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">    <span class="k">assert</span> <span class="n">result</span> <span class="o">==</span> <span class="n">sketch</span><span class="p">(</span><span class="n">users</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">locate</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">    <span class="k">assert</span> <span class="n">merge</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="o">==</span> <span class="n">result</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">    <span class="k">return</span> <span class="n">estimate</span><span class="p">(</span><span class="n">result</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">
+</span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">m</span> <span class="ow">in</span> <span class="p">[(</span><span class="mi">256</span><span class="p">,</span> <span class="mi">1024</span><span class="p">),</span> <span class="p">(</span><span class="mi">1024</span><span class="p">,</span> <span class="mi">1024</span><span class="p">),</span> <span class="p">(</span><span class="mi">4096</span><span class="p">,</span> <span class="mi">1024</span><span class="p">),</span> <span class="p">(</span><span class="mi">8192</span><span class="p">,</span> <span class="mi">1024</span><span class="p">),</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">             <span class="p">(</span><span class="mi">8192</span><span class="p">,</span> <span class="mi">4096</span><span class="p">)]:</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">    <span class="n">results</span> <span class="o">=</span> <span class="p">[</span><span class="n">run</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">seed</span><span class="p">)</span> <span class="k">for</span> <span class="n">seed</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">32</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">    <span class="n">errors</span> <span class="o">=</span> <span class="p">[</span><span class="mi">100</span> <span class="o">*</span> <span class="nb">abs</span><span class="p">(</span><span class="n">x</span> <span class="o">-</span> <span class="n">n</span><span class="p">)</span> <span class="o">/</span> <span class="n">n</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">results</span> <span class="k">if</span> <span class="n">x</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="s2">&#34;saturated&#34;</span><span class="p">,</span> <span class="n">results</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="kc">None</span><span class="p">),</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">          <span class="s2">&#34;median_abs_pct&#34;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">median</span><span class="p">(</span><span class="n">errors</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span> <span class="k">if</span> <span class="n">errors</span> <span class="k">else</span> <span class="kc">None</span><span class="p">)</span>
+</span></span></code></pre></div><table>
+	<thead>
+			<tr>
+					<th style="text-align: right">Mã khác nhau</th>
+					<th style="text-align: right">Số ô</th>
+					<th style="text-align: right">Bộ nhớ phần bit</th>
+					<th style="text-align: right">Lần đầy hết trên 32</th>
+					<th style="text-align: right">Trung vị sai số tuyệt đối tương đối ở lần có ước lượng</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: right">256</td>
+					<td style="text-align: right">1.024</td>
+					<td style="text-align: right">128 byte</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">2,25%</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">1.024</td>
+					<td style="text-align: right">1.024</td>
+					<td style="text-align: right">128 byte</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">1,80%</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">4.096</td>
+					<td style="text-align: right">1.024</td>
+					<td style="text-align: right">128 byte</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">2,83%</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">8.192</td>
+					<td style="text-align: right">1.024</td>
+					<td style="text-align: right">128 byte</td>
+					<td style="text-align: right">24</td>
+					<td style="text-align: right">13,36%</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">8.192</td>
+					<td style="text-align: right">4.096</td>
+					<td style="text-align: right">512 byte</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">1,17%</td>
+			</tr>
+	</tbody>
+</table>
+<p>Cột cuối được tính riêng cho từng cấu hình. Trong mỗi lần có ước lượng hữu hạn, mình lấy khoảng cách giữa số ước lượng và đáp án, chia cho đáp án rồi đổi sang phần trăm. Sau đó mới lấy trung vị của danh sách ấy. Hai sai số trái dấu không thể triệt tiêu nhau. Các byte trong cột thứ ba chỉ tính phần dữ liệu đánh dấu; đối tượng Python, các danh sách tên phục vụ thí nghiệm và vùng nhớ của hàm băm còn chiếm thêm chỗ. Bạn không thể dùng con số 128 byte này để tuyên bố toàn bộ tiến trình Python chỉ tiêu thụ 128 byte.</p>
+<p>Dòng thứ tư đáng đọc chậm. Với 8.192 mã và 1.024 ô, có tới 24 lần mọi bit đều sáng. Chỉ tám lần còn lại góp mặt trong con số 13,36%. Nếu chỉ ghi “sai số điển hình 13,36%”, ta đã bỏ mất ba phần tư lượt mà bộ đếm không đưa ra được số nào. Ở cấu hình cuối, tăng kích thước phần bit từ 128 lên 512 byte giữ cho cả 32 lần còn ô trống; trung vị đo được còn 1,17%. Hai số này mô tả đúng danh sách khóa và 32 seed trong bài. Chúng chưa phải giới hạn sai số cho mọi tập khóa bạn sẽ gặp ngày mai.</p>
+<h2 id="khi-tấm-thẻ-gần-kín-một-dấu-thay-đổi-cả-câu-chuyện">Khi tấm thẻ gần kín, một dấu thay đổi cả câu chuyện<a class="anchor ms-1" href="#khi-tấm-thẻ-gần-kín-một-dấu-thay-đổi-cả-câu-chuyện"><i class="fas fa-link"></i></a></h2>
+<p>Lấy một bitmap 1.024 ô và tưởng tượng chỉ còn hai ô trống. Một khách mới có thể rơi vào bất cứ ô nào đã sáng; khi đó thống kê hoàn toàn đứng yên. Nhưng nếu người ấy rơi vào một trong hai ô còn tối, tỷ số trong logarit chuyển từ 512 lên 1.024. Dù sổ gốc chỉ thêm một người, ước lượng nhảy khoảng 710 người. Bạn có thể kiểm ngay bằng cách lấy hiệu hai lần gọi hàm toán học trong bài. Vấn đề nằm ở lượng thông tin còn sót lại: gần cuối thẻ, một thay đổi nhỏ của số ô trống tương ứng một vùng rất rộng của số khách khả dĩ.</p>
+<p>Đến khi V bằng 0, phép chia cho số ô trống không còn nghĩa. Trả lại 1.024 vì chỉ có 1.024 ô sẽ biến số ô thành số người. Trả số khách của lần đọc trước cũng che mất việc bộ đo đã vượt tầm. Hàm trong bài trả <code>None</code> để người gọi quyết định cách trình bày, chẳng hạn ghi “bitmap đã đầy” kèm kích cỡ và cửa sổ đo. Trường hợp ngược lại thì đơn giản hơn: nếu nguồn đầy đủ và thẻ còn nguyên chưa đánh dấu, số ô trống đúng bằng m. Khi đó logarit của một bằng không và báo cáo ghi số không là hợp lý.</p>
+<p>Nếu đang chọn ngân sách, hãy bắt đầu từ số mã <strong>khác nhau</strong> cao nhất mà bạn cần quan sát trong một cửa sổ. Mười triệu lượt của vài trăm thiết bị và mười triệu lượt của hàng triệu người là hai tải khác nhau đối với số ô trống. Chạy thử ở giờ vắng sẽ bỏ qua lúc thẻ bị lấp nhanh nhất. Một đợt đánh giá thực tế nên giữ một tập có thể đếm chính xác, thử vài kích thước, ghi số lần bão hòa và xem cả các sai số lớn. Việc thay đổi seed trong phòng thí nghiệm giúp nhìn độ dao động; khi vận hành, các máy đang cùng gộp một cửa sổ lại phải giữ seed nhất quán.</p>
+<h2 id="chọn-đúng-khoảng-thời-gian-trước-khi-gộp">Chọn đúng khoảng thời gian trước khi gộp<a class="anchor ms-1" href="#chọn-đúng-khoảng-thời-gian-trước-khi-gộp"><i class="fas fa-link"></i></a></h2>
+<p>Cửa Tây có thẻ theo giờ và muốn gửi tổng trong ngày? Bạn có thể OR các thẻ giờ nếu mọi thẻ dùng cùng cấu hình và cùng cách định danh. Một khách đến cả sáng lẫn chiều sẽ để lại dấu ở cùng một chỗ, dù có bao nhiêu lần gửi lại. Sau khi OR xong, đếm ô trống một lần trên thẻ ngày. Nếu thay bằng phép cộng các số ước lượng theo giờ, người ghé hai buổi lại bị tính vào hai số hạng. Sai khác này xuất hiện ngay cả khi từng giờ có một bộ đếm chính xác tuyệt đối.</p>
+<p>Ngày mai bạn muốn hỏi 24 giờ vừa qua, với mỗi giờ mới thì loại giờ cũ nhất. Phép OR không có thao tác ngược cho biết bit nào riêng của giờ vừa hết hạn. Trong hình hai cửa, nếu Tây đóng cửa sớm và bạn muốn bỏ nó khỏi báo cáo, xóa hết các dấu 1 và 4 khỏi thẻ gộp sẽ xóa luôn dấu 4 của Đông. Với cửa sổ cuộn, có thể giữ từng thẻ giờ rồi gộp lại đúng các thẻ còn hiệu lực. Cách ấy dùng thêm bộ nhớ và chỉ cho ranh giới đúng ở cấp khung giờ đã chọn. Nếu ranh giới báo cáo nằm giữa một giờ, cần khung nhỏ hơn hoặc tính lại phần biên từ dữ liệu chi tiết.</p>
+<p>Có lúc câu hỏi đổi từ “bao nhiêu khách” sang “cho xem vài mã đại diện để điều tra”. Khi ấy tấm thẻ không chứa tên nào để rút ra. Bạn có thể dùng <a href="/blog/2026-11-23-gop-mau-ngau-nhien-tu-nhieu-tep-log-python/">cách gộp mẫu ngẫu nhiên từ nhiều tệp log</a> cho mục tiêu xem sự kiện mẫu, đồng thời nhớ rằng một mẫu theo dòng có thể gặp khách ghé nhiều lần thường xuyên hơn. Nếu cần hóa đơn theo từng mã hoặc cần một danh sách để liên lạc, hãy giữ quan hệ định danh phù hợp và đếm chính xác. Chênh một vài phần trăm trong thống kê xu hướng và bỏ mất tên một khách là hai hậu quả rất khác nhau.</p>
+<p>Quay lại hội sách, hai người giữ cửa có thể chồng thẻ và nói chính xác rằng ba trong tám ô đã được chọn. Họ ước lượng khoảng bốn khách trong khi sổ gốc ghi năm. Bạn giờ có thể chỉ vào đúng các ô 1 và 4 để giải thích vì sao, tự tính lại con số từ năm ô trống, và nhận ra lúc tấm thẻ đã kín thì cần dừng đo. Đó là phần có ích nhất của một bộ đếm nhỏ: biết cả điều nó cho phép kết luận lẫn tín hiệu cho thấy nên đổi cách đếm.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li>Clearspring, <a href="https://raw.githubusercontent.com/addthis/stream-lib/master/src/main/java/com/clearspring/analytics/stream/cardinality/LinearCounting.java" target="_blank" rel="noopener noreferrer">mã nguồn LinearCounting trong stream-lib</a>, cách sử dụng số bit còn trống để ước lượng.</li>
+<li>Python, <a href="https://docs.python.org/3/library/hashlib.html" target="_blank" rel="noopener noreferrer">hashlib và giao diện BLAKE2</a>, cách cố định kích thước kết quả và khóa cho thí nghiệm.</li>
+<li>Python, <a href="https://docs.python.org/3/library/math.html" target="_blank" rel="noopener noreferrer">math.log và logarit tự nhiên</a>, hàm dùng trong phép ước lượng.</li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-04-phan-trang-sqlite-bang-con-tro-khi-du-lieu-thay-doi/">Phân trang SQLite bằng con trỏ khi dữ liệu thay đổi
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-04-phan-trang-sqlite-bang-con-tro-khi-du-lieu-thay-doi/">Phân trang SQLite bằng con trỏ khi dữ liệu thay đổi
+</a>
+          <span class="float-end post-date">04/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/">Vì sao SQL JOIN làm tăng doanh thu? Gộp theo đơn hàng trước khi nối
+</a>
+          <span class="float-end post-date">03/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/">Gộp p95 độ trễ của nhiều máy bằng histogram
+</a>
+          <span class="float-end post-date">02/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/">Ước lượng tỷ lệ lỗi từ log lấy mẫu phân tầng bằng Python
+</a>
+          <span class="float-end post-date">30/11/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-29-gop-phuong-sai-nhieu-tep-log-welford-python/">Gộp phương sai từ nhiều tệp log bằng Welford và Python
+</a>
+          <span class="float-end post-date">29/11/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/">Đếm người dùng khác nhau từ nhiều máy bằng bitmap và Linear Counting
+</a>
+      </li><li>
+        <a href="/blog/2026-12-04-phan-trang-sqlite-bang-con-tro-khi-du-lieu-thay-doi/">Phân trang SQLite bằng con trỏ khi dữ liệu thay đổi
+</a>
+      </li><li>
+        <a href="/blog/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/">Vì sao SQL JOIN làm tăng doanh thu? Gộp theo đơn hàng trước khi nối
+</a>
+      </li><li>
+        <a href="/blog/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/">Gộp p95 độ trễ của nhiều máy bằng histogram
+</a>
+      </li><li>
+        <a href="/blog/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/">Tính Average Precision khi nhiều dự đoán đồng điểm
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine-Learning">
+            Machine-Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
+            Llm<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Vật Lý Lượng Tử">
+            Vật Lý Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
