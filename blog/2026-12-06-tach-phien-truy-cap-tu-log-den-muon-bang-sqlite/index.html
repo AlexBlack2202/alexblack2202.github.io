@@ -1,0 +1,614 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tách phiên truy cập từ log đến muộn bằng SQLite - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Tách phiên truy cập bằng LAG và tổng cộng dồn trong SQLite. Tính tay vì sao thêm một cú nhấp lại giảm số phiên, rồi kiểm tra tác động của ngưỡng nghỉ." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Tách phiên truy cập từ log đến muộn bằng SQLite">
+<meta property="og:description" content="Tách phiên truy cập bằng LAG và tổng cộng dồn trong SQLite. Tính tay vì sao thêm một cú nhấp lại giảm số phiên, rồi kiểm tra tác động của ngưỡng nghỉ.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/cover-v1-1200_hu_94357c97598ab715.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tách phiên truy cập từ log đến muộn bằng SQLite">
+<meta name="twitter:description" content="Tách phiên truy cập bằng LAG và tổng cộng dồn trong SQLite. Tính tay vì sao thêm một cú nhấp lại giảm số phiên, rồi kiểm tra tác động của ngưỡng nghỉ.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/cover-v1-1200_hu_94357c97598ab715.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-06T11:46:00&#43;07:00"><meta property="article:modified_time" content="2026-12-06T11:46:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-06T11:46:00+07:00","datePublished":"2026-12-06T11:46:00+07:00","description":"Tách phiên truy cập bằng LAG và tổng cộng dồn trong SQLite. Tính tay vì sao thêm một cú nhấp lại giảm số phiên, rồi kiểm tra tác động của ngưỡng nghỉ.","headline":"Tách phiên truy cập từ log đến muộn bằng SQLite","image":["https://www.phamduytung.com/site-images/posts/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/cover-v1-1200_hu_94357c97598ab715.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/","wordCount":3886},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/","name":"Tách phiên truy cập từ log đến muộn bằng SQLite","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=T%c3%a1ch%20phi%c3%aan%20truy%20c%e1%ba%adp%20t%e1%bb%ab%20log%20%c4%91%e1%ba%bfn%20mu%e1%bb%99n%20b%e1%ba%b1ng%20SQLite&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Tách phiên truy cập từ log đến muộn bằng SQLite</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/cover-v1-1200_hu_94357c97598ab715.webp" alt="Tách phiên truy cập từ log đến muộn bằng SQLite" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/cover-v1-1200_hu_2f15a2c2542b3264.webp 480w, /site-images/posts/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/cover-v1-1200_hu_b50ed540560972a4.webp 768w, /site-images/posts/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/cover-v1-1200_hu_94357c97598ab715.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Tách phiên truy cập từ log đến muộn bằng SQLite
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-06 11:46:00 &#43;0700 &#43;07.">
+    06/12/2026
+  </span><span class="post-reading-time">
+    19 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Cuối buổi sáng, báo cáo ghi An đã ghé trang web ba lần. Đến trưa, điện thoại của An nối mạng, gửi thêm đúng một cú nhấp còn nằm trong bộ nhớ. Bạn chạy lại báo cáo. Lịch sử có thêm một dòng, nhưng An chỉ còn <strong>hai phiên truy cập</strong>. Nếu phải giải thích với người vừa nhận con số ba, bạn sẽ chỉ cho họ dòng nào?</p>
+<p>Hãy đánh dấu các phút 0, 4, 19, 23 và 45 lên giấy. Nối hai dấu liền kề nếu chúng cách nhau nhiều nhất mười phút. Bây giờ thêm một dấu ở phút 12. Hai cụm ban đầu bỗng chạm nhau qua dấu mới. Đó là toàn bộ cơ chế của bài này. Mình sẽ dựng lại nó bằng SQLite, thay ngưỡng để xem khi nào chiếc cầu biến mất, rồi kiểm tra xem có thể biết số phiên thay đổi bao nhiêu mà chỉ cần nhìn hai hàng xóm của cú nhấp mới hay không.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#nhật-ký-ghi-được-cú-nhấp-còn-phiên-là-thứ-mình-phải-định-nghĩa">Nhật ký ghi được cú nhấp, còn phiên là thứ mình phải định nghĩa</a></li>
+        <li><a href="#lần-theo-một-người-đánh-dấu-chỗ-phải-nhấc-bút">Lần theo một người, đánh dấu chỗ phải nhấc bút</a></li>
+        <li><a href="#hai-người-cách-nhau-một-phút-có-thể-chẳng-liên-quan-gì-tới-nhau">Hai người cách nhau một phút có thể chẳng liên quan gì tới nhau</a></li>
+        <li><a href="#cho-sqlite-làm-đúng-ba-việc-vừa-làm-trên-giấy">Cho SQLite làm đúng ba việc vừa làm trên giấy</a></li>
+        <li><a href="#thay-một-giả-định-để-xem-chiếc-cầu-còn-đứng-không">Thay một giả định để xem chiếc cầu còn đứng không</a></li>
+        <li><a href="#có-cần-quét-lại-toàn-bộ-lịch-sử-chỉ-để-biết-số-phiên-tăng-hay-giảm">Có cần quét lại toàn bộ lịch sử chỉ để biết số phiên tăng hay giảm?</a></li>
+        <li><a href="#đừng-lấy-số-thứ-tự-làm-căn-cước-vĩnh-viễn-của-phiên">Đừng lấy số thứ tự làm căn cước vĩnh viễn của phiên</a></li>
+        <li><a href="#khi-nào-được-ghi-con-số-cuối-cùng-vào-báo-cáo">Khi nào được ghi con số cuối cùng vào báo cáo?</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="nhật-ký-ghi-được-cú-nhấp-còn-phiên-là-thứ-mình-phải-định-nghĩa">Nhật ký ghi được cú nhấp, còn phiên là thứ mình phải định nghĩa<a class="anchor ms-1" href="#nhật-ký-ghi-được-cú-nhấp-còn-phiên-là-thứ-mình-phải-định-nghĩa"><i class="fas fa-link"></i></a></h2>
+<p>Một dòng trong ví dụ chỉ cho biết mã sự kiện, mã người dùng và phút xảy ra. Nó không ghi An đóng trình duyệt lúc nào. Có thể An để máy trên bàn rồi quay lại, cũng có thể An mở hai tab cùng lúc. Mình chọn một quy tắc phục vụ việc phân tích: trong lịch sử <strong>của cùng một người</strong>, hai sự kiện liên tiếp thuộc cùng phiên nếu khoảng nghỉ giữa chúng nhỏ hơn hoặc bằng mười phút. Khoảng nghỉ lớn hơn mười phút mở một phiên mới. Sự kiện đầu tiên của người đó luôn mở phiên.</p>
+<p>Cụm “liên tiếp” đáng được khoanh tròn. Giả sử An nhấp ở phút 0, 8, 16 rồi 24. Mỗi bước nghỉ tám phút, vậy cả bốn dòng thuộc một phiên dù dòng đầu và dòng cuối cách nhau hai mươi bốn phút. Nếu cứ lấy mười phút kể từ lúc mở trang đầu làm một khung cố định, bạn sẽ cắt chuỗi này theo một quy tắc khác. Cũng chẳng có gì trong nhật ký chứng minh An đã chăm chú nhìn màn hình suốt hai mươi bốn phút. Ta chỉ biết những thời điểm xuất hiện dấu vết.</p>
+<p>Phút trong bài là số nguyên tính từ một mốc chung, đưa vào để có thể trừ bằng tay. Mình giả định mã sự kiện duy nhất và cùng một mã người đại diện cho cùng một đối tượng trong suốt lượt tính. Dòng gửi lại giữ nguyên mã cần được nhận diện ở bước nhập dữ liệu. Hai cú nhấp thật trong cùng một phút vẫn được phép có hai mã khác nhau. Nếu hệ thống của bạn ghi thời gian chính xác đến giây, so sánh bằng giây trước khi định dạng để hiển thị; làm tròn từng thời điểm sang phút có thể đẩy một khoảng nghỉ sang phía bên kia của ngưỡng.</p>
+<h2 id="lần-theo-một-người-đánh-dấu-chỗ-phải-nhấc-bút">Lần theo một người, đánh dấu chỗ phải nhấc bút<a class="anchor ms-1" href="#lần-theo-một-người-đánh-dấu-chỗ-phải-nhấc-bút"><i class="fas fa-link"></i></a></h2>
+<p>Quay lại năm thời điểm ban đầu của An. Từ 0 tới 4 có bốn phút, ta nối. Từ 4 tới 19 có mười lăm phút, ta nhấc bút và bắt đầu một nét mới ở 19. Từ 19 tới 23 lại có bốn phút nên nối tiếp. Khoảng cuối từ 23 tới 45 dài hai mươi hai phút, phải nhấc bút lần nữa. Có hai lần nhấc bút ở giữa và một lần đặt bút ở đầu, thành ba nét. Mỗi nét đại diện cho một phiên.</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: right">Phút của An</th>
+					<th style="text-align: right">Phút trước đó</th>
+					<th style="text-align: right">Khoảng nghỉ</th>
+					<th>Mở phiên?</th>
+					<th style="text-align: right">Số thứ tự phiên</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">Chưa có</td>
+					<td style="text-align: right">—</td>
+					<td>Có</td>
+					<td style="text-align: right">1</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">4</td>
+					<td>Không</td>
+					<td style="text-align: right">1</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">19</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">15</td>
+					<td>Có</td>
+					<td style="text-align: right">2</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">23</td>
+					<td style="text-align: right">19</td>
+					<td style="text-align: right">4</td>
+					<td>Không</td>
+					<td style="text-align: right">2</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">45</td>
+					<td style="text-align: right">23</td>
+					<td style="text-align: right">22</td>
+					<td>Có</td>
+					<td style="text-align: right">3</td>
+			</tr>
+	</tbody>
+</table>
+<p>Bây giờ đặt dòng đến muộn vào đúng thời điểm nó xảy ra, giữa 4 và 19. Ngón tay từ 4 đi tới 12 mất tám phút rồi đi từ 12 tới 19 mất bảy phút. Hai quãng ấy đều nối được. Riêng khoảng cách 15 phút mà ta từng dùng làm bằng chứng tách phiên đã biến mất khỏi <strong>danh sách các cặp liền kề</strong>, dù cả hai thời điểm 4 và 19 vẫn còn nguyên trong bảng. Đây là chi tiết dễ bỏ qua khi một hệ thống chỉ biết cộng thêm một đơn vị cho mỗi dòng mới.</p>
+<p><img src="/images/posts/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/cau-noi.svg" alt="Trục phút của An trước và sau khi nhận sự kiện 12. Khoảng nghỉ 15 phút giữa 4 và 19 được thay bằng hai khoảng 8 và 7 phút." class="img-fluid" loading="lazy" decoding="async"></p>
+<p><em>Đọc từ trái sang phải ở hai hàng. Nét ngắt giữa 4 và 19 ở hàng trên thành một nét liền qua 12 ở hàng dưới. Phút 45 vẫn nằm riêng.</em></p>
+<p>Ta có thể viết lại phép đếm nét cho một người có ít nhất một sự kiện. Gọi các thời điểm đã xếp là t₁ đến tₙ và ngưỡng nghỉ là g. Mỗi cặp liền kề đóng góp một nếu phải nhấc bút, bằng không nếu đi tiếp. Vậy:</p>
+$$
+S = 1 + \sum_{i=2}^{n}\mathbf{1}\{t_i-t_{i-1}>g\}.
+$$<p>S đếm phiên, còn các hiệu thời gian và g cùng tính theo phút. Ký hiệu bên trong tổng hỏi một câu đúng hoặc sai. Trước khi chèn dòng mới, bốn câu trả lời lần lượt là 0, 1, 0, 1. Sau khi chèn, năm câu trả lời là 0, 0, 0, 0, 1. Thêm lần đặt bút đầu tiên, kết quả chuyển từ ba sang hai. Nếu người dùng chưa có dòng nào thì chưa đặt bút, kết quả bằng không. Trường hợp rỗng này quan trọng khi bạn viết báo cáo trên danh sách tài khoản, vì bảng sự kiện tự nó chỉ chứa những ai đã phát sinh hoạt động.</p>
+<h2 id="hai-người-cách-nhau-một-phút-có-thể-chẳng-liên-quan-gì-tới-nhau">Hai người cách nhau một phút có thể chẳng liên quan gì tới nhau<a class="anchor ms-1" href="#hai-người-cách-nhau-một-phút-có-thể-chẳng-liên-quan-gì-tới-nhau"><i class="fas fa-link"></i></a></h2>
+<p>Trước khi chuyển qua SQL, mình đưa thêm Bình vào ví dụ. Bình nhấp ở phút 10 và 20. Hai thời điểm cách nhau đúng mười phút nên thuộc cùng phiên theo quy ước đã chọn. Nếu chạy toàn bộ log qua một phép sắp theo thời gian, sự kiện của Bình ở phút 10 sẽ chen vào chỗ trống giữa 4 và 19 của An. Một người lạ vô tình trở thành chiếc cầu cho An ngay cả trước khi điện thoại An gửi nốt dữ liệu. Việc sắp xếp đúng thời gian chưa đủ; cần chọn đúng lịch sử để so sánh.</p>
+<p>Trong SQL, PARTITION BY who đặt mỗi người vào một dãy riêng. ORDER BY minute, eid xếp từng dãy theo thời điểm rồi theo mã để có một thứ tự xác định khi nhiều cú nhấp trùng phút. Với quy tắc tách bằng khoảng nghỉ, đổi chỗ hai mã ở cùng phút không làm thay đổi số phiên. Nhưng nếu bạn xuất chi tiết theo từng sự kiện để đối soát hoặc lấy thêm thuộc tính của cú nhấp đầu phiên, một thứ tự xác định sẽ giúp hai lần chạy chọn cùng một dòng.</p>
+<p>Mình cố ý giữ dấu lớn hơn nghiêm ngặt trong câu hỏi mở phiên. Nếu tài liệu sản phẩm quy định “sau đúng mười phút im lặng thì phiên đã hết”, bạn có thể cần dùng lớn hơn hoặc bằng. Chỉ một dấu bằng đã đổi hai dòng của Bình từ một phiên thành hai. Không có phép đo nào trên bảng hiện tại chọn hộ được quy ước này. Hãy ghi nó vào định nghĩa chỉ số, rồi giữ một ca kiểm ở đúng biên để lần sửa sau không làm đổi số liệu lịch sử một cách âm thầm.</p>
+<h2 id="cho-sqlite-làm-đúng-ba-việc-vừa-làm-trên-giấy">Cho SQLite làm đúng ba việc vừa làm trên giấy<a class="anchor ms-1" href="#cho-sqlite-làm-đúng-ba-việc-vừa-làm-trên-giấy"><i class="fas fa-link"></i></a></h2>
+<p>Trước hết, hàm cửa sổ LAG lấy phút của dòng đứng ngay trước dòng hiện tại trong lịch sử của người đó. Sau đó ta ghi 1 vào cột starts nếu đang đặt bút lần đầu hoặc gặp một khoảng nghỉ đủ dài, các dòng khác ghi 0. Cuối cùng, cộng cột starts từ đầu dãy tới dòng hiện tại. Đó chính là số thứ tự phiên ở cột cuối bảng tính tay. Đến đây mới nhóm theo người và số phiên để lấy phút đầu, phút cuối và số cú nhấp.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">import</span> <span class="nn">sqlite3</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">combinations</span><span class="p">,</span> <span class="n">permutations</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="n">db</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">&#34;:memory:&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;&#34;&#34;CREATE TABLE click (
+</span></span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="s2">    eid INTEGER PRIMARY KEY, who TEXT NOT NULL, minute INTEGER NOT NULL
+</span></span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="s2">)&#34;&#34;&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="n">initial</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">1</span><span class="p">,</span> <span class="s2">&#34;An&#34;</span><span class="p">,</span> <span class="mi">0</span><span class="p">),</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="s2">&#34;An&#34;</span><span class="p">,</span> <span class="mi">4</span><span class="p">),</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="s2">&#34;An&#34;</span><span class="p">,</span> <span class="mi">19</span><span class="p">),</span> <span class="p">(</span><span class="mi">4</span><span class="p">,</span> <span class="s2">&#34;An&#34;</span><span class="p">,</span> <span class="mi">23</span><span class="p">),</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">           <span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="s2">&#34;An&#34;</span><span class="p">,</span> <span class="mi">45</span><span class="p">),</span> <span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="s2">&#34;Binh&#34;</span><span class="p">,</span> <span class="mi">10</span><span class="p">),</span> <span class="p">(</span><span class="mi">7</span><span class="p">,</span> <span class="s2">&#34;Binh&#34;</span><span class="p">,</span> <span class="mi">20</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="n">late</span> <span class="o">=</span> <span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="s2">&#34;An&#34;</span><span class="p">,</span> <span class="mi">12</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">executemany</span><span class="p">(</span><span class="s2">&#34;INSERT INTO click VALUES (?, ?, ?)&#34;</span><span class="p">,</span> <span class="n">initial</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">
+</span></span><span class="line"><span class="ln">13</span><span class="cl"><span class="n">sql</span> <span class="o">=</span> <span class="s2">&#34;&#34;&#34;
+</span></span></span><span class="line"><span class="ln">14</span><span class="cl"><span class="s2">WITH neighbors AS (
+</span></span></span><span class="line"><span class="ln">15</span><span class="cl"><span class="s2">    SELECT *, lag(minute) OVER (
+</span></span></span><span class="line"><span class="ln">16</span><span class="cl"><span class="s2">        PARTITION BY who ORDER BY minute, eid
+</span></span></span><span class="line"><span class="ln">17</span><span class="cl"><span class="s2">    ) AS prev
+</span></span></span><span class="line"><span class="ln">18</span><span class="cl"><span class="s2">    FROM click
+</span></span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="s2">), boundaries AS (
+</span></span></span><span class="line"><span class="ln">20</span><span class="cl"><span class="s2">    SELECT *, CASE WHEN prev IS NULL OR minute - prev &gt; :gap
+</span></span></span><span class="line"><span class="ln">21</span><span class="cl"><span class="s2">                   THEN 1 ELSE 0 END AS starts
+</span></span></span><span class="line"><span class="ln">22</span><span class="cl"><span class="s2">    FROM neighbors
+</span></span></span><span class="line"><span class="ln">23</span><span class="cl"><span class="s2">), labeled AS (
+</span></span></span><span class="line"><span class="ln">24</span><span class="cl"><span class="s2">    SELECT *, sum(starts) OVER (
+</span></span></span><span class="line"><span class="ln">25</span><span class="cl"><span class="s2">        PARTITION BY who ORDER BY minute, eid
+</span></span></span><span class="line"><span class="ln">26</span><span class="cl"><span class="s2">        ROWS BETWEEN UNBOUNDED PRECEDING AND CURRENT ROW
+</span></span></span><span class="line"><span class="ln">27</span><span class="cl"><span class="s2">    ) AS session_no
+</span></span></span><span class="line"><span class="ln">28</span><span class="cl"><span class="s2">    FROM boundaries
+</span></span></span><span class="line"><span class="ln">29</span><span class="cl"><span class="s2">)
+</span></span></span><span class="line"><span class="ln">30</span><span class="cl"><span class="s2">SELECT who, session_no, min(minute), max(minute), count(*)
+</span></span></span><span class="line"><span class="ln">31</span><span class="cl"><span class="s2">FROM labeled GROUP BY who, session_no ORDER BY who, session_no
+</span></span></span><span class="line"><span class="ln">32</span><span class="cl"><span class="s2">&#34;&#34;&#34;</span>
+</span></span><span class="line"><span class="ln">33</span><span class="cl"><span class="k">def</span> <span class="nf">report</span><span class="p">(</span><span class="n">gap</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">34</span><span class="cl">    <span class="k">return</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">sql</span><span class="p">,</span> <span class="p">{</span><span class="s2">&#34;gap&#34;</span><span class="p">:</span> <span class="n">gap</span><span class="p">})</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">35</span><span class="cl">
+</span></span><span class="line"><span class="ln">36</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;SQLite&#34;</span><span class="p">,</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">sqlite_version</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">37</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;before&#34;</span><span class="p">,</span> <span class="n">report</span><span class="p">(</span><span class="mi">10</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">38</span><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;INSERT INTO click VALUES (?, ?, ?)&#34;</span><span class="p">,</span> <span class="n">late</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">39</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;after&#34;</span><span class="p">,</span> <span class="n">report</span><span class="p">(</span><span class="mi">10</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">40</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;gap=7&#34;</span><span class="p">,</span> <span class="n">report</span><span class="p">(</span><span class="mi">7</span><span class="p">))</span>
+</span></span></code></pre></div><p>Bạn có thể chép hai khối Python trong bài vào cùng một tệp và chạy lần lượt. Ở lần chạy với SQLite 3.53.1, trước khi thêm phút 12, kết quả cho An là ba khoảng [0, 4], [19, 23] và [45, 45], số dòng lần lượt là 2, 2 và 1. Sau khi chèn, hai khoảng là [0, 23] có 5 dòng và [45, 45] có 1 dòng. Bình vẫn giữ [10, 20] với 2 dòng. Chỉ An có một sự kiện mới nên một thay đổi ở kết quả của Bình sẽ là đầu mối để tìm lỗi ở bước chia theo người.</p>
+<p>Có hai lựa chọn nhỏ trong truy vấn giúp việc kiểm dễ hơn. Khung ROWS của phép cộng ghi rõ rằng tổng kết thúc <strong>ở dòng đang xét</strong>. Các cột minute và eid trong hai cửa sổ có cùng thứ tự nên phép lấy dòng trước và phép cộng đều đang đọc cùng cuốn sổ. Còn các biểu thức WITH cho phép dừng ở từng bước. Bạn có thể thay SELECT cuối bằng việc chọn các dòng của An từ boundaries, xếp theo phút và mã. Bạn sẽ nhìn thẳng vào cờ mở phiên của dòng 19 trước khi nghi ngờ hàm GROUP BY.</p>
+<p>Trong kết quả có một phiên [45, 45]. Nếu lấy phút cuối trừ phút đầu, độ dài quan sát được bằng không. Điều đó không nói rằng người dùng đã rời đi ngay tại phút 45. Hệ thống chỉ thấy một mốc thời gian. Có nơi muốn báo cả thời điểm hết hạn suy đoán là phút 55. Hai cách trình bày trả lời hai câu hỏi khác nhau. Với dữ liệu trên, mình chỉ báo từ lần nhấp đầu đến lần nhấp cuối và giữ thêm số sự kiện để dòng có một cú nhấp không bị hiểu nhầm là một bản ghi thiếu.</p>
+<h2 id="thay-một-giả-định-để-xem-chiếc-cầu-còn-đứng-không">Thay một giả định để xem chiếc cầu còn đứng không<a class="anchor ms-1" href="#thay-một-giả-định-để-xem-chiếc-cầu-còn-đứng-không"><i class="fas fa-link"></i></a></h2>
+<p>Giữ nguyên tám bản ghi, hạ ngưỡng từ mười xuống bảy phút. Khoảng từ 4 tới 12 dài tám phút, nay buộc ta nhấc bút. Khoảng từ 12 tới 19 dài đúng bảy phút, vẫn được nối. SQLite cho An ba khoảng [0, 4], [12, 23] và [45, 45]. Bình cũng thay đổi, thành hai phiên đơn ở phút 10 và 20. Sự kiện 12 còn đó nhưng bây giờ chỉ nới đầu phiên của cụm bên phải, thay vì kéo hai cụm vào nhau như lúc đầu.</p>
+<p>Thử tưởng tượng bạn cần giải thích cho người quản lý vì sao tỷ lệ phiên có nhiều hơn một tương tác đổi sau khi đội phân tích cập nhật ngưỡng. Đếm trực tiếp trên kết quả sau khi có dòng 12: ở ngưỡng mười, hai trong ba phiên của cả hai người có ít nhất hai cú nhấp. Ở ngưỡng bảy, hai trong năm phiên đạt điều kiện. Tử số vẫn bằng hai trong khi mẫu số đổi từ ba sang năm. Không cần một thay đổi hành vi nào từ An hay Bình để tỷ lệ hiển thị đi xuống. Quy tắc phân nhóm là một phần của định nghĩa dữ liệu đầu vào cho chỉ số ấy.</p>
+<p>Quy tắc này còn có một tính chất để tự kiểm: với <strong>cùng một tập sự kiện</strong>, tăng ngưỡng chỉ có thể giữ nguyên hoặc giảm số phiên vì mỗi nét đã nối vẫn tiếp tục nối. Tăng số sự kiện lại không có tính chất một chiều như thế. Một cú nhấp cách xa tất cả phần còn lại sẽ mở thêm một phiên, cú nhấp nằm trong một cụm có thể giữ nguyên số phiên, còn cú nhấp ở phút 12 đã làm giảm số phiên. Khi vẽ đường số phiên theo ngày nhận log, bạn cần biết mình đang đổi tập dữ liệu hay đổi cấu hình ngưỡng.</p>
+<h2 id="có-cần-quét-lại-toàn-bộ-lịch-sử-chỉ-để-biết-số-phiên-tăng-hay-giảm">Có cần quét lại toàn bộ lịch sử chỉ để biết số phiên tăng hay giảm?<a class="anchor ms-1" href="#có-cần-quét-lại-toàn-bộ-lịch-sử-chỉ-để-biết-số-phiên-tăng-hay-giảm"><i class="fas fa-link"></i></a></h2>
+<p>Lấy ví dụ gốc và dùng ngón tay che hết bảng trừ 4, 12 và 19. Trước khi chèn, quyết định ở 19 chỉ dựa vào 4. Sau khi chèn, ta phải có quyết định mới tại 12 dựa vào 4, đồng thời xét lại quyết định tại 19 dựa vào 12. Dòng 23 vẫn nhìn lại 19 như cũ, dòng 45 vẫn nhìn lại 23 như cũ. Mọi cặp nằm ngoài vùng chèn giữ nguyên. Do đó, với một lần chèn cho một người, ta có thể lấy số cờ mới ở vùng này trừ số cờ cũ ở cùng vùng.</p>
+<p><img src="/images/posts/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/ba-co.svg" alt="Ba quyết định tại khoảng giữa phút 4 và 19. Cờ cũ ở 19 bằng 1, cờ mới ở 12 và 19 đều bằng 0 khi nghỉ tối đa 10 phút." class="img-fluid" loading="lazy" decoding="async"></p>
+<p><em>Đếm các cờ trong mỗi hàng trước khi tính hiệu. Ở ngưỡng mười, bạn đổi một cờ mở phiên lấy hai cờ đi tiếp. Ở ngưỡng bảy, một trong hai cờ mới bật lại.</em></p>
+<p>Với 4 và 19, cờ cũ bằng một vì khoảng nghỉ mười lăm phút. Hai cờ mới bằng không ở ngưỡng mười, vậy cục bộ ta bớt đúng một phiên. Đổi sang ngưỡng bảy, cờ mới ở 12 bằng một, cờ ở 19 bằng không; số cờ vùng ấy bằng trước nên việc chèn không làm đổi tổng số phiên ở ngưỡng này. Lập luận không dựa trên số lượng sự kiện của An ở tuần trước. Nó dựa trên việc mỗi cờ chỉ nhìn đúng một hàng xóm liền trước, một điều kiện bạn phải xem lại nếu định thêm quy tắc “mỗi phiên dài tối đa một giờ”.</p>
+<p>Chèn vào đầu lịch sử thì sao? Sự kiện mới trở thành điểm đầu và luôn mở phiên. Nếu đã có dòng bên phải, dòng ấy từng là điểm đầu, bây giờ phải xét khoảng cách tới sự kiện mới. Nếu chưa có dòng bên phải thì xóa khỏi phép tính cả phần cờ cũ lẫn phần xét lại hàng xóm phải. Khối mã dưới viết tường minh từng trường hợp bằng các điều kiện, rồi so kết quả với cách sắp toàn bộ dãy và đếm lại. Trong hàm tính thay đổi cục bộ, dữ liệu chỉ là thời điểm nên ta đặt điểm mới ngay trước mọi điểm cùng phút. Các điểm trùng phút luôn nằm cùng phiên với ngưỡng không âm; thứ tự giữa chúng không ảnh hưởng phép đếm ở đây.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="k">def</span> <span class="nf">count_sessions</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">gap</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">    <span class="n">ordered</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">times</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">    <span class="k">return</span> <span class="nb">int</span><span class="p">(</span><span class="nb">bool</span><span class="p">(</span><span class="n">ordered</span><span class="p">))</span> <span class="o">+</span> <span class="nb">sum</span><span class="p">(</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">        <span class="n">b</span> <span class="o">-</span> <span class="n">a</span> <span class="o">&gt;</span> <span class="n">gap</span> <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">ordered</span><span class="p">,</span> <span class="n">ordered</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">    <span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="k">def</span> <span class="nf">local_change</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">gap</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="n">left</span> <span class="o">=</span> <span class="nb">max</span><span class="p">((</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">times</span> <span class="k">if</span> <span class="n">x</span> <span class="o">&lt;</span> <span class="n">t</span><span class="p">),</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">    <span class="n">right</span> <span class="o">=</span> <span class="nb">min</span><span class="p">((</span><span class="n">x</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">times</span> <span class="k">if</span> <span class="n">x</span> <span class="o">&gt;=</span> <span class="n">t</span><span class="p">),</span> <span class="n">default</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">    <span class="k">return</span> <span class="p">(</span><span class="nb">int</span><span class="p">(</span><span class="n">left</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">t</span> <span class="o">-</span> <span class="n">left</span> <span class="o">&gt;</span> <span class="n">gap</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">            <span class="o">+</span> <span class="nb">int</span><span class="p">(</span><span class="n">right</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">right</span> <span class="o">-</span> <span class="n">t</span> <span class="o">&gt;</span> <span class="n">gap</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">            <span class="o">-</span> <span class="nb">int</span><span class="p">(</span><span class="n">right</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="p">(</span><span class="n">left</span> <span class="ow">is</span> <span class="kc">None</span> <span class="ow">or</span> <span class="n">right</span> <span class="o">-</span> <span class="n">left</span> <span class="o">&gt;</span> <span class="n">gap</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">
+</span></span><span class="line"><span class="ln">14</span><span class="cl"><span class="n">checks</span> <span class="o">=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl"><span class="k">for</span> <span class="n">size</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">7</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">    <span class="k">for</span> <span class="n">times</span> <span class="ow">in</span> <span class="n">combinations</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">6</span><span class="p">),</span> <span class="n">size</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">        <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">7</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">            <span class="k">for</span> <span class="n">gap</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">                <span class="n">actual</span> <span class="o">=</span> <span class="n">count_sessions</span><span class="p">((</span><span class="o">*</span><span class="n">times</span><span class="p">,</span> <span class="n">t</span><span class="p">),</span> <span class="n">gap</span><span class="p">)</span> <span class="o">-</span> <span class="n">count_sessions</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">gap</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">                <span class="k">assert</span> <span class="n">actual</span> <span class="o">==</span> <span class="n">local_change</span><span class="p">(</span><span class="n">times</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">gap</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">                <span class="n">checks</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;local checks&#34;</span><span class="p">,</span> <span class="n">checks</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">
+</span></span><span class="line"><span class="ln">24</span><span class="cl"><span class="n">expected</span> <span class="o">=</span> <span class="n">report</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl"><span class="k">for</span> <span class="n">tail</span> <span class="ow">in</span> <span class="n">permutations</span><span class="p">([</span><span class="n">initial</span><span class="p">[</span><span class="mi">2</span><span class="p">],</span> <span class="n">initial</span><span class="p">[</span><span class="mi">3</span><span class="p">],</span> <span class="n">late</span><span class="p">]):</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">    <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;DELETE FROM click&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">    <span class="n">db</span><span class="o">.</span><span class="n">executemany</span><span class="p">(</span><span class="s2">&#34;INSERT INTO click VALUES (?, ?, ?)&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">                   <span class="p">[</span><span class="o">*</span><span class="n">initial</span><span class="p">[:</span><span class="mi">2</span><span class="p">],</span> <span class="o">*</span><span class="n">initial</span><span class="p">[</span><span class="mi">4</span><span class="p">:],</span> <span class="o">*</span><span class="n">tail</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">    <span class="k">assert</span> <span class="n">report</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span> <span class="o">==</span> <span class="n">expected</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;arrival orders&#34;</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span>
+</span></span></code></pre></div><p>Chương trình in <code>local checks 1344</code> và <code>arrival orders 6</code>. Phần đầu duyệt các tập con của sáu mốc nguyên từ 0 tới 5, chèn thêm một mốc từ 0 tới 6 rồi thử ba ngưỡng 0, 1 và 2. Có cả lịch sử rỗng, chèn sau cùng và chèn trùng một mốc đã có. Mỗi ca so sự thay đổi cục bộ với chênh lệch của hai lần đếm toàn bộ. Phần sau thay đổi thứ tự nhập của ba dòng rồi chạy lại truy vấn SQL trên bảng đầy đủ. Cả sáu cách nhập đều trả về cùng danh sách phiên. Kết quả này kiểm việc sắp theo thời gian xảy ra trong câu SQL; nó chưa kiểm một hệ xử lý trực tuyến có chính sách loại dữ liệu đến muộn.</p>
+<p>Bạn để ý hàm local_change còn duyệt các thời điểm để tìm hàng xóm. Phép thử kiểm <strong>số quyết định cần xét lại</strong>, không chứng minh thời gian chạy là hằng số. Muốn tìm hàng xóm nhanh trong bảng lớn, bạn cần tổ chức dữ liệu theo người, thời điểm và mã để tìm bản ghi gần nhất ở mỗi phía. Nếu duy trì cả bảng tổng hợp phiên, việc biết số phiên giảm một cũng chưa cập nhật được phút đầu, phút cuối, số dòng và các khóa tham chiếu của phiên đã gộp. Trước khi tối ưu, giữ phiên bản đếm lại làm đối chứng; chỉ so tổng toàn hệ thống có thể bỏ lọt lỗi gộp sai người.</p>
+<h2 id="đừng-lấy-số-thứ-tự-làm-căn-cước-vĩnh-viễn-của-phiên">Đừng lấy số thứ tự làm căn cước vĩnh viễn của phiên<a class="anchor ms-1" href="#đừng-lấy-số-thứ-tự-làm-căn-cước-vĩnh-viễn-của-phiên"><i class="fas fa-link"></i></a></h2>
+<p>Dòng ở phút 45 không dịch chuyển, không nhận thêm sự kiện và cũng không đổi hai đầu mút. Trước khi có phút 12 nó thuộc phiên số 3, sau đó thuộc phiên số 2. Tổng cộng dồn cho bạn một nhãn tiện GROUP BY trong <strong>một lần tính</strong>. Nếu hệ thống bên ngoài đã lưu cặp “An, phiên số 2” để chỉ đoạn [19, 23], đọc lại theo số thứ tự sau cập nhật sẽ gặp chính phiên đơn ở phút 45. Lỗi này không làm lệch tổng nào trong báo cáo nhưng lại đưa người dùng đến sai lịch sử khi bấm xem chi tiết.</p>
+<p>Có vài cách xử lý tùy mục đích. Một bản xuất bàn giao có thể giữ nguyên ảnh chụp và đánh số bên trong bản xuất ấy. Một báo cáo cập nhật liên tục có thể ghi phiên bản kết quả và gửi thông tin thay thế hai phiên cũ bằng một phiên mới. Nếu cần truy vết từng cú nhấp, giữ mã sự kiện làm điểm tựa rồi tìm phiên chứa nó trong phiên bản đang xem. Dùng mã sự kiện đầu làm mã phiên có ích ở vài trường hợp, nhưng khi một dòng đến muộn nằm trước cả dòng đầu, chính mốc đó cũng đổi. Hãy thử chiến lược đặt khóa bằng ca phút 12 và một ca chèn trước phút 0 trước khi giao nó cho hệ thống khác.</p>
+<p>Khi đọc log theo nhiều trang hoặc nhiều đợt, còn một ranh giới khác. Nếu cuối đợt đầu của An là phút 4, đầu đợt sau là 12, khởi tạo lại toàn bộ trạng thái ở đầu đợt sau sẽ đánh dấu 12 mở phiên sai. Với dữ liệu đã sắp theo người và thời gian, có thể mang theo sự kiện cuối cùng và trạng thái phiên đang mở giữa hai đợt. Nếu hai đợt đọc hai phiên bản khác nhau của bảng, phép nối ranh giới này vẫn có thể bỏ sót sự kiện. Bạn có thể kiểm riêng vấn đề ấy qua bài <a href="/blog/2026-12-04-phan-trang-sqlite-bang-con-tro-khi-du-lieu-thay-doi/">phân trang SQLite bằng con trỏ và ảnh chụp dữ liệu</a>.</p>
+<h2 id="khi-nào-được-ghi-con-số-cuối-cùng-vào-báo-cáo">Khi nào được ghi con số cuối cùng vào báo cáo?<a class="anchor ms-1" href="#khi-nào-được-ghi-con-số-cuối-cùng-vào-báo-cáo"><i class="fas fa-link"></i></a></h2>
+<p>Truy vấn trong bài xử lý tập dòng đã có trong bảng ở lúc chạy. Một hệ thống đọc sự kiện khi chúng đến phải quyết định giữ trạng thái cho An bao lâu. Báo cáo cần hiện ngay có thể ghi kết quả tạm thời và cho phép sửa khi dòng 12 tới. Báo cáo cần chốt sớm có thể đặt giới hạn nhận dữ liệu muộn rồi ghi rõ phạm vi; nếu dòng 12 tới sau hạn, kết quả đã chốt và kết quả tính lại từ đầy đủ log có thể khác nhau. Khoảng nghỉ mười phút dùng để tách phiên không nói cho ta biết điện thoại sẽ mất bao lâu mới gửi nốt một sự kiện.</p>
+<p>Khi lấy số phiên làm đặc trưng cho mô hình, câu hỏi lại đổi thành “hệ thống <strong>đã biết gì tại thời điểm dự đoán</strong>?”. Giả sử mô hình chấm điểm sau phút 23 nhưng trước khi nhận dòng 12. Dùng báo cáo tính lại vào buổi trưa để giả lập đầu vào lúc đó sẽ đưa thông tin đến muộn vào quá khứ. Muốn tái hiện đúng, cần giữ cả thời điểm xảy ra lẫn thời điểm có thể đọc được sự kiện. Bài <a href="/blog/2026-11-27-cua-so-thoi-gian-sqlite-dac-trung-hoc-may-log-den-muon/">tính đặc trưng trên cửa sổ SQLite khi log đến muộn</a> minh họa cách hai trục thời gian dẫn tới hai tập dòng khác nhau.</p>
+<p>Trở lại câu hỏi của người nhận báo cáo buổi sáng, mình sẽ đưa họ xem đúng ba thời điểm: 4, 12 và 19. Trước khi điện thoại kết nối lại, khoảng nghỉ mười lăm phút là lý do mở phiên ở 19. Sau đó hai khoảng nghỉ tám và bảy phút đủ ngắn để nối lại. Log tăng một dòng, An giảm một phiên, còn lịch sử của Bình giữ nguyên. Nếu muốn hai người cùng thống nhất một con số, họ cần thống nhất cả ngưỡng nghỉ, cách xử lý đúng biên và thời điểm chốt dữ liệu.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li>SQLite, <a href="https://www.sqlite.org/windowfunctions.html" target="_blank" rel="noopener noreferrer">Window Functions</a>, định nghĩa LAG, thứ tự cửa sổ và khung ROWS.</li>
+<li>SQLite, <a href="https://www.sqlite.org/lang_with.html" target="_blank" rel="noopener noreferrer">The WITH Clause</a>, cách chia truy vấn thành các kết quả trung gian.</li>
+<li>Apache Beam, <a href="https://beam.apache.org/documentation/programming-guide/#session-windows" target="_blank" rel="noopener noreferrer">Session windows trong Programming Guide</a>, khái niệm nhóm sự kiện theo khóa và khoảng gián đoạn trong xử lý luồng.</li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/">Đếm người dùng khác nhau từ nhiều máy bằng bitmap và Linear Counting
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/">Đếm người dùng khác nhau từ nhiều máy bằng bitmap và Linear Counting
+</a>
+          <span class="float-end post-date">05/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-04-phan-trang-sqlite-bang-con-tro-khi-du-lieu-thay-doi/">Phân trang SQLite bằng con trỏ khi dữ liệu thay đổi
+</a>
+          <span class="float-end post-date">04/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/">Vì sao SQL JOIN làm tăng doanh thu? Gộp theo đơn hàng trước khi nối
+</a>
+          <span class="float-end post-date">03/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/">Gộp p95 độ trễ của nhiều máy bằng histogram
+</a>
+          <span class="float-end post-date">02/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/">Ước lượng tỷ lệ lỗi từ log lấy mẫu phân tầng bằng Python
+</a>
+          <span class="float-end post-date">30/11/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/">Tách phiên truy cập từ log đến muộn bằng SQLite
+</a>
+      </li><li>
+        <a href="/blog/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/">Đếm người dùng khác nhau từ nhiều máy bằng bitmap và Linear Counting
+</a>
+      </li><li>
+        <a href="/blog/2026-12-04-phan-trang-sqlite-bang-con-tro-khi-du-lieu-thay-doi/">Phân trang SQLite bằng con trỏ khi dữ liệu thay đổi
+</a>
+      </li><li>
+        <a href="/blog/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/">Vì sao SQL JOIN làm tăng doanh thu? Gộp theo đơn hàng trước khi nối
+</a>
+      </li><li>
+        <a href="/blog/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/">Gộp p95 độ trễ của nhiều máy bằng histogram
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">41</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
+            Llm<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Vật Lý Lượng Tử">
+            Vật Lý Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
