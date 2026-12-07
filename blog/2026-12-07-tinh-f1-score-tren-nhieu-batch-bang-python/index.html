@@ -1,0 +1,611 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tính F1-score trên nhiều batch bằng Python: vì sao thứ hạng mô hình bị đảo? - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Tính F1-score trên nhiều batch bằng cách gộp số lần dự đoán đúng, báo nhầm và bỏ sót. Thử trên tám hồ sơ để thấy trung bình F1 có thể đảo thứ hạng mô hình." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Tính F1-score trên nhiều batch bằng Python: vì sao thứ hạng mô hình bị đảo?">
+<meta property="og:description" content="Tính F1-score trên nhiều batch bằng cách gộp số lần dự đoán đúng, báo nhầm và bỏ sót. Thử trên tám hồ sơ để thấy trung bình F1 có thể đảo thứ hạng mô hình.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/cover-v1-1200_hu_c2578fc81d83cd50.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tính F1-score trên nhiều batch bằng Python: vì sao thứ hạng mô hình bị đảo?">
+<meta name="twitter:description" content="Tính F1-score trên nhiều batch bằng cách gộp số lần dự đoán đúng, báo nhầm và bỏ sót. Thử trên tám hồ sơ để thấy trung bình F1 có thể đảo thứ hạng mô hình.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/cover-v1-1200_hu_c2578fc81d83cd50.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-07T08:04:00&#43;07:00"><meta property="article:modified_time" content="2026-12-07T08:04:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-07T08:04:00+07:00","datePublished":"2026-12-07T08:04:00+07:00","description":"Tính F1-score trên nhiều batch bằng cách gộp số lần dự đoán đúng, báo nhầm và bỏ sót. Thử trên tám hồ sơ để thấy trung bình F1 có thể đảo thứ hạng mô hình.","headline":"Tính F1-score trên nhiều batch bằng Python: vì sao thứ hạng mô hình bị đảo?","image":["https://www.phamduytung.com/site-images/posts/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/cover-v1-1200_hu_c2578fc81d83cd50.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/","wordCount":3649},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/","name":"Tính F1-score trên nhiều batch bằng Python: vì sao thứ hạng mô hình bị đảo?","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=T%c3%adnh%20F1-score%20tr%c3%aan%20nhi%e1%bb%81u%20batch%20b%e1%ba%b1ng%20Python%3a%20v%c3%ac%20sao%20th%e1%bb%a9%20h%e1%ba%a1ng%20m%c3%b4%20h%c3%acnh%20b%e1%bb%8b%20%c4%91%e1%ba%a3o%3f&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Tính F1-score trên nhiều batch bằng Python: vì sao thứ hạng mô hình bị đảo?</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/cover-v1-1200_hu_c2578fc81d83cd50.webp" alt="Tính F1-score trên nhiều batch bằng Python: vì sao thứ hạng mô hình bị đảo?" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/cover-v1-1200_hu_19f2519b424d20f4.webp 480w, /site-images/posts/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/cover-v1-1200_hu_bb9cbf25e83b0ee9.webp 768w, /site-images/posts/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/cover-v1-1200_hu_c2578fc81d83cd50.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Tính F1-score trên nhiều batch bằng Python: vì sao thứ hạng mô hình bị đảo?
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-07 08:04:00 &#43;0700 &#43;07.">
+    07/12/2026
+  </span><span class="post-reading-time">
+    18 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data-engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Hai mô hình cùng kiểm tám món đồ chơi trước giờ đóng thùng. Bạn chia đồ chơi thành hai khay bằng nhau, chấm điểm F1 cho từng khay rồi lấy trung bình. Mô hình M thắng. Đồng nghiệp của bạn đổ cả hai khay ra bàn, giữ nguyên từng nhãn và từng dự đoán, chấm lại đúng tám món ấy. Lần này N thắng, mà còn thắng khá xa. Ai đã đổi đề giữa buổi kiểm?</p>
+<p>Nếu câu hỏi là <strong>F1 của mô hình trên toàn bộ tám món</strong>, hãy cộng số lần đánh dấu đúng, báo nhầm và bỏ sót từ các khay, rồi mới tính điểm. Trong ví dụ dưới đây, cách đó cho M một phần ba và N ba phần tư. Để thấy tại sao hai khay có cùng số món vẫn gây nhầm, bạn chỉ cần hai cây bút màu. Mình sẽ dùng chúng để chấm thử ngay trên giấy, sau đó cho Python đổi cách chia khay 254 lần.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#hai-cây-bút-đo-phần-trùng-nhau">Hai cây bút đo phần trùng nhau</a></li>
+        <li><a href="#tám-phiếu-đủ-để-hai-người-chọn-hai-mô-hình-khác-nhau">Tám phiếu đủ để hai người chọn hai mô hình khác nhau</a></li>
+        <li><a href="#mô-hình-n-thua-ở-sổ-từng-khay-nhưng-thắng-ở-bàn-kiểm-chung">Mô hình N thua ở sổ từng khay nhưng thắng ở bàn kiểm chung</a></li>
+        <li><a href="#đưa-bốn-ô-đếm-từ-máy-con-về-máy-tổng-hợp">Đưa bốn ô đếm từ máy con về máy tổng hợp</a></li>
+        <li><a href="#giữ-nguyên-phiếu-rồi-thử-mọi-cách-chia-thành-hai-khay">Giữ nguyên phiếu rồi thử mọi cách chia thành hai khay</a></li>
+        <li><a href="#lớp-vắng-mặt-và-chữ-macro-trên-bảng-báo-cáo">Lớp vắng mặt và chữ “macro” trên bảng báo cáo</a></li>
+        <li><a href="#một-gói-kết-quả-được-gửi-hai-lần">Một gói kết quả được gửi hai lần</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="hai-cây-bút-đo-phần-trùng-nhau">Hai cây bút đo phần trùng nhau<a class="anchor ms-1" href="#hai-cây-bút-đo-phần-trùng-nhau"><i class="fas fa-link"></i></a></h2>
+<p>Hãy tưởng tượng người kiểm hàng gạch một nét xanh lên phiếu của mỗi món thực sự có lỗi. Mô hình thêm một nét cam lên phiếu của mỗi món mà nó yêu cầu kiểm lại. Một phiếu có cả hai màu nghĩa là mô hình đã tìm trúng một món lỗi. Chỉ có nét cam là báo nhầm. Chỉ có nét xanh là bỏ sót. Phiếu sạch trơn thuộc về món tốt được cho qua. Bài toán là phân loại hai nhãn và mình chọn “có lỗi” làm lớp dương, tức lớp mà báo cáo đang quan tâm.</p>
+<p>Giả sử chỉ có hai dấu trên bàn, một xanh và một cam. Nếu hai dấu nằm cùng một phiếu, mô hình đã tìm đúng món duy nhất cần tìm. Nếu hai dấu nằm hai phiếu khác nhau, một món lỗi bị bỏ qua còn một món tốt bị giữ lại. Số món bị mô hình giữ vẫn bằng số món lỗi thật trong cả hai trường hợp. Muốn biết mô hình làm tốt đến đâu, ta cần đếm thêm có bao nhiêu phiếu mang cả hai màu.</p>
+<p>F1 của lớp có lỗi chính là phần các nét bút nằm trên những phiếu hai màu, tính trên tất cả các nét bút. Mỗi lần trúng đóng góp hai nét, mỗi lần báo nhầm hoặc bỏ sót chỉ đóng góp một. Các món tốt cho qua không mang nét nào. Bạn có thể thêm cả một khay món tốt được cho qua và điểm F1 của lớp lỗi vẫn đứng yên. Điều này hợp ý nếu việc bạn cần đo là tìm lỗi; nó cũng giải thích vì sao một điểm F1 riêng lẻ không kể hết lượng hàng tốt hệ thống xử lý được.</p>
+<h2 id="tám-phiếu-đủ-để-hai-người-chọn-hai-mô-hình-khác-nhau">Tám phiếu đủ để hai người chọn hai mô hình khác nhau<a class="anchor ms-1" href="#tám-phiếu-đủ-để-hai-người-chọn-hai-mô-hình-khác-nhau"><i class="fas fa-link"></i></a></h2>
+<p>Bảng dưới là dữ liệu tự dựng. Nhãn thật đã biết cho cả tám món. Số 1 nghĩa là có lỗi ở cột thực tế, hoặc yêu cầu kiểm lại ở cột mô hình. Mỗi mô hình đưa đúng một quyết định cho mỗi món, cùng một lần đánh giá. Khay A và B chỉ là hai lô mà chương trình nhận trước và sau. Người giữ kho muốn chọn một mô hình cho toàn bộ lô hàng.</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: right">Món</th>
+					<th>Khay</th>
+					<th style="text-align: right">Thực tế</th>
+					<th style="text-align: right">M</th>
+					<th style="text-align: right">N</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: right">1</td>
+					<td>A</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">0</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">2</td>
+					<td>A</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">0</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">3</td>
+					<td>A</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">0</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">4</td>
+					<td>A</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">0</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">5</td>
+					<td>B</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">1</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">6</td>
+					<td>B</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">1</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">7</td>
+					<td>B</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">1</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">8</td>
+					<td>B</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">1</td>
+			</tr>
+	</tbody>
+</table>
+<p>Thử gạch bằng bút cho M ở khay A. Chỉ phiếu số 1 có dấu, và có đủ hai màu. Hai trên hai nét nằm ở một phiếu trúng, điểm là 1. Chuyển sang B, ba món số 5, 6, 7 mang một nét xanh mỗi món. Món số 8 mang nét cam. Chẳng phiếu nào mang đủ hai màu, vậy điểm khay B là 0. Nếu đọc hai điểm này rồi chia đều cho hai khay, bạn được 0,50. Đó là con số có thể xuất hiện trong nhật ký huấn luyện nếu sau mỗi batch chương trình cộng một điểm vào biến tổng rồi chia cho số batch.</p>
+<p>Bây giờ đừng xóa các nét bút trên phiếu. Đẩy cả tám phiếu lại gần nhau và đếm tiếp. Có sáu nét, trong đó hai nét nằm trên phiếu trúng số 1. Điểm toàn bộ là hai trên sáu, hay một phần ba. Cái thay đổi khi đổ khay là cách chia tổng đóng góp. Khay A chứa bốn món nhưng chỉ hai nét bút tham gia vào F1. B cũng chứa bốn món mà có đến bốn nét tham gia. Trung bình hai điểm đã ngầm cho hai tấm phiếu chấm khay quyền biểu quyết bằng nhau.</p>
+<p><img src="/images/posts/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/hai-khay.svg" alt="Hai nét trên khay A đều trúng. Bốn nét trên khay B đều không trúng. Gộp hai khay có hai trên sáu nét nằm trên phiếu trúng." class="img-fluid" loading="lazy" decoding="async"></p>
+<p><em>Đếm số hình tròn ở mỗi hàng trước khi nhìn điểm. Hai hàng có cùng số món nhưng khay B có số nét gấp đôi khay A.</em></p>
+<p>Giờ mới đặt tên cho các số vừa đếm. TP là số món lỗi tìm trúng, FP là số món tốt báo nhầm, FN là số món lỗi bị bỏ sót. Mỗi biến đếm món. Khi tính tử và mẫu, ta chuyển sang đếm đóng góp của các dấu như sau:</p>
+$$
+F_1=\frac{2\,TP}{2\,TP+FP+FN}=\frac{2\times1}{2\times1+1+3}=\frac{1}{3}.
+$$<p>Bạn có thể kiểm công thức theo cách khác. Mô hình M gọi hai món vào kiểm lại, trong đó đúng một món, nên độ chính xác trong các cảnh báo, thường gọi là precision, bằng một nửa. Trong bốn món lỗi thật, M tìm được một, nên độ bao phủ lỗi, hay recall, bằng một phần tư. F1 là trung bình điều hòa của hai tỷ lệ này khi chúng dương. Phép đếm trực tiếp bằng TP, FP và FN còn cho bạn cách tính rất gọn khi số lần trúng bằng không và vẫn có nét bút trên bàn.</p>
+<h2 id="mô-hình-n-thua-ở-sổ-từng-khay-nhưng-thắng-ở-bàn-kiểm-chung">Mô hình N thua ở sổ từng khay nhưng thắng ở bàn kiểm chung<a class="anchor ms-1" href="#mô-hình-n-thua-ở-sổ-từng-khay-nhưng-thắng-ở-bàn-kiểm-chung"><i class="fas fa-link"></i></a></h2>
+<p>Hãy đổi bút cam sang quyết định của N. Ở A chỉ còn một nét xanh trên phiếu số 1. N không gọi món nào nên điểm khay là 0. Ở B, N gọi cả bốn món. Ba phiếu số 5, 6, 7 mỗi phiếu có hai nét, còn số 8 chỉ có nét cam. Sáu trên bảy nét nằm đúng phiếu hai màu. Trung bình hai điểm theo khay là ba phần bảy, khoảng 0,429. Nếu đọc sổ theo cách ấy, M với 0,50 đứng phía trên N.</p>
+<p>Nhìn cả bàn, N tìm trúng ba món lỗi, báo nhầm một và bỏ sót một. Tám nét của N trên cả hai khay có sáu nét ở phiếu trúng, cho điểm ba phần tư. Với cùng câu hỏi về cả lô hàng, N đứng trên M. Thậm chí nếu bạn giữ đầy đủ chữ số sau dấu phẩy ở từng batch thì thứ hạng vẫn đảo. Các phân số trong ví dụ đều tính chính xác. Làm tròn chỉ khiến dấu vết khó thấy hơn chứ không tạo nên hiện tượng này.</p>
+<p>Có một phép tự kiểm khá tiện cho kỹ sư. Mẫu số của F1 cũng là số dương thật cộng với số dự đoán dương. Món trúng có mặt ở cả hai danh sách, còn một món chỉ được một phía đánh dấu thì có mặt đúng một lần. Ở khay A, M có một dương thật và một dự đoán dương, cho mẫu số hai. N vẫn gặp một dương thật nhưng dự đoán không có món nào dương, nên mẫu số chỉ còn một. Như vậy, cùng một cách chia dữ liệu nhưng mức đóng góp của mỗi khay vào F1 toàn bộ còn phụ thuộc mô hình đang chấm.</p>
+<p><img src="/images/posts/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/trong-so.svg" alt="Mẫu số F1 của M ở hai khay là 2 và 4. Của N là 1 và 7. Hai khay có cùng bốn món." class="img-fluid" loading="lazy" decoding="async"></p>
+<p><em>Theo hàng N từ trái sang phải. Khay B mang bảy trong tám nét của mô hình này, nên điểm khay B chi phối điểm gộp.</em></p>
+<p>Nếu hệ thống cũ chỉ lưu F1 và số dòng của từng khay, bạn thường thiếu dữ liệu để tái dựng điểm toàn bộ. Từ con số 1 ở khay A chẳng thể biết mô hình vừa tìm đúng một món lỗi hay cả bốn món đều lỗi và đều tìm trúng. Hai khay cùng điểm 1 đó để lại số nét lần lượt là hai và tám. Ghép với một khay khác làm sai, chúng sẽ kéo điểm toàn bộ lên những mức khác nhau. Nếu còn điểm cục bộ chính xác và đúng mẫu số từng khay, bạn có thể lấy trung bình theo các mẫu số ấy. Lưu bộ đếm nguyên đơn giản hơn và giữ được cả những thông tin mà con số F1 đã bỏ đi.</p>
+<h2 id="đưa-bốn-ô-đếm-từ-máy-con-về-máy-tổng-hợp">Đưa bốn ô đếm từ máy con về máy tổng hợp<a class="anchor ms-1" href="#đưa-bốn-ô-đếm-từ-máy-con-về-máy-tổng-hợp"><i class="fas fa-link"></i></a></h2>
+<p>Mình đặt hàng của một bảng hai nhân hai theo nhãn thật và cột theo nhãn dự đoán. Ô hàng 1 cột 0 vì thế nhận một đơn vị mỗi khi bỏ sót lỗi. Ô hàng 0 cột 1 nhận một đơn vị mỗi khi báo nhầm. Cách gọi đó khớp với quy ước của hàm confusion_matrix trong scikit-learn. Nếu đổi vai trò hàng và cột, hai loại sai sẽ hoán đổi. Điểm F1 riêng của lớp dương tình cờ vẫn giống vì công thức cộng cả hai số. Một bài kiểm chỉ so F1 sẽ không phát hiện lỗi ấy; hãy kiểm thêm một phiếu bỏ sót và truy đúng ô của nó.</p>
+<p>Đoạn Python sau lưu bảng bằng Counter có khóa là cặp nhãn. Máy con có thể gửi một gói gồm bốn số nguyên dù nó đã xem bao nhiêu phiếu. Máy tổng hợp cộng ô với ô rồi tính điểm. Hàm lấy cả tổng hàng và tổng cột để dùng lại cho một nhãn bất kỳ. Mình dùng Fraction để bạn dễ so từng kết quả với phân số trên giấy. Quy ước khi cả hàng lẫn cột của lớp đều rỗng là trả 0; lát nữa ta sẽ thử một khay chạm đúng trường hợp này.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">Counter</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">fractions</span> <span class="kn">import</span> <span class="n">Fraction</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">combinations</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="n">truth</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="n">models</span> <span class="o">=</span> <span class="p">{</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="s2">&#34;M&#34;</span><span class="p">:</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="s2">&#34;N&#34;</span><span class="p">:</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">],</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">
+</span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="k">def</span> <span class="nf">tally</span><span class="p">(</span><span class="n">rows</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">    <span class="n">counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">    <span class="k">for</span> <span class="n">actual</span><span class="p">,</span> <span class="n">predicted</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">        <span class="n">counts</span><span class="p">[</span><span class="n">actual</span><span class="p">,</span> <span class="n">predicted</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">    <span class="k">return</span> <span class="n">counts</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">
+</span></span><span class="line"><span class="ln">17</span><span class="cl"><span class="k">def</span> <span class="nf">f1</span><span class="p">(</span><span class="n">counts</span><span class="p">,</span> <span class="n">label</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">    <span class="n">hits</span> <span class="o">=</span> <span class="n">counts</span><span class="p">[</span><span class="n">label</span><span class="p">,</span> <span class="n">label</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">    <span class="n">actual</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">n</span> <span class="k">for</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">p</span><span class="p">),</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">counts</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">a</span> <span class="o">==</span> <span class="n">label</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">    <span class="n">predicted</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">n</span> <span class="k">for</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">p</span><span class="p">),</span> <span class="n">n</span> <span class="ow">in</span> <span class="n">counts</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">p</span> <span class="o">==</span> <span class="n">label</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">    <span class="n">denominator</span> <span class="o">=</span> <span class="n">actual</span> <span class="o">+</span> <span class="n">predicted</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">    <span class="k">return</span> <span class="n">Fraction</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">hits</span><span class="p">,</span> <span class="n">denominator</span><span class="p">)</span> <span class="k">if</span> <span class="n">denominator</span> <span class="k">else</span> <span class="n">Fraction</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">
+</span></span><span class="line"><span class="ln">24</span><span class="cl"><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">predictions</span> <span class="ow">in</span> <span class="n">models</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">    <span class="n">rows</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">truth</span><span class="p">,</span> <span class="n">predictions</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">    <span class="n">left</span><span class="p">,</span> <span class="n">right</span> <span class="o">=</span> <span class="n">tally</span><span class="p">(</span><span class="n">rows</span><span class="p">[:</span><span class="mi">4</span><span class="p">]),</span> <span class="n">tally</span><span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="mi">4</span><span class="p">:])</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">    <span class="n">combined</span> <span class="o">=</span> <span class="n">left</span> <span class="o">+</span> <span class="n">right</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">    <span class="k">assert</span> <span class="n">combined</span> <span class="o">==</span> <span class="n">tally</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="s2">&#34;batches&#34;</span><span class="p">,</span> <span class="n">f1</span><span class="p">(</span><span class="n">left</span><span class="p">),</span> <span class="n">f1</span><span class="p">(</span><span class="n">right</span><span class="p">),</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl">          <span class="s2">&#34;mean&#34;</span><span class="p">,</span> <span class="p">(</span><span class="n">f1</span><span class="p">(</span><span class="n">left</span><span class="p">)</span> <span class="o">+</span> <span class="n">f1</span><span class="p">(</span><span class="n">right</span><span class="p">))</span> <span class="o">/</span> <span class="mi">2</span><span class="p">,</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl">          <span class="s2">&#34;pooled&#34;</span><span class="p">,</span> <span class="n">f1</span><span class="p">(</span><span class="n">combined</span><span class="p">),</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl">          <span class="s2">&#34;macro&#34;</span><span class="p">,</span> <span class="p">(</span><span class="n">f1</span><span class="p">(</span><span class="n">combined</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="o">+</span> <span class="n">f1</span><span class="p">(</span><span class="n">combined</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
+</span></span></code></pre></div><p>Kết quả chạy trả về cho M hai điểm khay 1 và 0, trung bình 1/2, gộp 1/3. N có hai điểm khay 0 và 6/7, trung bình 3/7, gộp 3/4. Dòng assert còn đối chiếu <strong>toàn bộ bảng đếm</strong> giữa việc cộng hai máy với việc đọc liên tục tám phiếu. Bạn có thể lần theo ô bỏ sót của M: ba món số 5, 6, 7 xuất hiện đúng một lần ở khay B, không có món bỏ sót nào ở A, nên ô này bằng ba sau khi cộng. Đây là lý do gộp bảng chạy được ở nhiều tầng, từ batch lên máy rồi từ máy lên toàn bộ công việc.</p>
+<p>Có thể tiết kiệm hơn nếu bạn chỉ đánh giá duy nhất lớp có lỗi: ba số TP, FP, FN cho lớp ấy đủ để tính đúng F1. Nhưng ô còn lại cho biết bao nhiêu món tốt được cho qua và giúp đối chiếu tổng số dòng với danh sách cần chấm. Một hệ nhiều lớp có thể lưu các tổng hàng, tổng cột và đường chéo nếu chỉ cần điểm từng lớp. Khi người đọc còn muốn biết hai loại lỗi nào thường bị nhầm với nhau, các ô ngoài đường chéo mới trả lời được câu hỏi đó.</p>
+<h2 id="giữ-nguyên-phiếu-rồi-thử-mọi-cách-chia-thành-hai-khay">Giữ nguyên phiếu rồi thử mọi cách chia thành hai khay<a class="anchor ms-1" href="#giữ-nguyên-phiếu-rồi-thử-mọi-cách-chia-thành-hai-khay"><i class="fas fa-link"></i></a></h2>
+<p>Để tìm lỗi trong đường đánh giá, mình thích một phép thử có đáp án cố định. Giữ nguyên tám cặp nhãn thật và dự đoán của M, cho mỗi món chọn khay trái hoặc phải. Loại hai cách xếp khiến một khay rỗng. Mỗi cách còn lại cho một lượt đối chiếu. Chương trình cũng ghi lại mọi giá trị khác nhau của trung bình điểm hai khay. Bạn có thể chạy khối này ngay sau khối trên.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="n">rows</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">truth</span><span class="p">,</span> <span class="n">models</span><span class="p">[</span><span class="s2">&#34;M&#34;</span><span class="p">]))</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="n">all_ids</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="n">baseline</span> <span class="o">=</span> <span class="n">f1</span><span class="p">(</span><span class="n">tally</span><span class="p">(</span><span class="n">rows</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="n">means</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="n">checks</span> <span class="o">=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="k">for</span> <span class="n">size</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)):</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="k">for</span> <span class="n">selected</span> <span class="ow">in</span> <span class="n">combinations</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)),</span> <span class="n">size</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">        <span class="n">left_ids</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">selected</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">        <span class="n">left</span> <span class="o">=</span> <span class="n">tally</span><span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">left_ids</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">        <span class="n">right</span> <span class="o">=</span> <span class="n">tally</span><span class="p">(</span><span class="n">rows</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">all_ids</span> <span class="o">-</span> <span class="n">left_ids</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">        <span class="k">assert</span> <span class="n">f1</span><span class="p">(</span><span class="n">left</span> <span class="o">+</span> <span class="n">right</span><span class="p">)</span> <span class="o">==</span> <span class="n">baseline</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">        <span class="n">means</span><span class="o">.</span><span class="n">add</span><span class="p">((</span><span class="n">f1</span><span class="p">(</span><span class="n">left</span><span class="p">)</span> <span class="o">+</span> <span class="n">f1</span><span class="p">(</span><span class="n">right</span><span class="p">))</span> <span class="o">/</span> <span class="mi">2</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">        <span class="n">checks</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;splits&#34;</span><span class="p">,</span> <span class="n">checks</span><span class="p">,</span> <span class="s2">&#34;pooled&#34;</span><span class="p">,</span> <span class="n">baseline</span><span class="p">,</span> <span class="s2">&#34;means&#34;</span><span class="p">,</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">means</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;negative-only&#34;</span><span class="p">,</span> <span class="n">f1</span><span class="p">(</span><span class="n">tally</span><span class="p">([(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">)]</span> <span class="o">*</span> <span class="mi">4</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;replayed-left&#34;</span><span class="p">,</span> <span class="n">f1</span><span class="p">(</span><span class="n">tally</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span> <span class="o">+</span> <span class="n">tally</span><span class="p">(</span><span class="n">rows</span><span class="p">[:</span><span class="mi">4</span><span class="p">])))</span>
+</span></span></code></pre></div><p>Cả 254 cách chia đều cho F1 sau gộp là 1/3. Trung bình hai điểm khay lại nhận năm giá trị riêng biệt: 1/6, 1/5, 1/4, 1/3 và 1/2. Việc có cả 1/3 trong danh sách giải thích một tình huống khó chịu khi sửa chương trình: thử duy nhất một cách chia có thể thấy cách cũ và cách mới trùng nhau. Bộ kiểm cố tình đưa ví dụ qua nhiều kích cỡ và nhiều cách phân bố lớp để làm lộ chỗ phụ thuộc vào khay. Đây là phép duyệt hết cho đúng tám phiếu, đủ để tự chạy mà không cần dữ liệu của một mô hình thật.</p>
+<p>Bạn thử đổi riêng số lượng món tốt được cho qua trong một batch. Chúng sẽ làm tỷ trọng theo số mẫu thay đổi dù tử số và mẫu số F1 lớp dương vẫn y nguyên. Điều này giúp phân biệt hai kiểu trung bình hay xuất hiện trong cùng vòng lặp. Với một đại lượng vốn được định nghĩa là tổng tổn thất từng mẫu chia số mẫu, cân theo số mẫu có thể khôi phục kết quả toàn bộ nếu reduction đúng như vậy. Với F1, vừa thấy hai batch có kích cỡ khác nhau rồi đổi sang cân theo kích cỡ chưa chạm được vào vấn đề. Ở ví dụ gốc, hai batch thậm chí đã có kích cỡ bằng nhau.</p>
+<p>Khi đem phép kiểm lên hệ thống chạy nhiều máy, hãy giữ một bản dự đoán cố định rồi phát lại qua các cách chia. Nếu bạn vừa thay batch size trong lúc <strong>sinh dự đoán</strong> vừa so F1, hai nguồn sai khác sẽ bị trộn. Chẳng hạn thay chế độ suy luận có thể khiến chính nhãn dự đoán đổi trên vài dòng. Phép đếm trên giấy chỉ hứa cho kết quả giống nhau khi tập các cặp nhãn giống nhau. Lưu mã phiếu cạnh dự đoán ở lần kiểm nhỏ sẽ cho phép lần ngược từ một ô lệch về đúng món hàng.</p>
+<h2 id="lớp-vắng-mặt-và-chữ-macro-trên-bảng-báo-cáo">Lớp vắng mặt và chữ “macro” trên bảng báo cáo<a class="anchor ms-1" href="#lớp-vắng-mặt-và-chữ-macro-trên-bảng-báo-cáo"><i class="fas fa-link"></i></a></h2>
+<p>Bây giờ tưởng tượng một khay chỉ chứa bốn món tốt và mô hình cho qua cả bốn. Không có nét xanh lẫn nét cam. Nếu bạn hỏi có bao nhiêu phần trăm các nét nằm trên phiếu trúng thì phép chia có mẫu bằng không. Hàm của mình in <code>negative-only 0</code> theo quy ước đã chọn, tương tự cách chọn zero_division bằng 0 trong scikit-learn. Ghi rõ quy ước ở nơi báo điểm đặc biệt đáng làm khi chấm nhiều lớp hiếm. Một cách khác là để trống điểm không xác định và báo số lớp thật sự đóng góp vào lần lấy trung bình. Hai báo cáo dùng hai quy ước cần có thông tin ấy để đọc cùng nhau.</p>
+<p>Ở phạm vi cả tập, lớp dương có thể xuất hiện trên máy khác. Vì vậy hãy đợi đến sau bước gộp mới áp dụng quy ước mẫu bằng không cho điểm toàn tập. Bạn vẫn gửi bảng đếm của một khay toàn âm: các số 0 đúng vị trí không làm sai phép cộng, và ô âm đúng của nó vẫn có ích cho việc đánh giá lớp còn lại. Nếu thay bảng khay đó bằng một điểm F1 bằng 0 rồi coi đây là một phiếu biểu quyết ngang mọi khay, kết quả phụ thuộc số lần bạn chia phần toàn âm thành các gói nhỏ.</p>
+<p>Trong đoạn mã đầu còn có cột macro. Ở đây mình lấy từng lớp trong <strong>danh sách cố định gồm 0 và 1</strong>, dùng bảng đã gộp để tính F1 cho mỗi lớp, rồi mới chia đều cho hai lớp. Với M, ba món tốt được cho qua đúng là ba lần trúng khi xem “tốt” là lớp đang xét. Lớp tốt có bốn món thật, M dự đoán tốt sáu lần, nên điểm là sáu trên mười. Trung bình với một phần ba của lớp lỗi cho macro F1 bằng 7/15, đúng dòng kết quả in ra. Với N, cả hai lớp đều có điểm 3/4 nên macro cũng là 3/4.</p>
+<p>Điều cần xác định trước khi công bố là đối tượng nào được quyền đóng góp ngang nhau. Nếu đội vận hành muốn mỗi cửa hàng có sức nặng bằng nhau dù lượng phiếu khác nhau, họ có thể hỏi trung bình F1 của từng cửa hàng. Lúc đó hãy gộp toàn bộ dữ liệu của <strong>từng cửa hàng</strong> trước khi tính điểm cửa hàng rồi mới lấy trung bình. Nếu batch chỉ là cách truyền dữ liệu để vừa bộ nhớ, một cửa hàng bị cắt làm ba batch không vì thế mà nhận được ba lần quyền biểu quyết. Ghi một câu mô tả đơn vị lấy trung bình ngay cạnh tên chỉ số giúp tránh chọn nhầm mô hình cho một câu hỏi nghiệp vụ khác.</p>
+<h2 id="một-gói-kết-quả-được-gửi-hai-lần">Một gói kết quả được gửi hai lần<a class="anchor ms-1" href="#một-gói-kết-quả-được-gửi-hai-lần"><i class="fas fa-link"></i></a></h2>
+<p>Phép cộng bộ đếm không quan tâm máy nào gửi trước, nhưng có quan tâm một phiếu được chấm bao nhiêu lần. Dòng cuối của phép thử cố ý gửi lại khay trái của M sau khi đã gộp đủ cả bàn. Kết quả in <code>replayed-left 1/2</code>. Các món vẫn có cùng nhãn, chương trình vẫn cộng đúng từng ô, song lúc này nó đang đánh giá một tập có khay A xuất hiện hai lần. Vì khay đó là phần M làm tốt, điểm tăng. Lỗi này có thể còn khó thấy hơn khi khay được gửi lại có phân bố giống phần còn lại và điểm chỉ nhích ở chữ số cuối.</p>
+<p>Với một lần đánh giá hữu hạn, mỗi gói nên có cách nhận diện phần công việc đã hoàn thành, chẳng hạn mã lượt chạy cùng số phần dữ liệu. Máy tổng hợp có thể ghi nhận mỗi phần đúng một lần hoặc thay bản cũ bằng bản mới theo quy tắc đã chọn. Cần xác định thêm phiên bản mô hình, bộ nhãn và ngưỡng đang dùng. Trộn hai bảng của hai phiên bản vẫn tạo ra bốn số nguyên trông hoàn toàn hợp lệ; điểm ấy chỉ không còn trả lời câu hỏi mô hình nào tốt hơn. Ở quy mô nhỏ, việc tổng bốn ô đúng bằng số phiếu dự kiến bắt được lần gửi lại trong ví dụ. Nếu vừa mất một gói vừa nhận trùng một gói khác cùng kích cỡ, cần đối chiếu cả danh sách phần đã nhận.</p>
+<p>Cuối cùng, phép gộp này bắt đầu <strong>sau khi</strong> đã có nhãn dự đoán. Nếu tuần sau người giữ kho muốn đổi mức điểm để gọi ít món vào kiểm hơn, bốn số đếm ở ngưỡng cũ không đủ để biết từng món sẽ đi về phía nào của ngưỡng mới. Hãy giữ điểm dự đoán hoặc các thống kê phù hợp với những ngưỡng cần đánh giá. Hai công việc liên quan có cách kiểm riêng trong bài <a href="/blog/2026-11-25-chon-nguong-phan-loai-theo-chi-phi-va-gioi-han-kiem-tra/">chọn ngưỡng phân loại theo chi phí và giới hạn kiểm tra</a> và bài <a href="/blog/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/">tính Average Precision khi các dự đoán đồng điểm</a>.</p>
+<p>Trở lại hai khay đồ chơi, chẳng ai đổi nhãn của tám phiếu. Một người chia đều tiếng nói cho hai khay, người kia đếm tất cả nét xanh và cam trên bàn. Khi cần F1 lớp lỗi cho toàn bộ lô, N tìm trúng ba trong bốn món lỗi và báo nhầm một, đạt 3/4. M đạt 1/3. Bạn có thể chia việc kiểm cho bao nhiêu máy tùy ý, miễn là mỗi máy gửi về số đếm trên đúng phần phiếu của mình và phép chia cuối cùng diễn ra tại đúng phạm vi cần báo cáo.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li>scikit-learn, <a href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.f1_score.html" target="_blank" rel="noopener noreferrer">f1_score</a>, cách tính theo lớp, các kiểu lấy trung bình và quy ước khi mẫu số bằng không.</li>
+<li>scikit-learn, <a href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.confusion_matrix.html" target="_blank" rel="noopener noreferrer">confusion_matrix</a>, thứ tự nhãn thật và nhãn dự đoán trên hai trục.</li>
+<li>Python, <a href="https://docs.python.org/3/library/fractions.html" target="_blank" rel="noopener noreferrer">fractions</a>, phép tính trên phân số dùng để kiểm tra ví dụ.</li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/">Tách phiên truy cập từ log đến muộn bằng SQLite
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/">Tách phiên truy cập từ log đến muộn bằng SQLite
+</a>
+          <span class="float-end post-date">06/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/">Đếm người dùng khác nhau từ nhiều máy bằng bitmap và Linear Counting
+</a>
+          <span class="float-end post-date">05/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-04-phan-trang-sqlite-bang-con-tro-khi-du-lieu-thay-doi/">Phân trang SQLite bằng con trỏ khi dữ liệu thay đổi
+</a>
+          <span class="float-end post-date">04/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/">Vì sao SQL JOIN làm tăng doanh thu? Gộp theo đơn hàng trước khi nối
+</a>
+          <span class="float-end post-date">03/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/">Gộp p95 độ trễ của nhiều máy bằng histogram
+</a>
+          <span class="float-end post-date">02/12/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/">Tính F1-score trên nhiều batch bằng Python: vì sao thứ hạng mô hình bị đảo?
+</a>
+      </li><li>
+        <a href="/blog/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/">Tách phiên truy cập từ log đến muộn bằng SQLite
+</a>
+      </li><li>
+        <a href="/blog/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/">Đếm người dùng khác nhau từ nhiều máy bằng bitmap và Linear Counting
+</a>
+      </li><li>
+        <a href="/blog/2026-12-04-phan-trang-sqlite-bang-con-tro-khi-du-lieu-thay-doi/">Phân trang SQLite bằng con trỏ khi dữ liệu thay đổi
+</a>
+      </li><li>
+        <a href="/blog/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/">Vì sao SQL JOIN làm tăng doanh thu? Gộp theo đơn hàng trước khi nối
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">42</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="LLM">
+            LLM<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Vật Lý Lượng Tử">
+            Vật Lý Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
