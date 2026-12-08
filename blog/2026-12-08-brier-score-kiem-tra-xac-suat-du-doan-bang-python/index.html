@@ -1,0 +1,607 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Brier score: kiểm tra xác suất dự đoán bằng Python - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Tính Brier score trên tám dự báo để so hai mô hình có cùng độ chính xác. Dùng Python kiểm tra ảnh hưởng của độ tự tin, cách chia nhóm và dữ liệu mới." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Brier score: kiểm tra xác suất dự đoán bằng Python">
+<meta property="og:description" content="Tính Brier score trên tám dự báo để so hai mô hình có cùng độ chính xác. Dùng Python kiểm tra ảnh hưởng của độ tự tin, cách chia nhóm và dữ liệu mới.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/cover-v1-1200_hu_5cf55f99f970f7aa.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Brier score: kiểm tra xác suất dự đoán bằng Python">
+<meta name="twitter:description" content="Tính Brier score trên tám dự báo để so hai mô hình có cùng độ chính xác. Dùng Python kiểm tra ảnh hưởng của độ tự tin, cách chia nhóm và dữ liệu mới.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/cover-v1-1200_hu_5cf55f99f970f7aa.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-08T22:28:00&#43;07:00"><meta property="article:modified_time" content="2026-12-08T22:28:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-08T22:28:00+07:00","datePublished":"2026-12-08T22:28:00+07:00","description":"Tính Brier score trên tám dự báo để so hai mô hình có cùng độ chính xác. Dùng Python kiểm tra ảnh hưởng của độ tự tin, cách chia nhóm và dữ liệu mới.","headline":"Brier score: kiểm tra xác suất dự đoán bằng Python","image":["https://www.phamduytung.com/site-images/posts/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/cover-v1-1200_hu_5cf55f99f970f7aa.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/","wordCount":3614},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/","name":"Brier score: kiểm tra xác suất dự đoán bằng Python","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=Brier%20score%3a%20ki%e1%bb%83m%20tra%20x%c3%a1c%20su%e1%ba%a5t%20d%e1%bb%b1%20%c4%91o%c3%a1n%20b%e1%ba%b1ng%20Python&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Brier score: kiểm tra xác suất dự đoán bằng Python</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/cover-v1-1200_hu_5cf55f99f970f7aa.webp" alt="Brier score: kiểm tra xác suất dự đoán bằng Python" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/cover-v1-1200_hu_a8bfd3f057ebfbac.webp 480w, /site-images/posts/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/cover-v1-1200_hu_6186673460851762.webp 768w, /site-images/posts/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/cover-v1-1200_hu_5cf55f99f970f7aa.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Brier score: kiểm tra xác suất dự đoán bằng Python
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-08 22:28:00 &#43;0700 &#43;07.">
+    08/12/2026
+  </span><span class="post-reading-time">
+    18 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Sáng thứ Hai, hai ứng dụng thời tiết cùng bảo bạn mang ô. Một ứng dụng báo xác suất mưa 75%, ứng dụng kia báo 90%. Trời mưa thật. Bạn đánh dấu cả hai cùng đoán đúng rồi đóng sổ. Nhưng nếu phải dùng những xác suất ấy để tính cần chuẩn bị bao nhiêu bộ áo mưa cho cả tuần, bạn sẽ tin con số nào hơn?</p>
+<p>Mình sẽ dựng một cuốn sổ chỉ có tám ngày, đủ nhỏ để bạn chấm từng dự báo bằng tay. Hai mô hình A và B đều đoán đúng sáu ngày nếu lấy 50% làm ngưỡng. Khi giữ lại con số xác suất để tính <strong>Brier score</strong>, A có điểm 0,1875 và B có điểm 0,21. Ở thước đo này điểm nhỏ hơn tốt hơn. Điều thú vị nằm ở hai ngày cả hai cùng đoán sai: bạn có thể chỉ đúng vào chúng để giải thích vì sao B mất lợi thế từ sáu ngày còn lại.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#trước-khi-cầm-bút-chấm-hãy-viết-rõ-thế-nào-là-một-ngày-mưa">Trước khi cầm bút chấm, hãy viết rõ thế nào là một ngày mưa</a></li>
+        <li><a href="#tám-dòng-trên-giấy-và-hai-ngày-quyết-định-chênh-lệch">Tám dòng trên giấy và hai ngày quyết định chênh lệch</a></li>
+        <li><a href="#một-số-90-đúng-nghĩa-sẽ-trông-như-thế-nào">Một số 90% đúng nghĩa sẽ trông như thế nào?</a></li>
+        <li><a href="#cho-python-chấm-lại-từng-dòng-và-mở-hai-ngăn-riêng">Cho Python chấm lại từng dòng và mở hai ngăn riêng</a></li>
+        <li><a href="#tại-sao-trung-bình-của-hai-bảng-nhóm-có-thể-đánh-lừa-người-đọc">Tại sao trung bình của hai bảng nhóm có thể đánh lừa người đọc?</a></li>
+        <li><a href="#một-sổ-mới-có-thể-đổi-thứ-hạng-dù-hai-mô-hình-giữ-nguyên">Một sổ mới có thể đổi thứ hạng dù hai mô hình giữ nguyên</a></li>
+        <li><a href="#khi-đem-cuốn-sổ-vào-hệ-thống-đang-chạy">Khi đem cuốn sổ vào hệ thống đang chạy</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="trước-khi-cầm-bút-chấm-hãy-viết-rõ-thế-nào-là-một-ngày-mưa">Trước khi cầm bút chấm, hãy viết rõ thế nào là một ngày mưa<a class="anchor ms-1" href="#trước-khi-cầm-bút-chấm-hãy-viết-rõ-thế-nào-là-một-ngày-mưa"><i class="fas fa-link"></i></a></h2>
+<p>Trong ví dụ, mỗi sáng hai mô hình đều gửi một số từ 0 tới 1 cho cùng một sự kiện: tại trạm quan sát có mưa trong khoảng thời gian quy định của ngày đó. Tới cuối ngày, trạm trả nhãn 1 nếu sự kiện xảy ra và 0 nếu trời khô. Giả sử tám nhãn đều đầy đủ, đúng trạm, đúng thời hạn và mỗi ngày có trọng số như nhau. Bộ số trong bài do mình tự dựng. Bạn có thể thay “ngày mưa” bằng “đơn giao trễ” nếu thay luôn định nghĩa nhãn và thời điểm chốt kết quả.</p>
+<p>Hãy kẻ một trục từ 0 đến 1. Một dự báo là dấu bút chì trên trục, kết quả cuối ngày là một trong hai đầu mút. Dự báo càng xa đầu mút thật, ta muốn ghi lỗi càng lớn. Bình phương khoảng cách là một lựa chọn cụ thể. Chẳng hạn báo 0,75 rồi trời mưa thì khoảng cách tới 1 bằng 0,25, bình phương được 0,0625. Cũng con số 0,75 đó mà trời khô thì khoảng cách tới 0 là 0,75, bình phương được 0,5625. Hai ngày đều được quyền đóng góp một dòng vào sổ.</p>
+<p>Bạn thử dịch dấu bút từ 0,75 sang 0,90. Trong ngày có mưa, lỗi giảm từ 0,0625 xuống 0,01. Trong ngày khô, lỗi tăng từ 0,5625 lên 0,81. Đưa dự báo gần một đầu mút là chấp nhận hai thay đổi ấy cùng lúc. Chỉ đếm bao nhiêu ngày dự báo vượt ngưỡng sẽ không nhìn thấy việc dấu bút dịch đi, bởi cả 0,75 lẫn 0,90 đều nằm cùng phía của 0,50.</p>
+<h2 id="tám-dòng-trên-giấy-và-hai-ngày-quyết-định-chênh-lệch">Tám dòng trên giấy và hai ngày quyết định chênh lệch<a class="anchor ms-1" href="#tám-dòng-trên-giấy-và-hai-ngày-quyết-định-chênh-lệch"><i class="fas fa-link"></i></a></h2>
+<p>Bốn ngày đầu, A báo 25% còn B báo 10%. Bốn ngày cuối, A báo 75% còn B báo 90%. Mình dùng hai mức rời rạc để bạn có thể gom các phép nhân giống nhau. Cột cuối là dữ liệu đối chứng từ trạm sau khi ngày đó kết thúc. Trước khi xem điểm, hãy tự khoanh hai dòng mà cả hai ứng dụng cùng đưa quyết định sai theo ngưỡng 50%.</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: right">Ngày</th>
+					<th style="text-align: right">A dự báo mưa</th>
+					<th style="text-align: right">B dự báo mưa</th>
+					<th>Trạm ghi</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">25%</td>
+					<td style="text-align: right">10%</td>
+					<td>Khô</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">2</td>
+					<td style="text-align: right">25%</td>
+					<td style="text-align: right">10%</td>
+					<td>Khô</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">3</td>
+					<td style="text-align: right">25%</td>
+					<td style="text-align: right">10%</td>
+					<td>Khô</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">25%</td>
+					<td style="text-align: right">10%</td>
+					<td>Mưa</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">5</td>
+					<td style="text-align: right">75%</td>
+					<td style="text-align: right">90%</td>
+					<td>Khô</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">6</td>
+					<td style="text-align: right">75%</td>
+					<td style="text-align: right">90%</td>
+					<td>Mưa</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">7</td>
+					<td style="text-align: right">75%</td>
+					<td style="text-align: right">90%</td>
+					<td>Mưa</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">8</td>
+					<td style="text-align: right">75%</td>
+					<td style="text-align: right">90%</td>
+					<td>Mưa</td>
+			</tr>
+	</tbody>
+</table>
+<p>Ngày 4 là lần mưa trong nhóm được dự báo ít mưa, còn ngày 5 là lần trời khô trong nhóm được dự báo dễ mưa. Ở sáu dòng còn lại, xác suất A cách kết quả thật một phần tư trục. Ở hai dòng bạn vừa khoanh, nó cách kết quả thật ba phần tư trục. Vì vậy có thể cộng cả sổ của A bằng sáu lần 0,0625 và hai lần 0,5625. Tổng là 1,50. Chia cho tám ngày ta được 0,1875.</p>
+<p>B thắng A ở từng ngày trong sáu ngày dễ đoán. Tổng riêng của sáu dòng B chỉ bằng 0,06. Nhưng hai lần dự báo quá tự tin bị sai mang về 1,62 nữa, đưa tổng lên 1,68. Hai lần ấy khiến B mất thêm 0,495 so với A, nhiều hơn phần 0,315 nó tiết kiệm được trên sáu ngày kia. Chênh lệch cuối cùng chia cho tám ngày là 0,0225. Vậy nếu ai hỏi tại sao cả hai cùng đúng 75% mà B tệ hơn theo điểm xác suất, bạn có thể trả lời bằng hai ngày cụ thể trong sổ.</p>
+<p><img src="/images/posts/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/tam-ngay.svg" alt="Sáu ngày đúng nhãn và hai ngày sai nhãn. Mô hình A có khoảng cách tương ứng 0,25 và 0,75 còn B có khoảng cách 0,10 và 0,90." class="img-fluid" loading="lazy" decoding="async"></p>
+<p><em>Đọc hàng của ngày 4 và 5 trước. Cùng hai nhãn sai nhưng bình phương khoảng cách của B là 0,81 mỗi ngày, so với 0,5625 của A.</em></p>
+<p>Gọi số ngày là n, xác suất mưa dự báo cho ngày i là pᵢ và nhãn do trạm ghi là yᵢ. Với sự kiện nhị phân, cách tính mình dùng xuyên suốt bài là bình phương khoảng cách của từng dòng rồi lấy trung bình:</p>
+$$
+\mathrm{BS}=\frac{1}{n}\sum_{i=1}^n(p_i-y_i)^2
+=\frac{6(0.25)^2+2(0.75)^2}{8}=0.1875\quad\text{(A)}.
+$$<p>Xác suất trong công thức nằm trên thang 0 đến 1, nên điểm cũng nằm trong khoảng từ 0 tới 1 với quy ước nhị phân này. Điểm 0,1875 là bình phương sai lệch trung bình, hiểu theo thứ tự lấy bình phương từng lỗi rồi mới tính trung bình. Nó khác với phát biểu “sai 18,75% số ngày”. Nếu bạn nhập 75 thay cho 0,75 trong khi nhãn vẫn là 1 thì hai đầu của phép trừ đã khác thang. Một phép kiểm đầu vào đơn giản là nhìn luôn vài xác suất nhỏ nhất và lớn nhất cạnh ví dụ tính tay.</p>
+<h2 id="một-số-90-đúng-nghĩa-sẽ-trông-như-thế-nào">Một số 90% đúng nghĩa sẽ trông như thế nào?<a class="anchor ms-1" href="#một-số-90-đúng-nghĩa-sẽ-trông-như-thế-nào"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử một ứng dụng liên tục đưa ra cùng một xác suất cho nhiều trường hợp. Ta có thể đợi đủ kết quả rồi hỏi: trong nhóm được báo 90%, tần suất sự kiện quan sát được gần bao nhiêu? Đây là cách tiếp cận khái niệm <em>calibration</em>, thường gọi là độ hiệu chuẩn của dự báo xác suất. Một ngày 90% mà trời khô vẫn là kết quả có thể xảy ra. Muốn kiểm tra lời hứa 90%, bạn cần nhìn một nhóm dự báo và số lần sự kiện xảy ra trong nhóm ấy.</p>
+<p>Trong nhóm bốn ngày đầu, chỉ ngày 4 mưa nên tần suất quan sát là 25%. Nhóm cuối có ba ngày mưa nên tần suất là 75%. Hai con số trùng khít dự báo của A. Còn B đã báo chỉ 10% cho nhóm đầu và tới 90% cho nhóm cuối. Cả hai nhóm của B đều lệch 15 điểm phần trăm, theo hai hướng ngược nhau. Nếu bỏ tên nhóm rồi lấy trung bình tất cả dự báo B, bạn được 50%. Tỷ lệ mưa của cả tám ngày cũng đúng 50%. Một con số tổng đẹp đã làm hai sai lệch trái dấu che khuất nhau.</p>
+<p><img src="/images/posts/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/hai-nhom.svg" alt="Hai nhóm bốn ngày có một và ba ngày mưa. A dự báo 25% và 75%, B dự báo 10% và 90%." class="img-fluid" loading="lazy" decoding="async"></p>
+<p><em>Nhìn riêng từng nhóm bốn chấm. Nhóm trái có một ngày mưa, nhóm phải có ba. Trên mỗi nhóm, dự báo B cách tần suất quan sát đúng 15 điểm phần trăm.</em></p>
+<p>Có thể đi thêm một bước để giải thích vì sao bình phương lại phù hợp với một người muốn khai đúng xác suất của mình. Hãy giữ nguyên nhóm đầu với đúng một ngày mưa và ba ngày khô, rồi thử điền <strong>cùng một</strong> con số cho cả nhóm. Điền 0,25 thì tổng bình phương của bốn ngày là 0,75, trung bình 0,1875. Điền 0,10 thì trung bình là 0,21. Hiệu hai điểm bằng bình phương của khoảng cách từ 0,10 tới 0,25. Thay 0,10 bằng một con số khác và phần chênh luôn là một bình phương không âm.</p>
+<p>Gọi q là tỷ lệ mưa của nhóm và p là xác suất duy nhất ta điền cho mọi dòng của nhóm. Phần q số dòng có nhãn 1, phần còn lại có nhãn 0. Nếu nhân mỗi loại lỗi với tỷ lệ xuất hiện rồi thu gọn, ta có:</p>
+$$
+q(1-p)^2+(1-q)p^2=q(1-q)+(p-q)^2.
+$$<p>Vế trái là thao tác đếm các chấm mưa và khô trong hình. Ở vế phải, số hạng đầu phụ thuộc nhãn của nhóm, nên giữ nguyên khi bạn di chuyển dấu bút. Số hạng sau nhỏ nhất khi p bằng q. Với nhóm đầu, q bằng một phần tư, số hạng đầu bằng ba phần mười sáu. Phần phạt thêm của B bằng 0,15 bình phương, tức 0,0225. Nhóm cuối cũng cho đúng phần phạt ấy. Nhờ vậy kết quả tính từ hai nhóm khớp với phép cộng tám ngày độc lập ở đầu bài.</p>
+<p>Trong một bài toán lý tưởng, nếu q là xác suất thật của sự kiện thay vì tỷ lệ vừa quan sát, cùng phép tính cho <strong>lỗi kỳ vọng</strong> nhỏ nhất khi báo p bằng q. Đây là ý nghĩa của việc Brier là một quy tắc chấm điểm khuyến khích khai đúng xác suất. Còn trong cuốn sổ này, q là một con số đếm trên bốn ngày. A khớp đúng sổ, nhưng bốn ngày chỉ cần đổi một nhãn là tỷ lệ quan sát đã nhảy 25 điểm phần trăm. Việc hiệu chỉnh mô hình theo bốn nhãn rồi dùng chính chúng để tuyên bố dự báo ngoài mẫu tốt sẽ đánh giá cả khả năng nhớ mẫu.</p>
+<h2 id="cho-python-chấm-lại-từng-dòng-và-mở-hai-ngăn-riêng">Cho Python chấm lại từng dòng và mở hai ngăn riêng<a class="anchor ms-1" href="#cho-python-chấm-lại-từng-dòng-và-mở-hai-ngăn-riêng"><i class="fas fa-link"></i></a></h2>
+<p>Mình dùng phân số để tránh phải giải thích một sai khác ở chữ số thập phân cuối. Hàm brier nhận hai dãy đã căn theo đúng ngày. Hàm bins xếp các dự báo vào những khoảng đã chọn rồi trả số mẫu, xác suất dự báo trung bình và tỷ lệ mưa quan sát. Khoảng nhận đầu trái và chừa đầu phải cho nhóm kế tiếp, trừ biên cuối cùng bao gồm xác suất bằng 1. Dữ liệu ví dụ đã có nhãn 0 hoặc 1 và xác suất hợp lệ. Khi dùng dữ liệu bên ngoài, cần kiểm thêm hai điều kiện đó và căn đúng mã sự kiện trước khi ghép.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">fractions</span> <span class="kn">import</span> <span class="n">Fraction</span> <span class="k">as</span> <span class="n">F</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="n">observed</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="n">predictions</span> <span class="o">=</span> <span class="p">{</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">    <span class="s2">&#34;A&#34;</span><span class="p">:</span> <span class="p">(</span><span class="n">F</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">),)</span> <span class="o">*</span> <span class="mi">4</span> <span class="o">+</span> <span class="p">(</span><span class="n">F</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">),)</span> <span class="o">*</span> <span class="mi">4</span><span class="p">,</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="s2">&#34;B&#34;</span><span class="p">:</span> <span class="p">(</span><span class="n">F</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">10</span><span class="p">),)</span> <span class="o">*</span> <span class="mi">4</span> <span class="o">+</span> <span class="p">(</span><span class="n">F</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">),)</span> <span class="o">*</span> <span class="mi">4</span><span class="p">,</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="s2">&#34;C&#34;</span><span class="p">:</span> <span class="p">(</span><span class="n">F</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">),)</span> <span class="o">*</span> <span class="mi">8</span><span class="p">,</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="k">def</span> <span class="nf">brier</span><span class="p">(</span><span class="n">probs</span><span class="p">,</span> <span class="n">labels</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">probs</span><span class="p">)</span> <span class="o">!=</span> <span class="nb">len</span><span class="p">(</span><span class="n">labels</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">labels</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&#34;expected equally many predictions and labels&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">    <span class="n">errors</span> <span class="o">=</span> <span class="p">[(</span><span class="n">p</span> <span class="o">-</span> <span class="n">y</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">probs</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">errors</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">errors</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">
+</span></span><span class="line"><span class="ln">16</span><span class="cl"><span class="k">def</span> <span class="nf">bins</span><span class="p">(</span><span class="n">probs</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">edges</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">    <span class="n">groups</span> <span class="o">=</span> <span class="p">[]</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">    <span class="k">for</span> <span class="n">lower</span><span class="p">,</span> <span class="n">upper</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">edges</span><span class="p">,</span> <span class="n">edges</span><span class="p">[</span><span class="mi">1</span><span class="p">:]):</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">        <span class="n">rows</span> <span class="o">=</span> <span class="p">[(</span><span class="n">p</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">probs</span><span class="p">,</span> <span class="n">labels</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">                <span class="k">if</span> <span class="n">lower</span> <span class="o">&lt;=</span> <span class="n">p</span> <span class="ow">and</span> <span class="p">(</span><span class="n">p</span> <span class="o">&lt;</span> <span class="n">upper</span> <span class="ow">or</span> <span class="n">p</span> <span class="o">==</span> <span class="n">upper</span> <span class="o">==</span> <span class="mi">1</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">        <span class="k">if</span> <span class="n">rows</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">            <span class="n">n</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">            <span class="n">groups</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">n</span><span class="p">,</span> <span class="nb">sum</span><span class="p">(</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">)</span> <span class="o">/</span> <span class="n">n</span><span class="p">,</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">                           <span class="n">F</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">y</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">),</span> <span class="n">n</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">    <span class="k">return</span> <span class="n">groups</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">
+</span></span><span class="line"><span class="ln">27</span><span class="cl"><span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">probs</span> <span class="ow">in</span> <span class="n">predictions</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">    <span class="n">hits</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">((</span><span class="n">p</span> <span class="o">&gt;=</span> <span class="n">F</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">))</span> <span class="o">==</span> <span class="n">y</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">probs</span><span class="p">,</span> <span class="n">observed</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="s2">&#34;correct&#34;</span><span class="p">,</span> <span class="n">hits</span><span class="p">,</span> <span class="s2">&#34;Brier&#34;</span><span class="p">,</span> <span class="n">brier</span><span class="p">(</span><span class="n">probs</span><span class="p">,</span> <span class="n">observed</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl"><span class="k">for</span> <span class="n">edges</span> <span class="ow">in</span> <span class="p">[(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">F</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="mi">1</span><span class="p">)]:</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="s2">&#34;B:&#34;</span><span class="p">,</span> <span class="p">[(</span><span class="n">n</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">p</span><span class="p">),</span> <span class="nb">str</span><span class="p">(</span><span class="n">y</span><span class="p">))</span> <span class="k">for</span> <span class="n">n</span><span class="p">,</span> <span class="n">p</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl">                 <span class="n">bins</span><span class="p">(</span><span class="n">predictions</span><span class="p">[</span><span class="s2">&#34;B&#34;</span><span class="p">],</span> <span class="n">observed</span><span class="p">,</span> <span class="n">edges</span><span class="p">)])</span>
+</span></span></code></pre></div><p>Chạy khối đầu trên tám ngày cho A đúng 6 và điểm 3/16, B cũng đúng 6 nhưng điểm 21/100. Mô hình thứ ba C luôn dự báo 1/2, đúng 4 và điểm 1/4 theo quy ước từ 50% trở lên là dự đoán mưa. Với B, dùng duy nhất khoảng từ 0 tới 1 cho kết quả tám mẫu, dự báo trung bình 1/2 và tỷ lệ mưa 1/2. Khi tách ở 1/2 ta thu bốn mẫu có dự báo 1/10 với tần suất 1/4, bốn mẫu có dự báo 9/10 với tần suất 3/4. Số ngày trong từng khoảng giúp bạn nhận ra ngay nhóm nào đang dựa vào ít quan sát.</p>
+<p>C đáng giữ trong phép thử. Mọi lần C nói 50% trên bộ dữ liệu này gộp lại thực sự có một nửa số ngày mưa. A cũng khớp tần suất quan sát ở mỗi mức nó đưa ra, nhưng A tách được một nhóm có rủi ro cao hơn nhóm còn lại. Điểm của A vì thế tốt hơn điểm C. Nếu chỉ nhìn vào khoảng cách giữa lời hứa và tần suất trong mỗi nhóm, cả hai có vẻ hoàn hảo. Điểm Brier còn nhạy với việc mô hình chia được tình huống dễ mưa và khó mưa tới đâu. Để chẩn đoán nguyên nhân khi điểm thay đổi, hãy mở cả bảng nhóm thay vì gắn nhãn chung là “hiệu chuẩn đã tốt lên”.</p>
+<p>Một cách kiểm tra cho người lập trình là cố ý đảo tên sự kiện quan tâm. Nếu chuyển từ “xác suất mưa” sang “xác suất khô”, phải đổi đồng thời xác suất từng dòng thành phần bù và nhãn thật thành nhãn đối diện. Hai đầu của khoảng cách đổi hướng, bình phương vẫn bằng cũ. Chỉ đổi tên cột hoặc chỉ lấy xác suất từ một cột khác của predict_proba có thể biến một dự báo tự tin đúng thành tự tin sai. Hãy mở một dòng có kết quả đã biết, xem thứ tự lớp trong mô hình và xác nhận số đã chọn đúng là xác suất của sự kiện mình ghi ở đầu sổ.</p>
+<h2 id="tại-sao-trung-bình-của-hai-bảng-nhóm-có-thể-đánh-lừa-người-đọc">Tại sao trung bình của hai bảng nhóm có thể đánh lừa người đọc?<a class="anchor ms-1" href="#tại-sao-trung-bình-của-hai-bảng-nhóm-có-thể-đánh-lừa-người-đọc"><i class="fas fa-link"></i></a></h2>
+<p>Với dự báo liên tục, bạn hiếm khi có hàng trăm ngày đều mang đúng giá trị 0,731. Người làm báo cáo thường gom những dự báo gần nhau thành khoảng. Trong mỗi khoảng họ đặt một điểm lên đồ thị, trục ngang là xác suất trung bình, trục đứng là tần suất quan sát. Đường chéo biểu thị hai giá trị bằng nhau. Hai điểm cho B trong ví dụ nằm hai phía đường chéo. Nếu gộp chúng vào một khoảng, điểm mới rơi chính xác lên đường chéo dù tám dự báo B vẫn y nguyên.</p>
+<p>Chọn nhiều khoảng hơn chưa chắc giải quyết được vấn đề. Nếu một khoảng chỉ chứa một ngày, tần suất quan sát đành là 0 hoặc 1. Một ngày riêng lẻ không thể giúp bạn phân biệt hai ứng dụng lần lượt báo 70% và 72% có độ hiệu chuẩn khác nhau hay không. Các khoảng có chiều rộng bằng nhau giúp người xem hiểu ngưỡng xác suất. Các khoảng cố gắng chứa số mẫu gần nhau giúp nhìn những vùng tập trung nhiều dự báo, nhưng biên khoảng có thể chuyển khi dữ liệu đổi. Muốn theo dõi một dịch vụ qua hai tháng, hãy ghi biên khoảng, số dòng, khoảng thời gian và định nghĩa sự kiện ngay bên bảng.</p>
+<p>Phép tách phần lỗi thành hai số hạng ở hình trên dựa vào giả định <strong>mọi dự báo trong nhóm đều cùng p</strong>. Với dữ liệu thực, p trung bình trong khoảng không khôi phục được mọi lỗi riêng lẻ. Bạn thử nghĩ đến hai ngày, một ngày mưa và một ngày khô. Một mô hình cho cả hai xác suất 1/2. Mô hình khác cho ngày mưa 1 và ngày khô 0. Nếu để cả hai ngày vào cùng một khoảng, cả hai mô hình đều có dự báo trung bình 1/2 và tỷ lệ mưa 1/2. Brier tính trên từng dòng của mô hình đầu là 1/4, còn mô hình sau là 0. Vì vậy nên tính điểm từ dự báo ban đầu và dùng bảng nhóm để giải thích.</p>
+<h2 id="một-sổ-mới-có-thể-đổi-thứ-hạng-dù-hai-mô-hình-giữ-nguyên">Một sổ mới có thể đổi thứ hạng dù hai mô hình giữ nguyên<a class="anchor ms-1" href="#một-sổ-mới-có-thể-đổi-thứ-hạng-dù-hai-mô-hình-giữ-nguyên"><i class="fas fa-link"></i></a></h2>
+<p>Giờ thử thay giả định quan trọng nhất trong sổ. Bốn ngày đầu của đợt mới đều khô và bốn ngày cuối đều mưa. A và B giữ nguyên các mức xác suất. Với kết quả này, lần nào B cũng nằm cách đầu mút đúng 0,10, còn A cách 0,25. Bạn có thể dự đoán thứ hạng trước khi chạy mã. Khối thứ hai cũng thử lại đẳng thức trên giấy cho năm tỷ lệ mưa và 101 giá trị dự báo, sau đó kiểm phép gộp điểm nếu tám dòng đến qua hai lô dữ liệu khác kích cỡ.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="k">def</span> <span class="nf">within_group_variance</span><span class="p">(</span><span class="n">proportion</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">    <span class="k">return</span> <span class="n">proportion</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">proportion</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">    <span class="n">q</span> <span class="o">=</span> <span class="n">F</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="n">labels</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1</span><span class="p">,)</span> <span class="o">*</span> <span class="n">k</span> <span class="o">+</span> <span class="p">(</span><span class="mi">0</span><span class="p">,)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">4</span> <span class="o">-</span> <span class="n">k</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">101</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">        <span class="n">p</span> <span class="o">=</span> <span class="n">F</span><span class="p">(</span><span class="n">j</span><span class="p">,</span> <span class="mi">100</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">        <span class="k">assert</span> <span class="n">brier</span><span class="p">((</span><span class="n">p</span><span class="p">,)</span> <span class="o">*</span> <span class="mi">4</span><span class="p">,</span> <span class="n">labels</span><span class="p">)</span> <span class="o">==</span> <span class="n">within_group_variance</span><span class="p">(</span><span class="n">q</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="n">p</span> <span class="o">-</span> <span class="n">q</span><span class="p">)</span> <span class="o">**</span> <span class="mi">2</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;identities&#34;</span><span class="p">,</span> <span class="mi">5</span> <span class="o">*</span> <span class="mi">101</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">
+</span></span><span class="line"><span class="ln">12</span><span class="cl"><span class="n">probs</span> <span class="o">=</span> <span class="n">predictions</span><span class="p">[</span><span class="s2">&#34;B&#34;</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl"><span class="k">for</span> <span class="n">cut</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">probs</span><span class="p">)):</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">    <span class="n">a</span> <span class="o">=</span> <span class="n">brier</span><span class="p">(</span><span class="n">probs</span><span class="p">[:</span><span class="n">cut</span><span class="p">],</span> <span class="n">observed</span><span class="p">[:</span><span class="n">cut</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">    <span class="n">b</span> <span class="o">=</span> <span class="n">brier</span><span class="p">(</span><span class="n">probs</span><span class="p">[</span><span class="n">cut</span><span class="p">:],</span> <span class="n">observed</span><span class="p">[</span><span class="n">cut</span><span class="p">:])</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">    <span class="k">assert</span> <span class="p">(</span><span class="n">cut</span> <span class="o">*</span> <span class="n">a</span> <span class="o">+</span> <span class="p">(</span><span class="mi">8</span> <span class="o">-</span> <span class="n">cut</span><span class="p">)</span> <span class="o">*</span> <span class="n">b</span><span class="p">)</span> <span class="o">/</span> <span class="mi">8</span> <span class="o">==</span> <span class="n">brier</span><span class="p">(</span><span class="n">probs</span><span class="p">,</span> <span class="n">observed</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;cuts&#34;</span><span class="p">,</span> <span class="mi">7</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl"><span class="n">later</span> <span class="o">=</span> <span class="p">(</span><span class="mi">0</span><span class="p">,)</span> <span class="o">*</span> <span class="mi">4</span> <span class="o">+</span> <span class="p">(</span><span class="mi">1</span><span class="p">,)</span> <span class="o">*</span> <span class="mi">4</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;later&#34;</span><span class="p">,</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">brier</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="n">later</span><span class="p">))</span> <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">predictions</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
+</span></span></code></pre></div><p>Kết quả cho 505 phép đối chiếu bằng phân số và cả bảy điểm cắt đều đạt. Trên lô mới, A được 1/16, B được 1/100, C được 1/4. B thắng lần này vì những dự báo gần 0 và gần 1 hợp với các kết quả mới. Số liệu này là một thay đổi nhãn có chủ ý để thử lập luận. Khi thấy hiện tượng tương tự trên hệ thống thật, bạn cần đối chiếu xem tỷ lệ sự kiện đã thay đổi, loại người dùng đã thay đổi hay chính đường thu nhãn đang thiếu những ca khó.</p>
+<p>Phần kiểm các điểm cắt còn trả lời một câu hỏi triển khai. Khi chia dữ liệu theo ngày, theo máy hoặc theo batch, mỗi phần có thể gửi hai số: tổng bình phương sai lệch và số dự báo có nhãn. Cộng các tổng, cộng các số đếm rồi chia một lần sẽ cho đúng điểm toàn tập. Nếu chỉ lưu điểm bình quân của từng lô thì phải giữ số dòng để cân lại. Một lô có một sự kiện không thể đại diện ngang sáu nghìn sự kiện chỉ vì cả hai đều nằm trong một tệp. Đặc tính cộng được đến từ chính cách định nghĩa Brier theo từng dòng. Với <a href="/blog/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/">F1-score tính qua nhiều batch</a>, thông tin cần gộp là các số đếm dự đoán và nhãn theo lớp.</p>
+<h2 id="khi-đem-cuốn-sổ-vào-hệ-thống-đang-chạy">Khi đem cuốn sổ vào hệ thống đang chạy<a class="anchor ms-1" href="#khi-đem-cuốn-sổ-vào-hệ-thống-đang-chạy"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử mô hình chấm đơn giao trễ ở thời điểm khách đặt hàng. Một đánh giá có thể bị lệch nếu sáng nay chỉ lấy những đơn <strong>đã biết kết quả</strong> trong số đơn tạo tối qua. Đơn hoàn tất sớm có nhãn sớm, trong khi các đơn thực sự trễ còn nằm ngoài mẫu. Một bảng dự báo trông rất bi quan trên tập đã có nhãn có thể chỉ đang được đối chiếu với phần đơn dễ. Hãy xác định khi nào một nhóm đơn đủ thời gian để biết kết quả, ghi cả số dự báo ban đầu lẫn số đã có nhãn, rồi mới giải thích biến động điểm.</p>
+<p>Khi muốn hiệu chỉnh các xác suất, hãy dành dữ liệu riêng để học phép chuyển từ điểm mô hình sang xác suất. Sau đó chấm trên một phần dữ liệu khác có thời điểm và quần thể phù hợp với mục tiêu sử dụng. Nếu học và chấm trên cùng một sổ, chỉ cần ghi lại tỷ lệ mưa của từng nhóm đã có thể làm biểu đồ đẹp lên. Với nhóm rất nhỏ, thậm chí bạn có thể “sửa đúng” một kết quả hoàn toàn do ngẫu nhiên. Thí nghiệm tám ngày giúp hiểu cơ chế của phép đo; một quyết định thay mô hình đang phục vụ cần kiểm trên dữ liệu đại diện và có đủ kết quả ở những vùng xác suất quan trọng.</p>
+<p>Cuối cùng, quyết định đem ô còn có chi phí riêng. Một chiếc ô gấp bỏ túi và một chuyến dã ngoại phải hủy khi trời mưa rõ ràng dẫn tới hai ngưỡng hành động khác nhau. Brier dùng để chấm chất lượng xác suất trên toàn bộ các trường hợp đã chọn. Khi muốn chọn hành động cho một chi phí cụ thể, bạn có thể dùng các xác suất ấy cùng bài <a href="/blog/2026-11-25-chon-nguong-phan-loai-theo-chi-phi-va-gioi-han-kiem-tra/">chọn ngưỡng phân loại theo chi phí và giới hạn kiểm tra</a>. Trong cuốn sổ ban đầu, A và B đều làm bạn mang ô cùng những ngày như nhau. Hai lần tự tin sai của B đủ để A thắng ở chất lượng dự báo xác suất. Khi muốn biết vì sao, hãy mở lại đúng trang ngày 4 và ngày 5.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li>scikit-learn, <a href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.brier_score_loss.html" target="_blank" rel="noopener noreferrer">Brier score loss</a>, định nghĩa điểm và quy ước thang đo nhị phân.</li>
+<li>scikit-learn, <a href="https://scikit-learn.org/stable/modules/calibration.html" target="_blank" rel="noopener noreferrer">Probability calibration</a>, biểu đồ độ tin cậy và cách tổ chức dữ liệu khi hiệu chuẩn.</li>
+<li>Python, <a href="https://docs.python.org/3/library/fractions.html" target="_blank" rel="noopener noreferrer">fractions</a>, biểu diễn phân số chính xác trong thí nghiệm.</li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/">Tính F1-score trên nhiều batch bằng Python: vì sao thứ hạng mô hình bị đảo?
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/">Tính F1-score trên nhiều batch bằng Python: vì sao thứ hạng mô hình bị đảo?
+</a>
+          <span class="float-end post-date">07/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/">Tách phiên truy cập từ log đến muộn bằng SQLite
+</a>
+          <span class="float-end post-date">06/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/">Đếm người dùng khác nhau từ nhiều máy bằng bitmap và Linear Counting
+</a>
+          <span class="float-end post-date">05/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-04-phan-trang-sqlite-bang-con-tro-khi-du-lieu-thay-doi/">Phân trang SQLite bằng con trỏ khi dữ liệu thay đổi
+</a>
+          <span class="float-end post-date">04/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/">Vì sao SQL JOIN làm tăng doanh thu? Gộp theo đơn hàng trước khi nối
+</a>
+          <span class="float-end post-date">03/12/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/">Brier score: kiểm tra xác suất dự đoán bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/">Tính F1-score trên nhiều batch bằng Python: vì sao thứ hạng mô hình bị đảo?
+</a>
+      </li><li>
+        <a href="/blog/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/">Tách phiên truy cập từ log đến muộn bằng SQLite
+</a>
+      </li><li>
+        <a href="/blog/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/">Đếm người dùng khác nhau từ nhiều máy bằng bitmap và Linear Counting
+</a>
+      </li><li>
+        <a href="/blog/2026-12-04-phan-trang-sqlite-bang-con-tro-khi-du-lieu-thay-doi/">Phân trang SQLite bằng con trỏ khi dữ liệu thay đổi
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">43</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="LLM">
+            LLM<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Vật Lý Lượng Tử">
+            Vật Lý Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
