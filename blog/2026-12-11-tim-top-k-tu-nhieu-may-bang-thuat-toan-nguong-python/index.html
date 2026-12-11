@@ -1,0 +1,596 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Gộp top K từ nhiều máy có thể bỏ sót mã bán chạy nhất. Dùng thuật toán ngưỡng và Python để tìm đúng từng mã, tính đủ số lượng và biết lúc nào có thể dừng." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót">
+<meta property="og:description" content="Gộp top K từ nhiều máy có thể bỏ sót mã bán chạy nhất. Dùng thuật toán ngưỡng và Python để tìm đúng từng mã, tính đủ số lượng và biết lúc nào có thể dừng.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/cover-v1-1200_hu_6b9e1e84b47d797b.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót">
+<meta name="twitter:description" content="Gộp top K từ nhiều máy có thể bỏ sót mã bán chạy nhất. Dùng thuật toán ngưỡng và Python để tìm đúng từng mã, tính đủ số lượng và biết lúc nào có thể dừng.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/cover-v1-1200_hu_6b9e1e84b47d797b.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-11T08:49:00&#43;07:00"><meta property="article:modified_time" content="2026-12-11T08:49:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-11T08:49:00+07:00","datePublished":"2026-12-11T08:49:00+07:00","description":"Gộp top K từ nhiều máy có thể bỏ sót mã bán chạy nhất. Dùng thuật toán ngưỡng và Python để tìm đúng từng mã, tính đủ số lượng và biết lúc nào có thể dừng.","headline":"Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót","image":["https://www.phamduytung.com/site-images/posts/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/cover-v1-1200_hu_6b9e1e84b47d797b.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/","wordCount":4172},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/","name":"Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=T%c3%acm%20top%20K%20t%e1%bb%ab%20nhi%e1%bb%81u%20m%c3%a1y%20b%e1%ba%b1ng%20Python%20khi%20cu%e1%bb%91n%20s%c3%a1ch%20b%c3%a1n%20ch%e1%ba%a1y%20nh%e1%ba%a5t%20b%e1%bb%8b%20b%e1%bb%8f%20s%c3%b3t&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/cover-v1-1200_hu_6b9e1e84b47d797b.webp" alt="Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/cover-v1-1200_hu_2958da1b3b07542b.webp 480w, /site-images/posts/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/cover-v1-1200_hu_8ba54ee5a5659705.webp 768w, /site-images/posts/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/cover-v1-1200_hu_6b9e1e84b47d797b.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-11 08:49:00 &#43;0700 &#43;07.">
+    11/12/2026
+  </span><span class="post-reading-time">
+    20 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data-engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Tiệm sách có hai chi nhánh. Tối thứ Sáu, bạn cần chọn hai tựa bán chạy nhất tuần để bày ở cửa ra vào. Bạn nhắn mỗi nơi gửi hai tựa đứng đầu cùng số cuốn đã bán. Bốn cái tên hiện lên trên điện thoại. Mình đố bạn một câu hơi kỳ cục. Liệu cuốn bán chạy nhất toàn tiệm có thể vắng mặt trong cả bốn cái tên ấy không?</p>
+<p>Có. Trong sổ bán hàng mình dựng dưới đây, cuốn M đứng thứ ba ở cả hai nơi. Mỗi nơi bán mười cuốn. Khi cộng lại, M dẫn đầu với hai mươi cuốn, cách cuốn kế tiếp tới sáu cuốn. Muốn tìm đúng <strong>top K từ nhiều máy</strong>, bạn cần biết hai điều. Một mã vừa xuất hiện đã bán được bao nhiêu trên tất cả các máy? Và một mã mình chưa nghe tên còn có thể bán được nhiều đến đâu? Thuật toán ngưỡng trả lời lần lượt hai câu hỏi ấy để quyết định khi nào ta có thể gác điện thoại.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#bốn-cái-tên-trên-điện-thoại">Bốn cái tên trên điện thoại</a></li>
+        <li><a href="#mình-từng-gộp-được-những-dòng-đứng-đầu-sao-lần-này-lại-sai">Mình từng gộp được những dòng đứng đầu, sao lần này lại sai?</a></li>
+        <li><a href="#một-cuốn-chưa-thấy-mặt-có-thể-bán-được-tối-đa-bao-nhiêu">Một cuốn chưa thấy mặt có thể bán được tối đa bao nhiêu?</a></li>
+        <li><a href="#viết-điều-kiện-dừng-từ-hai-con-số-trên-hình">Viết điều kiện dừng từ hai con số trên hình</a></li>
+        <li><a href="#vì-sao-mình-vẫn-đọc-tiếp-khi-hạng-hai-vừa-bằng-ngưỡng">Vì sao mình vẫn đọc tiếp khi hạng hai vừa bằng ngưỡng?</a></li>
+        <li><a href="#dùng-python-để-xem-lại-từng-cuộc-gọi">Dùng Python để xem lại từng cuộc gọi</a></li>
+        <li><a href="#thử-mọi-cuốn-sổ-nhỏ-thay-vì-chờ-gặp-đúng-ca-khó">Thử mọi cuốn sổ nhỏ thay vì chờ gặp đúng ca khó</a></li>
+        <li><a href="#đọc-ít-hàng-có-làm-báo-cáo-chạy-nhanh-hơn">Đọc ít hàng có làm báo cáo chạy nhanh hơn?</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="bốn-cái-tên-trên-điện-thoại">Bốn cái tên trên điện thoại<a class="anchor ms-1" href="#bốn-cái-tên-trên-điện-thoại"><i class="fas fa-link"></i></a></h2>
+<p>Mỗi chữ cái là một mã sách dùng chung ở cả hai chi nhánh. Mình tính theo số bản bán ra trong cùng một tuần, mỗi bản chỉ ghi vào một sổ. Hai nơi đã chốt sổ, gộp các dòng theo mã và xếp số lượng từ cao xuống thấp. Nếu hai mã bán bằng nhau, ta ưu tiên mã đứng trước theo thứ tự chữ cái. Quy tắc này cũng áp dụng khi chọn hai cuốn cuối cùng, vì kệ ở cửa chỉ có đúng hai chỗ.</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: right">Hạng tại quầy</th>
+					<th style="text-align: right">Chi nhánh Tây</th>
+					<th style="text-align: right">Chi nhánh Đông</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">A bán 12</td>
+					<td style="text-align: right">C bán 13</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">2</td>
+					<td style="text-align: right">B bán 11</td>
+					<td style="text-align: right">D bán 11</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">3</td>
+					<td style="text-align: right">M bán 10</td>
+					<td style="text-align: right">M bán 10</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">E bán 4</td>
+					<td style="text-align: right">F bán 3</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">5</td>
+					<td style="text-align: right">C bán 1</td>
+					<td style="text-align: right">A bán 1</td>
+			</tr>
+	</tbody>
+</table>
+<p>Hãy che ba dòng cuối. Nếu cộng những gì các quầy đã gửi, bạn nhận được C bán 13, A bán 12, B và D cùng bán 11. Bạn chọn C và A. Trước khi in bảng giới thiệu, bạn cẩn thận nhắn sang Tây hỏi có ai mua C không. Có, một người. Đông cũng bán được một cuốn A. Hỏi luôn về B và D thì bên còn lại đều báo không bán cuốn nào. Sau bốn câu hỏi, C lên 14, A lên 13. Hai cái tên trên tấm bảng vẫn thế.</p>
+<p>Bây giờ mở hàng thứ ba. Mỗi quầy hoàn toàn có lý khi bỏ qua M trong tin nhắn đầu. Tại Tây đã có A và B bán nhiều hơn M. Tại Đông lại là C và D. Hai cặp đứng trên M chẳng trùng lấy một cái tên, còn mười cuốn M ở quầy này được cộng với mười cuốn M ở quầy kia. Bạn vừa tìm ra cuốn cần bày ngay giữa cửa.</p>
+<p><img src="/images/posts/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/bang-xep-hang.svg" alt="Tây và Đông đều xếp M thứ ba với 10 cuốn. Năm hạng đầu sau khi cộng là M 20, C 14, A 13, B 11 và D 11." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Hãy lần theo ba ô tím. Cột cuối xếp theo tổng của từng mã, nên muốn tìm đường đi của M bạn phải nhìn xuống hàng thứ ba ở <strong>cả hai</strong> cột đầu.</p>
+<p>Trong ví dụ có hai kiểu sai, và mỗi kiểu cần một phép kiểm tra riêng. Số cuốn C bị đếm thiếu dù mã C đã có mặt. Mã M thì biến mất hoàn toàn khỏi danh sách cần tra. Việc gọi lại cho từng mã trong tin nhắn chữa được lỗi đầu. Bạn có thể tra từng con số đến mức chính xác tuyệt đối mà vẫn mang nhầm sách ra cửa. Để chữa lỗi sau, ta cần lý do đủ chắc để loại những mã còn nằm dưới tờ giấy che.</p>
+<h2 id="mình-từng-gộp-được-những-dòng-đứng-đầu-sao-lần-này-lại-sai">Mình từng gộp được những dòng đứng đầu, sao lần này lại sai?<a class="anchor ms-1" href="#mình-từng-gộp-được-những-dòng-đứng-đầu-sao-lần-này-lại-sai"><i class="fas fa-link"></i></a></h2>
+<p>Thử đổi việc một chút. Mỗi chi nhánh gửi hai hóa đơn có giá trị cao nhất tuần. Một hóa đơn chỉ thuộc một chi nhánh, đã có số tiền cuối cùng và mang mã riêng để phá hòa. Nếu hóa đơn của bạn đứng thứ ba ở Tây, riêng Tây đã có hai hóa đơn đứng trước nó. Gộp thêm hóa đơn từ Đông, hai hóa đơn ấy vẫn còn nguyên và vẫn đứng trước bạn. Do đó muốn tìm hai hóa đơn lớn nhất toàn tiệm, mình có thể chỉ xem bốn hóa đơn được gửi tới.</p>
+<p>Đây cũng là lý do một máy được phép loại sớm những dòng có khóa lớn khi mình <a href="/blog/2026-11-23-gop-mau-ngau-nhien-tu-nhieu-tep-log-python/">gộp mẫu ngẫu nhiên từ nhiều tệp log</a>. Mỗi dòng đã mang theo khóa của chính nó và giữ nguyên khóa khi chuyển máy. Với sách, số 10 đi cùng M chỉ là phần đóng góp tại Tây. Về đến chỗ bạn, con số dùng để xếp hạng có thể đổi. Lập luận «đã có hai người đứng trên» đòi hỏi thứ tự ấy còn đúng sau khi ghép dữ liệu. Hai cuốn A và B vừa chứng minh giả định ấy dễ vỡ thế nào.</p>
+<p>Nếu được thiết kế lại luồng dữ liệu, bạn có thể gửi mọi phần đóng góp của cùng mã về một máy chịu trách nhiệm cộng mã đó. Máy ấy cộng xong mới lấy hai mã đứng đầu trong phần mình quản lý. Lúc này mỗi mã chỉ xuất hiện ở một nơi với điểm cuối cùng. Lập luận của hóa đơn dùng lại được. Đổi lại, hệ thống phải vận chuyển các phần đóng góp về đúng nơi trước khi xếp hạng. Với một báo cáo chạy mỗi tối, cách làm này đáng để cân nhắc ngay từ đầu.</p>
+<p>Còn trong bài này, giả sử mỗi cửa hàng đã có sẵn bảng bán chạy và có thể tra số lượng theo mã. Mình muốn tận dụng hai khả năng ấy. Bạn có thể hỏi «dòng tiếp theo ghi gì?» hoặc «mã C bán bao nhiêu?». Câu đầu giúp tìm tên mới. Câu sau giúp biết điểm cuối cùng của tên vừa tìm thấy. Ta thử xem cần bao nhiêu vòng hỏi trước khi chắc chắn về hai chỗ trên kệ.</p>
+<h2 id="một-cuốn-chưa-thấy-mặt-có-thể-bán-được-tối-đa-bao-nhiêu">Một cuốn chưa thấy mặt có thể bán được tối đa bao nhiêu?<a class="anchor ms-1" href="#một-cuốn-chưa-thấy-mặt-có-thể-bán-được-tối-đa-bao-nhiêu"><i class="fas fa-link"></i></a></h2>
+<p>Ở vòng đầu, Tây đọc A bán 12, Đông đọc C bán 13. Bạn tra nốt hai phần còn thiếu, được A tổng 13 và C tổng 14. Tạm thời hạng hai là 13. Xét một cuốn bí ẩn chưa được đọc tên. Tây đã đọc từ trên xuống nên cuốn đó nhiều nhất bằng A, tức 12 cuốn. Bên Đông, nó cũng chỉ có thể bằng hoặc thấp hơn C, tức 13 cuốn. Cộng trong tình huống hào phóng nhất, cuốn bí ẩn còn có thể đạt 25. Hạng hai đang có 13, bạn chưa thể gác máy.</p>
+<p>Vòng hai xuất hiện B và D. Sau khi tra đủ hai nơi, mỗi mã được 11. Hạng hai vẫn là A với 13. Nhưng lần này ta biết thêm một điều ngay cả khi hai cuốn mới đều trượt khỏi kệ. Mọi cuốn còn giấu ở dưới chỉ có thể bán tối đa 11 tại Tây và 11 tại Đông. Trần của cuốn bí ẩn giảm xuống 22. Bạn thử nghĩ xem, nếu chỉ nhìn hai cái tên đang thắng, bạn có nhận ra vòng hỏi vừa rồi đã giúp ích gì không?</p>
+<p>Vòng ba, hai quầy cùng đọc M. M có 20, đẩy C xuống hạng hai với 14 và đưa A ra khỏi kệ. Ta đã tình cờ nhìn thấy đáp án thật. Nhưng hãy tiếp tục che hai hàng cuối và tự hỏi bạn có dám ký tên vào bảng kết quả chưa. Nếu cả hai quầy đều còn một mã N bán chín cuốn, N sẽ được 18 và lấy mất chỗ của C. Một cuốn như thế hoàn toàn phù hợp với ba dòng đầu vừa nghe. Chừng ấy thông tin chưa đủ để phân biệt hai cuốn sổ thật với hai cuốn sổ có thêm N.</p>
+<p>Vòng bốn cho E bán 4 tại Tây và F bán 3 tại Đông. Tra chéo cho thấy cả hai đều chỉ bán ở một nơi. Giờ đây, bất kỳ mã nào chưa đọc cũng chỉ có thể bán tối đa bốn ở Tây và ba ở Đông. Bảy cuốn là hết. Riêng C đã có 14. Bạn có thể bảo cả hai quầy dừng đọc. Ta biết tên và số lượng của hai cuốn cần bày dù chưa hề yêu cầu quầy đọc tuần tự hàng thứ năm.</p>
+<p><img src="/images/posts/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/nguong.svg" alt="Qua bốn vòng, tổng hai số ở mép bảng giảm từ 25 xuống 22, 20 rồi 7. Điểm của hạng hai lần lượt là 13, 13, 14 và 14." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Thanh ngang cộng hai số cuối vừa đọc ở từng quầy. Vạch đỏ đánh dấu số cuốn của hạng hai. Đến vòng bốn, đầu thanh mới nằm hẳn bên trái vạch đỏ.</p>
+<h2 id="viết-điều-kiện-dừng-từ-hai-con-số-trên-hình">Viết điều kiện dừng từ hai con số trên hình<a class="anchor ms-1" href="#viết-điều-kiện-dừng-từ-hai-con-số-trên-hình"><i class="fas fa-link"></i></a></h2>
+<p>Gọi $m$ là số quầy và $b_j$ là số cuốn ở dòng cuối vừa đọc <strong>theo thứ tự</strong> của quầy thứ $j$. Nếu quầy đã báo hết danh sách, lấy giá trị 0 cho những mã chưa thấy ở đó. Gọi $c_j(x)$ là số cuốn mang mã $x$ bán được tại quầy ấy. Một mã chưa lộ ra ở bất cứ danh sách nào đều bị chặn trên từng quầy, nên tổng của nó cũng bị chặn khi cộng các cột lại. Mình đặt tên cho trần này là $T$.</p>
+$$
+S(x)=\sum_{j=1}^{m} c_j(x)\;\leq\;\sum_{j=1}^{m} b_j=T.
+$$<p>Vế trái là tổng số cuốn của <strong>một mã chưa gặp</strong>. Vế phải cộng các số ở mép bảng, có thể thuộc những mã khác nhau. Tại vòng bốn, thay 4 và 3 vào hai số bên phải được 7. Bạn không cần tìm ra một mã thực sự đạt bảy cuốn mới được dùng con số này. Ta chỉ cần chắc rằng mọi mã còn khuất đều nằm dưới hoặc đúng mức ấy. Khi đã thấy ít nhất K mã và tổng chính xác của mã thứ K <strong>lớn hơn</strong> T, những mã chưa gặp không còn chỗ chen vào.</p>
+<p>Chữ «theo thứ tự» dễ bị bỏ quên khi viết chương trình. Ngay vòng đầu ta đã tra được C ở Tây bán một cuốn và A ở Đông cũng bán một cuốn. Nếu lấy hai kết quả tra cứu gần nhất để lập ngưỡng, bạn sẽ có 2 và dừng luôn với A cùng C. Truy vấn theo mã có thể nhảy thẳng tới cuối sổ. Nó cho ta một ô chính xác nhưng chẳng cho biết những ô nằm giữa đã bán được bao nhiêu. Chỉ vị trí đã đi qua liên tục từ đầu danh sách mới có ý nghĩa khi dựng trần.</p>
+<p>Cách đọc xen kẽ với tra cứu này dựa trên Threshold Algorithm của Ronald Fagin, Amnon Lotem và Moni Naor. Phép cộng có tính chất mà lập luận cần đến. Nếu tăng số bán của một quầy và giữ nguyên những quầy còn lại, tổng không thể giảm. Ta dùng được từng cận trên riêng lẻ để dựng một cận trên chung. Nếu bạn đổi mục tiêu sang tìm cuốn có <strong>chênh lệch lớn nhất giữa Tây và Đông</strong>, lấy hai số cuối trừ nhau sẽ rất nguy hiểm. Một cuốn có bốn bản ở Tây và không bán bản nào ở Đông có chênh lệch bốn, lớn hơn kết quả lấy bốn trừ ba.</p>
+<h2 id="vì-sao-mình-vẫn-đọc-tiếp-khi-hạng-hai-vừa-bằng-ngưỡng">Vì sao mình vẫn đọc tiếp khi hạng hai vừa bằng ngưỡng?<a class="anchor ms-1" href="#vì-sao-mình-vẫn-đọc-tiếp-khi-hạng-hai-vừa-bằng-ngưỡng"><i class="fas fa-link"></i></a></h2>
+<p>Bạn thử thu nhỏ mỗi sổ còn ba dòng. Tây lần lượt có Z bán 6, A bán 3, M bán 3. Đông có Y bán 6, B bán 3, M bán 3. Sau hai vòng, bạn đã biết Y và Z mỗi mã bán sáu cuốn, A và B mỗi mã bán ba. Ngưỡng vừa giảm còn sáu. Nếu chỉ cần hai cuốn bất kỳ có doanh số cao nhất và cho phép tùy chọn giữa những cuốn bằng điểm, Y cùng Z là một đáp án có thể chấp nhận.</p>
+<p>Nhưng chủ tiệm đã dặn ưu tiên mã đứng trước khi hòa. Mã M còn khuất phía sau A và B, đứng đúng thứ tự tại cả hai quầy. Khi lật hàng cuối lên bạn có ba mã cùng sáu cuốn. Thứ tự bây giờ là M, Y, Z. Người phải quay lại kho là Z. Chỉ một dấu bằng trong điều kiện dừng đã thay đổi tựa sách đặt trên kệ dù báo cáo số lượng vẫn ghi sáu và sáu.</p>
+<p>Trong phiên bản dưới đây mình dùng điều kiện lớn hơn nghiêm ngặt. Cách này có thể buộc bạn đọc nhiều hơn khi có cả loạt mã bằng điểm. Nếu chưa vượt ngưỡng mà tất cả sổ đã hết, bạn cũng có thể kết thúc vì mọi mã có bán đã xuất hiện. Với tiệm chỉ có một tựa bán được, yêu cầu hai tựa sẽ trả về đúng một. Mình giới hạn danh sách ở các mã có ít nhất một bản bán ra trong tuần. Muốn xếp cả những cuốn chưa bán được, bạn còn cần danh mục đầy đủ của cửa hàng.</p>
+<h2 id="dùng-python-để-xem-lại-từng-cuộc-gọi">Dùng Python để xem lại từng cuộc gọi<a class="anchor ms-1" href="#dùng-python-để-xem-lại-từng-cuộc-gọi"><i class="fas fa-link"></i></a></h2>
+<p>Mình dùng một từ điển cho mỗi quầy, khóa là mã sách và giá trị là số nguyên dương đã cộng trong tuần. Mã vắng mặt được hiểu là bán không cuốn nào. Hàm rank sắp theo số lượng giảm dần rồi theo mã tăng dần. Hàm zip_longest đặt các danh sách cạnh nhau như tờ giấy lúc đầu. Khi một bên hết dòng sớm, bên đó nhận giá trị None và đóng góp 0 vào ngưỡng của vòng tiếp theo. Đầu vào là một danh sách các từ điển để chương trình có thể đi qua các quầy nhiều lần.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">zip_longest</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="n">west</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">A</span><span class="o">=</span><span class="mi">12</span><span class="p">,</span> <span class="n">B</span><span class="o">=</span><span class="mi">11</span><span class="p">,</span> <span class="n">M</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">E</span><span class="o">=</span><span class="mi">4</span><span class="p">,</span> <span class="n">C</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="n">east</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">C</span><span class="o">=</span><span class="mi">13</span><span class="p">,</span> <span class="n">D</span><span class="o">=</span><span class="mi">11</span><span class="p">,</span> <span class="n">M</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">F</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">A</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="k">def</span> <span class="nf">rank</span><span class="p">(</span><span class="n">counts</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">counts</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">pair</span><span class="p">:</span> <span class="p">(</span><span class="o">-</span><span class="n">pair</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">pair</span><span class="p">[</span><span class="mi">0</span><span class="p">]))</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl"><span class="k">def</span> <span class="nf">threshold</span><span class="p">(</span><span class="n">shards</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">    <span class="k">if</span> <span class="n">k</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&#34;k must be positive&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">    <span class="n">lists</span> <span class="o">=</span> <span class="p">[</span><span class="n">rank</span><span class="p">(</span><span class="n">part</span><span class="p">)</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">shards</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">    <span class="n">scores</span> <span class="o">=</span> <span class="p">{}</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">    <span class="n">trace</span> <span class="o">=</span> <span class="p">[]</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">    <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">zip_longest</span><span class="p">(</span><span class="o">*</span><span class="n">lists</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">        <span class="n">bound</span> <span class="o">=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">        <span class="k">for</span> <span class="n">entry</span> <span class="ow">in</span> <span class="n">row</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">            <span class="k">if</span> <span class="n">entry</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">                <span class="k">continue</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">            <span class="n">key</span><span class="p">,</span> <span class="n">count</span> <span class="o">=</span> <span class="n">entry</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">            <span class="n">bound</span> <span class="o">+=</span> <span class="n">count</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">            <span class="k">if</span> <span class="n">key</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">scores</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">                <span class="n">scores</span><span class="p">[</span><span class="n">key</span><span class="p">]</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">part</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">shards</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">        <span class="n">best</span> <span class="o">=</span> <span class="n">rank</span><span class="p">(</span><span class="n">scores</span><span class="p">)[:</span><span class="n">k</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">        <span class="n">cutoff</span> <span class="o">=</span> <span class="n">best</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">][</span><span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">best</span><span class="p">)</span> <span class="o">==</span> <span class="n">k</span> <span class="k">else</span> <span class="kc">None</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">        <span class="n">trace</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">bound</span><span class="p">,</span> <span class="n">cutoff</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">        <span class="k">if</span> <span class="n">cutoff</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">cutoff</span> <span class="o">&gt;</span> <span class="n">bound</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">            <span class="k">break</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">    <span class="k">return</span> <span class="n">rank</span><span class="p">(</span><span class="n">scores</span><span class="p">)[:</span><span class="n">k</span><span class="p">],</span> <span class="n">trace</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl">
+</span></span><span class="line"><span class="ln">31</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">threshold</span><span class="p">([</span><span class="n">west</span><span class="p">,</span> <span class="n">east</span><span class="p">],</span> <span class="mi">2</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">threshold</span><span class="p">([</span><span class="nb">dict</span><span class="p">(</span><span class="n">Z</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">A</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">M</span><span class="o">=</span><span class="mi">3</span><span class="p">),</span> <span class="nb">dict</span><span class="p">(</span><span class="n">Y</span><span class="o">=</span><span class="mi">6</span><span class="p">,</span> <span class="n">B</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">M</span><span class="o">=</span><span class="mi">3</span><span class="p">)],</span> <span class="mi">2</span><span class="p">))</span>
+</span></span></code></pre></div><p>Mình chạy bằng Python 3.12.13. Lần gọi đầu trả M với 20 và C với 14. Danh sách theo dõi gồm bốn cặp <strong>(25, 13), (22, 13), (20, 14), (7, 14)</strong>. Số đầu mỗi cặp là trần của một mã chưa gặp, số sau là doanh số hạng hai. Bạn có thể kiểm từng cặp bằng hình thanh ngang phía trên. Lần gọi thứ hai trả M và Y cùng 6. Hai cặp cuối đều là (6, 6). Chương trình kết thúc vì hết hàng để đọc.</p>
+<p>Có một chi tiết nhỏ ở dòng kiểm tra mã đã nằm trong scores hay chưa. Khi cả hai quầy cùng đọc M trong vòng ba, mình chỉ tính tổng của M một lần. Tuy vậy, cả hai số 10 vẫn phải được cộng vào ngưỡng. Nếu thấy mã trùng và bỏ qua luôn phần cập nhật ngưỡng, vòng ba sẽ chỉ có trần 10. Khi ấy hạng hai là 14 và chương trình sẽ dừng sớm. Bạn có thể bắt lỗi này bằng cách thêm mã N bán chín cuốn vào cả hai sổ như tình huống mình đã đặt ra. Trên sổ gốc, một phiên bản có lỗi vẫn có thể cho đúng hai cái tên.</p>
+<h2 id="thử-mọi-cuốn-sổ-nhỏ-thay-vì-chờ-gặp-đúng-ca-khó">Thử mọi cuốn sổ nhỏ thay vì chờ gặp đúng ca khó<a class="anchor ms-1" href="#thử-mọi-cuốn-sổ-nhỏ-thay-vì-chờ-gặp-đúng-ca-khó"><i class="fas fa-link"></i></a></h2>
+<p>Đến đây mình muốn có một trọng tài độc lập với điều kiện dừng. Cách dễ đọc nhất là dồn toàn bộ sổ vào một bộ đếm, cộng từng mã rồi xếp hạng đúng một lần. Mình cũng viết lại cách gọi điện ban đầu theo phiên bản khá cẩn thận. Mỗi quầy gửi K mã đầu, ta lấy hợp những tên được gửi, sau đó tra đầy đủ số lượng từng tên ở mọi quầy. Như vậy nếu cách này sai, lỗi chỉ có thể đến từ việc đánh rơi ứng viên.</p>
+<p>Giả sử có bốn mã A, B, C, D. Mỗi mã tại mỗi quầy có thể bán 0, 1, 2 hoặc 3 cuốn. Có tám ô cần điền cho hai quầy. Bốn lựa chọn ở mỗi ô cho tổng cộng 65.536 cặp sổ. Ta thử từng cặp với K từ một tới bốn. Trong số đó có cả hai sổ trống, một sổ dài hơn sổ kia, mọi cuốn hòa nhau và những trường hợp một cuốn chỉ bán được ở một bên. Bạn nối đoạn sau vào ngay dưới đoạn vừa chạy.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">Counter</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">product</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="k">def</span> <span class="nf">full</span><span class="p">(</span><span class="n">parts</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">    <span class="n">counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="k">for</span> <span class="n">part</span> <span class="ow">in</span> <span class="n">parts</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">        <span class="n">counts</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">part</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="k">return</span> <span class="n">rank</span><span class="p">(</span><span class="n">counts</span><span class="p">)[:</span><span class="n">k</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="k">def</span> <span class="nf">shortlist</span><span class="p">(</span><span class="n">parts</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">    <span class="n">keys</span> <span class="o">=</span> <span class="p">{</span><span class="n">key</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">parts</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">_</span> <span class="ow">in</span> <span class="n">rank</span><span class="p">(</span><span class="n">p</span><span class="p">)[:</span><span class="n">k</span><span class="p">]}</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">    <span class="k">return</span> <span class="n">rank</span><span class="p">({</span><span class="n">x</span><span class="p">:</span> <span class="nb">sum</span><span class="p">(</span><span class="n">p</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">parts</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">keys</span><span class="p">})[:</span><span class="n">k</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">
+</span></span><span class="line"><span class="ln">14</span><span class="cl"><span class="k">def</span> <span class="nf">make_part</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">    <span class="k">return</span> <span class="p">{</span><span class="n">x</span><span class="p">:</span> <span class="n">v</span> <span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="s2">&#34;ABCD&#34;</span><span class="p">,</span> <span class="n">values</span><span class="p">)</span> <span class="k">if</span> <span class="n">v</span><span class="p">}</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">
+</span></span><span class="line"><span class="ln">17</span><span class="cl"><span class="n">errors</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl"><span class="k">for</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">product</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">4</span><span class="p">),</span> <span class="n">repeat</span><span class="o">=</span><span class="mi">8</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">    <span class="n">parts</span> <span class="o">=</span> <span class="p">[</span><span class="n">make_part</span><span class="p">(</span><span class="n">values</span><span class="p">[:</span><span class="mi">4</span><span class="p">]),</span> <span class="n">make_part</span><span class="p">(</span><span class="n">values</span><span class="p">[</span><span class="mi">4</span><span class="p">:])]</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">    <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">        <span class="n">target</span> <span class="o">=</span> <span class="n">full</span><span class="p">(</span><span class="n">parts</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">        <span class="n">actual</span><span class="p">,</span> <span class="n">trace</span> <span class="o">=</span> <span class="n">threshold</span><span class="p">(</span><span class="n">parts</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">        <span class="k">assert</span> <span class="n">actual</span> <span class="o">==</span> <span class="n">target</span><span class="p">,</span> <span class="p">(</span><span class="n">parts</span><span class="p">,</span> <span class="n">k</span><span class="p">,</span> <span class="n">actual</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">        <span class="k">if</span> <span class="n">shortlist</span><span class="p">(</span><span class="n">parts</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span> <span class="o">!=</span> <span class="n">target</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">            <span class="n">errors</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">
+</span></span><span class="line"><span class="ln">27</span><span class="cl"><span class="nb">print</span><span class="p">([</span><span class="n">errors</span><span class="p">[</span><span class="n">k</span><span class="p">]</span> <span class="k">for</span> <span class="n">k</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">)])</span>
+</span></span></code></pre></div><p>Dãy in ra là <strong>[6504, 1760, 0, 0]</strong>. Trong 65.536 cặp sổ, cách chỉ tra các ứng viên gửi lên sai 6.504 lần khi tìm một mã và <strong>1.760 lần</strong> khi tìm hai mã. Hàm threshold khớp với cách cộng đầy đủ trong cả 262.144 lần so sánh, gồm cả thứ tự mã khi hòa. Mỗi bảng ở đây được tính đúng một lần. Tỷ lệ lỗi của một tiệm sách thực còn phụ thuộc vào cách sách bán ra ở từng nơi. Bạn cần chạy đối chiếu trên sổ của tiệm để biết mức độ thường gặp.</p>
+<p>Hai số 0 cuối dãy cũng đáng thử giải thích. Với K bằng bốn, ta đã yêu cầu tất cả các mã có thể có. Với K bằng ba, tạm đổi tên mã D thành M và giả sử M là mã có bán và nó bị bỏ qua ở cả hai quầy. Ở mỗi quầy mà M có bán, cả ba mã còn lại đều phải xếp trước M. Nếu M có bán ở cả hai nơi, cùng ba đối thủ ấy đều có số lượng ít nhất bằng M ở từng nơi. Đối thủ nào hòa M về tổng thì phải hòa ở cả hai nơi và đã thắng bằng mã. Nếu M chỉ bán ở một nơi, ba mã đã dẫn ở đó vẫn có thể cộng thêm số bán bên kia, còn M chỉ cộng thêm 0. Trong cả hai trường hợp M đều không thể lọt vào ba chỗ đầu.</p>
+<p>Bạn chỉ cần mở rộng danh mục để hiện tượng quay trở lại. Cho Tây có ba tựa riêng bán lần lượt 13, 12, 11. Đông có ba tựa riêng khác cũng bán 13, 12, 11. Mỗi nơi bán thêm mười bản M. Lúc này cả hai cùng bỏ M nếu chỉ đọc ba dòng, trong khi M vẫn đứng đầu toàn tiệm. Đó cũng là cách tạo phản ví dụ cho một đề xuất rất tự nhiên khi vận hành hệ thống, cứ gửi dư thêm vài dòng cho chắc. Bạn có thể đặt thêm từng ấy cuốn riêng ở mỗi bên, mỗi cuốn bán 11 bản, để đẩy M xuống sâu hơn nữa.</p>
+<h2 id="đọc-ít-hàng-có-làm-báo-cáo-chạy-nhanh-hơn">Đọc ít hàng có làm báo cáo chạy nhanh hơn?<a class="anchor ms-1" href="#đọc-ít-hàng-có-làm-báo-cáo-chạy-nhanh-hơn"><i class="fas fa-link"></i></a></h2>
+<p>Trở lại hai sổ đầu tiên. Mình đọc tuần tự tám trong mười hàng và gặp bảy mã khác nhau. Đoạn Python còn tra mỗi mã mới trong cả hai từ điển, tức mười bốn lượt tra, kể cả những ô đã biết. Nếu hai sổ nằm ngay trong bộ nhớ như thí nghiệm này, cộng thẳng mười hàng có vẻ hấp dẫn hơn nhiều. Mã mẫu còn sắp xếp toàn bộ dữ liệu ở đầu hàm và xếp lại các ứng viên sau mỗi vòng để bạn dễ nhìn thấy hạng hai. Con số bốn vòng mô tả thời điểm ta có đủ thông tin để dừng, chứ chưa đo thời gian chạy một truy vấn phân tán.</p>
+<p>Điều kiện đáng thử là khi mỗi máy đã duy trì sẵn bảng xếp hạng và một chỉ mục cho phép tra theo mã. Khi ấy có thể đọc từng trang, gom các mã mới thành một yêu cầu cho mỗi máy và dùng lại những ô đã biết. Trang dài làm giảm số lần chờ qua mạng nhưng có thể mang về nhiều dòng sau điểm đáng lẽ đã dừng. Nếu thử trên hệ thống của bạn, hãy ghi số hàng đọc tuần tự, số mã tra chéo, số byte phản hồi và thời gian chờ máy chậm nhất. Đặt cạnh một lần cộng đầy đủ trên cùng ảnh chụp dữ liệu rồi mới chọn cách chạy.</p>
+<p>Việc chốt cùng một phiên bản sổ cũng là một phần của phép tính. Nếu Tây đọc xong bốn dòng rồi nhập bổ sung một lô bán hàng của sáng hôm qua, một mã vừa bị chặn ở mức bốn bỗng có thể vượt lên. Cách đơn giản cho báo cáo tuần là gắn mã kỳ đã khóa vào cả truy vấn đọc trang lẫn truy vấn tra mã. Khi một quầy báo lỗi kết nối, hãy phân biệt điều ấy với câu trả lời hợp lệ rằng một mã bán được không cuốn. Điền số 0 thay cho một quầy chưa phản hồi có thể kéo cả điểm ứng viên lẫn ngưỡng xuống sai chỗ.</p>
+<p>Bạn cũng có thể gặp chuyện tương tự khi đọc kết quả tổng hợp terms của Elasticsearch. Với thứ tự mặc định theo số tài liệu giảm dần, mỗi phân mảnh gửi lên một tập ứng viên. Tăng shard_size có thể cải thiện độ chính xác và tốn thêm băng thông cùng bộ nhớ ở máy điều phối. Tài liệu của Elastic mô tả cách xem cận sai số của số đếm tài liệu cho từng nhóm được trả về. Khi đọc báo cáo, mình sẽ tách câu hỏi «nhóm đang nhìn thấy còn thiếu bao nhiêu tài liệu?» khỏi câu hỏi «có nhóm đáng lẽ phải xuất hiện mà mình chưa thấy tên không?». Đó chính là hai lần kiểm tra khác nhau ở quầy sách.</p>
+<p>Nếu bạn đang quyết định nên lưu lại gì sau khi xóa log, có một bài toán gần gũi khác là <a href="/blog/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/">gộp p95 độ trễ từ histogram của nhiều máy</a>. Ở đó ta cần số đếm theo những mốc thời gian chung. Với kệ sách, ta cần biết mỗi số đếm thuộc mã nào và còn bao nhiêu khả năng nằm ngoài phần đã đọc. Cả hai là lý do để đặt câu hỏi về báo cáo cuối cùng trước khi chọn những cột sẽ giữ lại ở mỗi máy.</p>
+<p>Tối thứ Sáu, mình sẽ mang M và C ra cửa. Ngay ở dòng ba, mình đã có thể chốt riêng vị trí đầu tiên nếu để ý cả thứ tự chữ cái. Muốn hòa 20 cuốn, một mã còn khuất phải bán đúng mười ở mỗi nơi. Khi ấy nó đã đứng sau M theo mã ở cả hai quầy. Vị trí của C thì vẫn còn bỏ ngỏ. Đến dòng bốn, hai tựa chẳng lọt vào kệ là E và F lại cho mình mẩu thông tin quyết định. Bất kỳ cuốn nào còn khuất cũng chỉ bán được tối đa bảy bản. Chừng đó đủ để chốt cả hai chỗ trên kệ.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li>Ronald Fagin, Amnon Lotem và Moni Naor, <a href="https://www.wisdom.weizmann.ac.il/~naor/PAPERS/middle_agg.pdf" target="_blank" rel="noopener noreferrer">Optimal Aggregation Algorithms for Middleware</a>, phần mô tả Threshold Algorithm và lập luận về tính đơn điệu.</li>
+<li>Elastic, <a href="https://www.elastic.co/docs/reference/aggregations/search-aggregations-bucket-terms-aggregation" target="_blank" rel="noopener noreferrer">Terms aggregation</a>, các mục về kích thước danh sách ở mỗi phân mảnh và sai số khi đếm tài liệu.</li>
+<li>Python, <a href="https://docs.python.org/3/library/itertools.html" target="_blank" rel="noopener noreferrer">itertools</a>, hai hàm zip_longest và product dùng để đọc các sổ có độ dài khác nhau và duyệt tổ hợp.</li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-09-bootstrap-ghep-cap-so-sanh-hai-mo-hinh-bang-python/">Bootstrap ghép cặp: so sánh hai mô hình trên cùng tập kiểm thử bằng Python
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-09-bootstrap-ghep-cap-so-sanh-hai-mo-hinh-bang-python/">Bootstrap ghép cặp: so sánh hai mô hình trên cùng tập kiểm thử bằng Python
+</a>
+          <span class="float-end post-date">09/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/">Brier score: kiểm tra xác suất dự đoán bằng Python
+</a>
+          <span class="float-end post-date">08/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/">Tính F1-score trên nhiều batch bằng Python: vì sao thứ hạng mô hình bị đảo?
+</a>
+          <span class="float-end post-date">07/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/">Tách phiên truy cập từ log đến muộn bằng SQLite
+</a>
+          <span class="float-end post-date">06/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/">Đếm người dùng khác nhau từ nhiều máy bằng bitmap và Linear Counting
+</a>
+          <span class="float-end post-date">05/12/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/">Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót
+</a>
+      </li><li>
+        <a href="/blog/2026-12-09-bootstrap-ghep-cap-so-sanh-hai-mo-hinh-bang-python/">Bootstrap ghép cặp: so sánh hai mô hình trên cùng tập kiểm thử bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/">Brier score: kiểm tra xác suất dự đoán bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/">Tính F1-score trên nhiều batch bằng Python: vì sao thứ hạng mô hình bị đảo?
+</a>
+      </li><li>
+        <a href="/blog/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/">Tách phiên truy cập từ log đến muộn bằng SQLite
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">45</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="LLM">
+            LLM<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge rounded post-taxonomy" title="Data-Engineering">
+            Data-Engineering<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
