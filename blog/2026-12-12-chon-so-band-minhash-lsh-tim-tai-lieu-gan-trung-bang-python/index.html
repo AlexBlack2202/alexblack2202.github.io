@@ -1,0 +1,700 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chọn số band trong MinHash LSH để tìm tài liệu gần trùng bằng Python - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Chia cùng 12 hàng MinHash theo ba cách để đo số cặp tài liệu phải so lại và số cặp bị bỏ sót. Tính xác suất bằng tay rồi kiểm tra với Python." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Chọn số band trong MinHash LSH để tìm tài liệu gần trùng bằng Python">
+<meta property="og:description" content="Chia cùng 12 hàng MinHash theo ba cách để đo số cặp tài liệu phải so lại và số cặp bị bỏ sót. Tính xác suất bằng tay rồi kiểm tra với Python.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/cover-v1-1200_hu_bb1771555422e718.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Chọn số band trong MinHash LSH để tìm tài liệu gần trùng bằng Python">
+<meta name="twitter:description" content="Chia cùng 12 hàng MinHash theo ba cách để đo số cặp tài liệu phải so lại và số cặp bị bỏ sót. Tính xác suất bằng tay rồi kiểm tra với Python.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/cover-v1-1200_hu_bb1771555422e718.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-12T08:01:00&#43;07:00"><meta property="article:modified_time" content="2026-12-12T08:01:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-12T08:01:00+07:00","datePublished":"2026-12-12T08:01:00+07:00","description":"Chia cùng 12 hàng MinHash theo ba cách để đo số cặp tài liệu phải so lại và số cặp bị bỏ sót. Tính xác suất bằng tay rồi kiểm tra với Python.","headline":"Chọn số band trong MinHash LSH để tìm tài liệu gần trùng bằng Python","image":["https://www.phamduytung.com/site-images/posts/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/cover-v1-1200_hu_bb1771555422e718.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/","wordCount":4059},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/","name":"Chọn số band trong MinHash LSH để tìm tài liệu gần trùng bằng Python","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=Ch%e1%bb%8dn%20s%e1%bb%91%20band%20trong%20MinHash%20LSH%20%c4%91%e1%bb%83%20t%c3%acm%20t%c3%a0i%20li%e1%bb%87u%20g%e1%ba%a7n%20tr%c3%b9ng%20b%e1%ba%b1ng%20Python&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Chọn số band trong MinHash LSH để tìm tài liệu gần trùng bằng Python</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/cover-v1-1200_hu_bb1771555422e718.webp" alt="Chọn số band trong MinHash LSH để tìm tài liệu gần trùng bằng Python" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/cover-v1-1200_hu_509eb5406335b9ab.webp 480w, /site-images/posts/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/cover-v1-1200_hu_6922ad10884a75a6.webp 768w, /site-images/posts/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/cover-v1-1200_hu_bb1771555422e718.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Chọn số band trong MinHash LSH để tìm tài liệu gần trùng bằng Python
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-12 08:01:00 &#43;0700 &#43;07.">
+    12/12/2026
+  </span><span class="post-reading-time">
+    20 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data-engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Bạn vừa nhận hai bản hướng dẫn lắp cùng một chiếc kệ. Người sửa bản thứ hai đổi đúng một bước. Phần mềm tìm tài liệu gần trùng đã ghi cho mỗi bản một dãy 12 số. Đặt hai dãy cạnh nhau, bạn đếm được tám vị trí giống nhau. Thế mà chỉ đổi cách kẻ vạch chia nhóm trên hai dãy, lúc thì phần mềm gọi bạn mở cả hai bản để so, lúc lại lẳng lặng bỏ qua. Các số còn nguyên. Điều gì đã thay đổi?</p>
+<p>Trong <strong>MinHash LSH</strong>, một nhóm hàng liên tiếp của chữ ký được gọi là một <em>band</em>. Hai tài liệu được đưa ra so kỹ khi chúng khớp trọn ít nhất một band ở cùng vị trí. Với hai bản hướng dẫn trên, chia 12 hàng thành bốn band, mỗi band ba hàng, sẽ tìm thấy cặp. Chia thành ba band, mỗi band bốn hàng, sẽ bỏ sót. Mình sẽ cùng bạn kẻ hai bộ vạch trên đúng một ví dụ, rồi thử 1.000 bộ chữ ký để xem quyết định ấy làm thay đổi khối lượng công việc ra sao.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#chốt-trước-thế-nào-là-một-cặp-đáng-mở">Chốt trước thế nào là một cặp đáng mở</a></li>
+        <li><a href="#một-lần-xáo-thẻ-để-lại-một-số-trên-mỗi-hồ-sơ">Một lần xáo thẻ để lại một số trên mỗi hồ sơ</a></li>
+        <li><a href="#tự-kẻ-vạch-trên-hai-chữ-ký">Tự kẻ vạch trên hai chữ ký</a></li>
+        <li><a href="#tính-cơ-hội-gặp-nhau-trước-khi-xáo-thẻ">Tính cơ hội gặp nhau trước khi xáo thẻ</a></li>
+        <li><a href="#dựng-chỉ-mục-đủ-nhỏ-để-đọc-từng-ngăn">Dựng chỉ mục đủ nhỏ để đọc từng ngăn</a></li>
+        <li><a href="#đếm-công-việc-của-người-phải-mở-tài-liệu">Đếm công việc của người phải mở tài liệu</a></li>
+        <li><a href="#chọn-dưới-một-hạn-mức-cụ-thể">Chọn dưới một hạn mức cụ thể</a></li>
+        <li><a href="#khi-sáu-hồ-sơ-thành-sáu-thư-mục-trên-sáu-máy">Khi sáu hồ sơ thành sáu thư mục trên sáu máy</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="chốt-trước-thế-nào-là-một-cặp-đáng-mở">Chốt trước thế nào là một cặp đáng mở<a class="anchor ms-1" href="#chốt-trước-thế-nào-là-một-cặp-đáng-mở"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử mỗi bước hướng dẫn đã có một mã số thống nhất trong kho tài liệu. Mình chuyển một tài liệu thành tập các mã bước xuất hiện trong đó. Sổ A có các mã 0, 1, 2, 3. Sổ B có các mã 0, 1, 2, 4. Có ba mã chung trong tổng số năm mã khác nhau. Lấy ba chia năm ta được độ giống Jaccard bằng 0,6. Trong thí nghiệm, mình chọn giữ mọi cặp có Jaccard <strong>từ 0,6 trở lên</strong>, nên A và B nằm ngay trên ranh giới được giữ.</p>
+<p>Việc chọn tập mã bước mang theo một giả định cụ thể. Viết bước số 2 đến ba lần vẫn chỉ thêm một phần tử vào tập. Đổi thứ tự hai bước cũng giữ nguyên tập mã. Nếu một bản hướng dẫn yêu cầu siết ốc trước khi dựng kệ, còn bản kia bắt làm ngược lại, hai tài liệu có thể giống hệt dưới cách biểu diễn này. Nếu thứ tự quan trọng, bạn có thể dùng những cụm bước liền nhau làm phần tử. Khi ấy hãy tính lại cả số phần tử chung lẫn số phần tử trong hợp. Ngưỡng 0,6 gắn với đơn vị bạn đã chọn.</p>
+<p>Để có câu trả lời chuẩn, mình dựng sáu tài liệu nhỏ. Các mã chỉ là dữ liệu giả lập. Hai tài liệu có thể mang mã hồ sơ khác nhau dù người dùng tải lên đúng cùng một nội dung.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Hồ sơ</th>
+					<th>Tập mã bước</th>
+					<th>Chi tiết đáng để ý</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>A</td>
+					<td>0, 1, 2, 3</td>
+					<td>Bản đầu</td>
+			</tr>
+			<tr>
+					<td>B</td>
+					<td>0, 1, 2, 4</td>
+					<td>Thay bước cuối của A</td>
+			</tr>
+			<tr>
+					<td>C</td>
+					<td>0, 1, 5, 6</td>
+					<td>Chỉ còn hai bước chung với A</td>
+			</tr>
+			<tr>
+					<td>D</td>
+					<td>7, 8, 9, 10</td>
+					<td>Một loại kệ khác</td>
+			</tr>
+			<tr>
+					<td>E</td>
+					<td>7, 8, 9, 11</td>
+					<td>Thay bước cuối của D</td>
+			</tr>
+			<tr>
+					<td>F</td>
+					<td>0, 1, 2, 3</td>
+					<td>Hồ sơ khác chứa nguyên nội dung A</td>
+			</tr>
+	</tbody>
+</table>
+<p>Sáu hồ sơ cho mười lăm cặp nếu chỉ xét hai hồ sơ khác mã và mỗi cặp tính một lần. Bạn có thể gạch bốn cặp đạt chuẩn trước khi làm bất kỳ phép băm nào: A–B, A–F, B–F và D–E. Chẳng hạn A với C chỉ có 0 và 1 trong phần chung, hợp của chúng có sáu mã nên Jaccard bằng một phần ba. Với D và A, hai tập rời nhau, độ giống bằng 0. Bảng nhỏ đến mức mình có thể tính thẳng đáp án cho mọi cặp. Chính đáp án đầy đủ sẽ giúp ta chấm một cách sàng lọc vốn được dùng khi bảng lớn hơn nhiều.</p>
+<h2 id="một-lần-xáo-thẻ-để-lại-một-số-trên-mỗi-hồ-sơ">Một lần xáo thẻ để lại một số trên mỗi hồ sơ<a class="anchor ms-1" href="#một-lần-xáo-thẻ-để-lại-một-số-trên-mỗi-hồ-sơ"><i class="fas fa-link"></i></a></h2>
+<p>Viết các số từ 0 đến 11 lên mười hai tấm thẻ. Mình xáo thành một hàng rồi cho từng hồ sơ nhìn <strong>cùng hàng đó</strong> từ trái sang phải. Gặp thẻ đầu tiên có trong hồ sơ thì ghi số trên thẻ và dừng. Ví dụ nếu 11 đứng đầu, 2 đứng ngay sau, cả A và B đều bỏ qua 11 và dừng ở 2. Trái lại, nếu 4 đứng trước mọi mã của A và B thì B dừng ở 4, còn A chắc chắn sẽ ghi số khác.</p>
+<p>Tại sao một trò đơn giản vậy lại liên quan đến ba phần năm? Bỏ các thẻ ngoài hợp của A và B đi. Chỉ còn 0, 1, 2, 3, 4. Sau khi xáo đều, mỗi thẻ trong năm thẻ đều có cơ hội như nhau đứng đầu. Nếu thẻ đầu là 0, 1 hoặc 2, cả hai cùng dừng ở đó. Nếu là 3 hoặc 4, một hồ sơ dừng còn hồ sơ kia đi tiếp. Thế là cơ hội hai hồ sơ ghi cùng số đúng bằng ba phần năm. Người ta gọi phép lấy phần tử có thứ hạng nhỏ nhất theo một thứ tự ngẫu nhiên như vậy là MinHash. Lưu tên phần tử thắng hay lưu thứ hạng của nó đều cho cùng phép so bằng nhau nếu mọi hồ sơ dùng chung thứ tự ở hàng đó.</p>
+<p>Xáo lại độc lập và lặp mười hai lần, bạn có chữ ký dài 12 hàng cho mỗi hồ sơ. Máy trong bài thực sự sinh hoán vị của mười hai mã nên bạn có thể theo dõi từng số. Với tập từ vựng lớn, chương trình thực tế thường dùng họ hàm băm để tạo thứ hạng. Phân tích bên dưới giả sử các lượt độc lập và mỗi thứ tự đủ ngẫu nhiên. Khi triển khai, cách sinh hàm, độ rộng số và cách mã hóa phần tử đều thuộc về định nghĩa chữ ký. Bài cũ trên blog có ví dụ về bước dựng chữ ký từ các tập văn bản. <a href="/blog/2020-01-26-simhash/">Cách MinHash xấp xỉ độ giống Jaccard</a></p>
+<p>Nếu bạn chỉ cần ước lượng độ giống của <strong>một cặp đã biết tên</strong>, có thể đếm số hàng khớp rồi chia cho 12. Nhưng khi một bản hướng dẫn mới đến, bạn còn phải tìm xem nên lấy những hồ sơ nào trong kho ra so với nó. Đọc chữ ký của tất cả hồ sơ mỗi lần vẫn đòi hỏi đi qua cả kho. Band giúp ta tạo bảng tra trước: một lần tìm bằng cả nhóm số có thể đưa về đúng những hồ sơ nằm chung ngăn ở band đó. Cái giá của việc lọc sớm là đôi khi hai hồ sơ xứng đáng được gặp nhau lại đi qua tất cả các ngăn khác nhau.</p>
+<h2 id="tự-kẻ-vạch-trên-hai-chữ-ký">Tự kẻ vạch trên hai chữ ký<a class="anchor ms-1" href="#tự-kẻ-vạch-trên-hai-chữ-ký"><i class="fas fa-link"></i></a></h2>
+<p>Đây là hai dãy mình lấy từ lần chạy Python với seed 12. Thử đặt ngón tay ở vị trí đầu, đi từng cột và đánh dấu mỗi lần hai số khớp. Bạn sẽ thấy dấu khớp ở các vị trí 2, 3, 4, 7, 8, 9, 11 và 12.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Vị trí</th>
+					<th style="text-align: right">1</th>
+					<th style="text-align: right">2</th>
+					<th style="text-align: right">3</th>
+					<th style="text-align: right">4</th>
+					<th style="text-align: right">5</th>
+					<th style="text-align: right">6</th>
+					<th style="text-align: right">7</th>
+					<th style="text-align: right">8</th>
+					<th style="text-align: right">9</th>
+					<th style="text-align: right">10</th>
+					<th style="text-align: right">11</th>
+					<th style="text-align: right">12</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>A</td>
+					<td style="text-align: right">2</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">3</td>
+					<td style="text-align: right">2</td>
+					<td style="text-align: right">2</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">3</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">2</td>
+			</tr>
+			<tr>
+					<td>B</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">2</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">2</td>
+			</tr>
+	</tbody>
+</table>
+<p>Kẻ vạch sau các vị trí 3, 6 và 9. Nhóm đầu khớp hai hàng, nhóm thứ hai khớp một hàng. Nhưng nhóm thứ ba từ hàng 7 đến hàng 9 là bộ ba (2, 0, 0) ở cả hai hồ sơ. Khi thêm B vào chỉ mục, máy tìm thấy A trong ngăn mang khóa đó của band thứ ba. Nó ghi cặp A–B vào danh sách chờ so chính xác. Chỉ một nhóm khớp đã đủ.</p>
+<p>Bây giờ xóa vạch và kẻ lại sau vị trí 4 và 8. Bạn vừa gộp thêm một hàng vào mỗi nhóm. Ở nhóm 1 đến 4, hai hồ sơ đã khác nhau tại vị trí 1. Nhóm 5 đến 8 có lỗi ở vị trí 5. Nhóm cuối mang thêm vị trí 10, nơi A ghi 3 còn B ghi 4. Thế là cả ba nhóm đều trượt. Hai số 0 cạnh nhau tại hàng 8 và 9 vẫn nằm nguyên chỗ cũ nhưng đã rơi về hai phía của một đường kẻ.</p>
+<p><img src="/images/posts/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/band.svg" alt="Hai hàng sơ đồ dùng cùng 12 dấu khớp của A và B. Khi chia mỗi nhóm ba hàng, vị trí 7–9 tạo một nhóm khớp trọn. Khi chia bốn hàng, nhóm nào cũng có dấu lệch." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Nhìn ô lệch ở vị trí 10. Ô này đứng ngoài nhóm thắng ở hàng trên nhưng lại nằm trong nhóm cuối ở hàng dưới. Tám dấu khớp nói lên mức giống ước lượng của cặp đã biết. Vị trí của tám dấu quyết định cặp ấy có đi ra từ chỉ mục hay không.</p>
+<h2 id="tính-cơ-hội-gặp-nhau-trước-khi-xáo-thẻ">Tính cơ hội gặp nhau trước khi xáo thẻ<a class="anchor ms-1" href="#tính-cơ-hội-gặp-nhau-trước-khi-xáo-thẻ"><i class="fas fa-link"></i></a></h2>
+<p>Hãy quay lại khoảnh khắc <strong>trước khi sinh chữ ký</strong>. Xác suất một hàng khớp của A và B là 0,6. Muốn khớp nguyên band có ba hàng, cần hàng thứ nhất, thứ hai <strong>và</strong> thứ ba cùng khớp. Với các lượt xáo độc lập, lấy 0,6 nhân ba thừa số được 0,216. Mỗi band có xác suất trượt là 0,784. Muốn bỏ qua cặp A–B thì cả bốn band đều phải trượt. Nhân bốn thừa số 0,784 được khoảng 0,3778. Lấy phần còn lại, cơ hội A–B lọt qua bộ lọc là khoảng 0,6222.</p>
+<p>Gọi $s$ là độ giống Jaccard thật của hai tập, $r$ là số hàng trong mỗi band, $b$ là số band. Mỗi hàng dùng một hoán vị độc lập, các band dùng các đoạn hàng rời nhau. Gọi $C$ là biến cố một cặp trở thành ứng viên. Xác suất của biến cố này là</p>
+$$
+P(C\mid s)=1-(1-s^r)^b.
+$$<p><img src="/images/posts/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/xac-suat.svg" alt="Xác suất vào danh sách ứng viên theo Jaccard từ 0 đến 1. Tại 0,6, ba cách chia 12 hàng lần lượt cho xác suất 0,9313, 0,6222 và 0,3406." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Đi theo đường thẳng đứng tại 0,6 trên hình. Ba điểm ở ba độ cao dù cả ba phép thử đều dùng 12 hàng. Với sáu band, mỗi band hai hàng, khả năng gặp nhau đạt 93,13%. Với ba band, mỗi band bốn hàng, nó giảm còn 34,06%. Công thức mô tả kết quả qua nhiều lần dựng bộ hoán vị. Khi chỉ mục đã dựng và khóa đã cố định, gửi lại đúng truy vấn lúc nãy sẽ tìm được đúng danh sách cũ. Bấm tìm kiếm nhiều lần trên cùng chỉ mục không cho một cặp vừa trượt thêm cơ hội gặp nhau.</p>
+<p>Bạn cũng có thể đọc hai đầu đồ thị. Với hai tập giống hệt và có phần tử, hàng nào cũng khớp, nên bất kỳ cách chia nào cũng cho xác suất 1. Với hai tập không giao nhau, chẳng có phần tử nào để hai lượt dò cùng dừng, nên xác suất bằng 0 trong mô hình hoán vị chính xác. Ở giữa hai đầu ấy, một cặp ở dưới ngưỡng 0,6 vẫn có cơ hội vào danh sách, một cặp ở trên ngưỡng vẫn có thể bị bỏ qua. Bởi thế sau bước tra ngăn, mình quay lại các mã bước ban đầu, đếm giao và hợp rồi mới quyết định giữ cặp nào.</p>
+<h2 id="dựng-chỉ-mục-đủ-nhỏ-để-đọc-từng-ngăn">Dựng chỉ mục đủ nhỏ để đọc từng ngăn<a class="anchor ms-1" href="#dựng-chỉ-mục-đủ-nhỏ-để-đọc-từng-ngăn"><i class="fas fa-link"></i></a></h2>
+<p>Đoạn mã dưới đây chỉ dùng thư viện chuẩn. Mỗi lần dựng một hàng, tất cả tài liệu đều quét chung một hoán vị. Hàm tìm ứng viên tạo một từ điển mới khi chuyển sang band tiếp theo. Như thế khóa (2, 0, 0) của band thứ ba chỉ được so với khóa ở đúng band thứ ba. Hai mã hồ sơ được xếp theo thứ tự trước khi ghi vào tập ứng viên, nên dù chung năm ngăn thì mình cũng chỉ phải đọc lại nội dung của chúng một lần.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">defaultdict</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">fractions</span> <span class="kn">import</span> <span class="n">Fraction</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">combinations</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="kn">from</span> <span class="nn">random</span> <span class="kn">import</span> <span class="n">Random</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="n">docs</span> <span class="o">=</span> <span class="p">{</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="s2">&#34;A&#34;</span><span class="p">:</span> <span class="p">{</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">},</span> <span class="s2">&#34;B&#34;</span><span class="p">:</span> <span class="p">{</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">4</span><span class="p">},</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="s2">&#34;C&#34;</span><span class="p">:</span> <span class="p">{</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">},</span> <span class="s2">&#34;D&#34;</span><span class="p">:</span> <span class="p">{</span><span class="mi">7</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">},</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">    <span class="s2">&#34;E&#34;</span><span class="p">:</span> <span class="p">{</span><span class="mi">7</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">9</span><span class="p">,</span> <span class="mi">11</span><span class="p">},</span> <span class="s2">&#34;F&#34;</span><span class="p">:</span> <span class="p">{</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">},</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="n">pairs</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="n">combinations</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">docs</span><span class="p">),</span> <span class="mi">2</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">
+</span></span><span class="line"><span class="ln">13</span><span class="cl"><span class="k">def</span> <span class="nf">jaccard</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">    <span class="k">return</span> <span class="n">Fraction</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">x</span> <span class="o">&amp;</span> <span class="n">y</span><span class="p">),</span> <span class="nb">len</span><span class="p">(</span><span class="n">x</span> <span class="o">|</span> <span class="n">y</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">
+</span></span><span class="line"><span class="ln">16</span><span class="cl"><span class="n">truth</span> <span class="o">=</span> <span class="p">{</span><span class="n">p</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">pairs</span> <span class="k">if</span> <span class="n">jaccard</span><span class="p">(</span><span class="n">docs</span><span class="p">[</span><span class="n">p</span><span class="p">[</span><span class="mi">0</span><span class="p">]],</span> <span class="n">docs</span><span class="p">[</span><span class="n">p</span><span class="p">[</span><span class="mi">1</span><span class="p">]])</span> <span class="o">&gt;=</span> <span class="n">Fraction</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">5</span><span class="p">)}</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">
+</span></span><span class="line"><span class="ln">18</span><span class="cl"><span class="k">def</span> <span class="nf">signatures</span><span class="p">(</span><span class="n">seed</span><span class="p">,</span> <span class="n">length</span><span class="o">=</span><span class="mi">12</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">    <span class="n">rng</span> <span class="o">=</span> <span class="n">Random</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">    <span class="n">universe</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="o">.</span><span class="n">union</span><span class="p">(</span><span class="o">*</span><span class="n">docs</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">    <span class="n">result</span> <span class="o">=</span> <span class="p">{</span><span class="n">name</span><span class="p">:</span> <span class="p">[]</span> <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">docs</span><span class="p">}</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">    <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">length</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">        <span class="n">order</span> <span class="o">=</span> <span class="n">rng</span><span class="o">.</span><span class="n">sample</span><span class="p">(</span><span class="n">universe</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">universe</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">tokens</span> <span class="ow">in</span> <span class="n">docs</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">            <span class="n">result</span><span class="p">[</span><span class="n">name</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="nb">next</span><span class="p">(</span><span class="n">t</span> <span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">order</span> <span class="k">if</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">tokens</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">    <span class="k">return</span> <span class="n">result</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">
+</span></span><span class="line"><span class="ln">28</span><span class="cl"><span class="k">def</span> <span class="nf">candidates</span><span class="p">(</span><span class="n">signs</span><span class="p">,</span> <span class="n">rows</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">    <span class="n">size</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">signs</span><span class="o">.</span><span class="n">values</span><span class="p">())))</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl">    <span class="k">assert</span> <span class="n">rows</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">size</span> <span class="o">%</span> <span class="n">rows</span> <span class="o">==</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl">    <span class="n">found</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl">    <span class="k">for</span> <span class="n">start</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">size</span><span class="p">,</span> <span class="n">rows</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">33</span><span class="cl">        <span class="n">buckets</span> <span class="o">=</span> <span class="n">defaultdict</span><span class="p">(</span><span class="nb">list</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">34</span><span class="cl">        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">signs</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">35</span><span class="cl">            <span class="n">key</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">signs</span><span class="p">[</span><span class="n">name</span><span class="p">][</span><span class="n">start</span><span class="p">:</span><span class="n">start</span> <span class="o">+</span> <span class="n">rows</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">36</span><span class="cl">            <span class="n">found</span><span class="o">.</span><span class="n">update</span><span class="p">((</span><span class="n">other</span><span class="p">,</span> <span class="n">name</span><span class="p">)</span> <span class="k">for</span> <span class="n">other</span> <span class="ow">in</span> <span class="n">buckets</span><span class="p">[</span><span class="n">key</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">37</span><span class="cl">            <span class="n">buckets</span><span class="p">[</span><span class="n">key</span><span class="p">]</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">38</span><span class="cl">    <span class="k">return</span> <span class="n">found</span>
+</span></span><span class="line"><span class="ln">39</span><span class="cl">
+</span></span><span class="line"><span class="ln">40</span><span class="cl"><span class="n">example</span> <span class="o">=</span> <span class="n">signatures</span><span class="p">(</span><span class="mi">12</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">41</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;A&#34;</span><span class="p">,</span> <span class="n">example</span><span class="p">[</span><span class="s2">&#34;A&#34;</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">42</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;B&#34;</span><span class="p">,</span> <span class="n">example</span><span class="p">[</span><span class="s2">&#34;B&#34;</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">43</span><span class="cl"><span class="k">for</span> <span class="n">rows</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">44</span><span class="cl">    <span class="n">found</span> <span class="o">=</span> <span class="n">candidates</span><span class="p">(</span><span class="n">example</span><span class="p">,</span> <span class="n">rows</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">45</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">found</span><span class="p">),</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">truth</span> <span class="o">-</span> <span class="n">found</span><span class="p">))</span>
+</span></span></code></pre></div><p>Mình chạy bằng Python 3.12.13. Ở seed 12, chia hai hàng một band hoặc ba hàng một band đều tìm ra đủ bốn cặp chuẩn và chỉ đưa bốn cặp đó ra kiểm tiếp. Chia bốn hàng một band chỉ tìm ra A–F và D–E. Cặp B–F cùng trượt với A–B vì hai hồ sơ A và F có hệt một tập mã. Việc hai lần bỏ sót xuất hiện cùng nhau sẽ còn quan trọng khi mình đọc số liệu của cả kho.</p>
+<p>Để ý dòng tìm phần tử đầu tiên. Chương trình giả sử mỗi hồ sơ có ít nhất một mã bước. Nếu một trình phân tích văn bản gặp trang trắng hoặc tệp hỏng, hàm lấy phần tử đầu tiên sẽ không tìm thấy gì. Bạn cần quyết định riêng trường hợp ấy trước khi chèn vào bảng tra. Ví dụ, có thể chuyển các hồ sơ đọc lỗi sang danh sách xử lý lại và so tài liệu rỗng theo quy tắc nghiệp vụ của kho. Điền cùng một giá trị đặc biệt vào mọi hàng của mọi tệp đọc lỗi có thể tạo một ngăn rất đông toàn những hồ sơ chưa phân tích được.</p>
+<h2 id="đếm-công-việc-của-người-phải-mở-tài-liệu">Đếm công việc của người phải mở tài liệu<a class="anchor ms-1" href="#đếm-công-việc-của-người-phải-mở-tài-liệu"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử tối nay bạn được phép so kỹ trung bình bốn cặp cho mỗi bộ sáu hồ sơ có cấu trúc như trên. Cách chia ba hàng một band vừa tìm đúng bốn cặp ở lần thử đầu, có vẻ thật vừa vặn. Nhưng trong hôm khác, bộ hoán vị có thể đưa cả C vào ngăn của A, B hoặc F. Điều mình cần biết là mỗi cấu hình thường tạo bao nhiêu công việc và phải trả giá bằng bao nhiêu cặp đúng đi mất.</p>
+<p>Đoạn tiếp theo nối ngay sau đoạn mã trước. Phần đầu duyệt toàn bộ 4.096 dãy gồm mười hai dấu khớp hoặc lệch. Ở độ giống ba phần năm, một dãy toàn dấu khớp ít gặp hơn một số dãy pha lẫn. Vì vậy mình nhân mỗi dãy bằng xác suất <strong>của đúng dãy ấy</strong> rồi mới cộng. Không cần nhân thêm hệ số tổ hợp vì vòng lặp đã đi qua từng thứ tự riêng. Phép tính phân số kiểm tra công thức cho cả ba cách chia mà không cần làm tròn.</p>
+<p>Phần sau chạy 1.000 seed từ 0 tới 999. Với mỗi seed, cả ba cấu hình dùng lại cùng các chữ ký để việc đổi vạch là thay đổi duy nhất. Một lượt «kiểm» nghĩa là so lại Jaccard chính xác cho một cặp ứng viên trong lượt dựng ấy. Đếm «bỏ sót» khi cặp đạt chuẩn không được chuyển sang bước kiểm. Đếm «loại sau kiểm» khi cặp đã chuyển sang nhưng Jaccard thật nhỏ hơn 0,6.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">Counter</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">product</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="k">def</span> <span class="nf">hit_probability</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="n">bands</span><span class="p">,</span> <span class="n">rows</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">    <span class="k">return</span> <span class="mi">1</span> <span class="o">-</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">s</span> <span class="o">**</span> <span class="n">rows</span><span class="p">)</span> <span class="o">**</span> <span class="n">bands</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="k">def</span> <span class="nf">has_band</span><span class="p">(</span><span class="n">bits</span><span class="p">,</span> <span class="n">rows</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="k">return</span> <span class="nb">any</span><span class="p">(</span><span class="nb">all</span><span class="p">(</span><span class="n">bits</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="n">rows</span><span class="p">])</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">bits</span><span class="p">),</span> <span class="n">rows</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="n">configs</span> <span class="o">=</span> <span class="p">(</span><span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="n">s</span> <span class="o">=</span> <span class="n">Fraction</span><span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">5</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl"><span class="k">for</span> <span class="n">rows</span> <span class="ow">in</span> <span class="n">configs</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">    <span class="n">exact</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">s</span><span class="o">**</span><span class="nb">sum</span><span class="p">(</span><span class="n">bits</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="n">s</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="mi">12</span><span class="o">-</span><span class="nb">sum</span><span class="p">(</span><span class="n">bits</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">                <span class="k">for</span> <span class="n">bits</span> <span class="ow">in</span> <span class="n">product</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">repeat</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span> <span class="k">if</span> <span class="n">has_band</span><span class="p">(</span><span class="n">bits</span><span class="p">,</span> <span class="n">rows</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">    <span class="k">assert</span> <span class="n">exact</span> <span class="o">==</span> <span class="n">hit_probability</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="mi">12</span> <span class="o">//</span> <span class="n">rows</span><span class="p">,</span> <span class="n">rows</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">
+</span></span><span class="line"><span class="ln">17</span><span class="cl"><span class="n">counts</span> <span class="o">=</span> <span class="p">{</span><span class="n">rows</span><span class="p">:</span> <span class="n">Counter</span><span class="p">()</span> <span class="k">for</span> <span class="n">rows</span> <span class="ow">in</span> <span class="n">configs</span><span class="p">}</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl"><span class="k">for</span> <span class="n">seed</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1000</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">    <span class="n">signs</span> <span class="o">=</span> <span class="n">signatures</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">    <span class="k">for</span> <span class="n">rows</span> <span class="ow">in</span> <span class="n">configs</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">        <span class="n">found</span> <span class="o">=</span> <span class="n">candidates</span><span class="p">(</span><span class="n">signs</span><span class="p">,</span> <span class="n">rows</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">        <span class="n">counts</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span><span class="o">.</span><span class="n">update</span><span class="p">(</span><span class="n">checked</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">found</span><span class="p">),</span> <span class="n">missed</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">truth</span> <span class="o">-</span> <span class="n">found</span><span class="p">),</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">                            <span class="n">rejected</span><span class="o">=</span><span class="nb">len</span><span class="p">(</span><span class="n">found</span> <span class="o">-</span> <span class="n">truth</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">
+</span></span><span class="line"><span class="ln">25</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;true pairs:&#34;</span><span class="p">,</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">truth</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl"><span class="k">for</span> <span class="n">rows</span> <span class="ow">in</span> <span class="n">configs</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">    <span class="n">summary</span> <span class="o">=</span> <span class="n">counts</span><span class="p">[</span><span class="n">rows</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">    <span class="k">assert</span> <span class="n">summary</span><span class="p">[</span><span class="s2">&#34;checked&#34;</span><span class="p">]</span> <span class="o">==</span> <span class="mi">1000</span> <span class="o">*</span> <span class="nb">len</span><span class="p">(</span><span class="n">truth</span><span class="p">)</span> <span class="o">-</span> <span class="n">summary</span><span class="p">[</span><span class="s2">&#34;missed&#34;</span><span class="p">]</span> <span class="o">+</span> <span class="n">summary</span><span class="p">[</span><span class="s2">&#34;rejected&#34;</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">    <span class="n">expected</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">hit_probability</span><span class="p">(</span><span class="n">jaccard</span><span class="p">(</span><span class="n">docs</span><span class="p">[</span><span class="n">a</span><span class="p">],</span> <span class="n">docs</span><span class="p">[</span><span class="n">b</span><span class="p">]),</span> <span class="mi">12</span><span class="o">//</span><span class="n">rows</span><span class="p">,</span> <span class="n">rows</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl">                   <span class="k">for</span> <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="ow">in</span> <span class="n">pairs</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="mi">12</span><span class="o">//</span><span class="n">rows</span><span class="p">,</span> <span class="n">rows</span><span class="p">,</span> <span class="nb">dict</span><span class="p">(</span><span class="n">summary</span><span class="p">),</span> <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">expected</span><span class="p">),</span> <span class="mi">3</span><span class="p">),</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl">          <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">hit_probability</span><span class="p">(</span><span class="n">s</span><span class="p">,</span> <span class="mi">12</span><span class="o">//</span><span class="n">rows</span><span class="p">,</span> <span class="n">rows</span><span class="p">)),</span> <span class="mi">4</span><span class="p">))</span>
+</span></span></code></pre></div><table>
+	<thead>
+			<tr>
+					<th>Band × hàng</th>
+					<th style="text-align: right">Số lượt kiểm</th>
+					<th style="text-align: right">Loại sau kiểm</th>
+					<th style="text-align: right">Bỏ sót trong 4.000 lượt cặp đúng</th>
+					<th style="text-align: right">Số cặp kiểm trung bình mỗi lần dựng</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>6 × 2</td>
+					<td style="text-align: right">5.233</td>
+					<td style="text-align: right">1.431</td>
+					<td style="text-align: right">198</td>
+					<td style="text-align: right">5,233</td>
+			</tr>
+			<tr>
+					<td>4 × 3</td>
+					<td style="text-align: right">3.296</td>
+					<td style="text-align: right">406</td>
+					<td style="text-align: right">1.110</td>
+					<td style="text-align: right">3,296</td>
+			</tr>
+			<tr>
+					<td>3 × 4</td>
+					<td style="text-align: right">2.123</td>
+					<td style="text-align: right">112</td>
+					<td style="text-align: right">1.989</td>
+					<td style="text-align: right">2,123</td>
+			</tr>
+	</tbody>
+</table>
+<p>Bạn có thể đối soát dòng đầu bằng một phép cộng. Bốn cặp đạt chuẩn nhân 1.000 lần cho 4.000 lượt cần tìm. Mình bỏ sót 198, tìm được 3.802. Cộng thêm 1.431 lượt ứng viên không đạt, được đúng 5.233 lượt phải kiểm. Tỷ lệ tìm thấy trong nhóm đạt chuẩn là 95,05%. Nó cao hơn 93,13% đọc ở hình vì một trong bốn cặp, A–F, luôn khớp. Ba cặp đúng còn lại có độ giống 0,6. Nếu toàn bộ cặp thật đều sượt qua ngưỡng thì mức tìm thấy trung bình sẽ khác.</p>
+<p>Ta có thêm một cách kiểm tra quy mô công việc trước khi chạy. Lấy xác suất vào danh sách của <strong>từng</strong> cặp trong mười lăm cặp rồi cộng lại. Đây là số cặp ứng viên kỳ vọng. Chẳng hạn cặp A–F đóng góp đúng một, còn những cặp chỉ có mã ở hai nhóm kệ khác nhau đóng góp bằng không. Chương trình ra lần lượt <strong>5,314</strong>, <strong>3,287</strong> và <strong>2,132</strong> cặp cho ba cấu hình, khá sát các giá trị quan sát trong cột cuối. Phép cộng kỳ vọng dùng được ngay cả khi hai cặp liên quan như A–B và F–B thường trượt cùng nhau. Muốn tính xác suất một lần dựng bỏ sót ít nhất một cặp trong <strong>toàn kho</strong>, bạn sẽ cần tính đến sự phụ thuộc đó.</p>
+<h2 id="chọn-dưới-một-hạn-mức-cụ-thể">Chọn dưới một hạn mức cụ thể<a class="anchor ms-1" href="#chọn-dưới-một-hạn-mức-cụ-thể"><i class="fas fa-link"></i></a></h2>
+<p>Trở lại ngân sách bốn cặp trung bình. Trên đúng tập giả lập và ba phương án vừa thử, 4 × 3 và 3 × 4 đều vừa ngân sách. Nếu muốn bỏ sót ít nhất trong hai lựa chọn ấy, mình chọn <strong>4 × 3</strong>. So với 3 × 4, cấu hình này yêu cầu thêm 1.173 lượt kiểm và tìm lại được thêm 879 lượt cặp đúng qua 1.000 lần dựng. Nếu mục tiêu đổi thành tìm được ít nhất 90% các lượt cặp đúng, chỉ 6 × 2 đạt trong thí nghiệm, với khối lượng trung bình hơn năm cặp mỗi lần. Việc đặt hạn mức khiến sự khác nhau giữa các cấu hình hiện ra ngay bằng số cặp.</p>
+<p>Một hạn mức <strong>từng lượt</strong> lại đặt ra câu hỏi khác. Số trung bình 3,296 vẫn có thể đi cùng một lượt đưa nhiều hơn bốn cặp vào hàng chờ. Nếu tổ biên tập phải kết thúc trước giờ đóng cửa, mình sẽ ghi thêm số ứng viên mỗi truy vấn và xem phần đuôi của phân bố. Với kho mẫu nhỏ, bạn có thể lưu cả danh sách seed và mở đúng những hồ sơ đã tạo ngăn đông. Trong kho thật, một đoạn hướng dẫn bảo hành dùng chung ở đầu nhiều tài liệu có thể đẩy các tập mã về gần nhau, dù phần hướng dẫn lắp ở phía sau rất khác. Khi ấy đọc vài cặp bị loại sau kiểm có thể cho biết nên sửa cách tách đặc trưng hay chỉnh số band.</p>
+<p>Một ngăn đông còn tốn công <strong>trước</strong> khi kiểm Jaccard. Khi bốn hồ sơ nằm cùng ngăn, ta có sáu cặp để đưa vào tập ứng viên. Nếu chúng gặp lại nhau ở band kế tiếp, vòng lặp vẫn thử chèn sáu cặp, dù kích thước tập kết quả chẳng tăng. Cột số lượt kiểm trong bảng chỉ đếm số cặp khác nhau phải so lại trong từng lần dựng. Khi đo trên dữ liệu của bạn, nên tách số lượt gặp trong ngăn, số cặp sau loại trùng và số lượt đọc tài liệu gốc. Ba con số ấy chỉ tới ba chỗ có thể chiếm thời gian rất khác nhau.</p>
+<h2 id="khi-sáu-hồ-sơ-thành-sáu-thư-mục-trên-sáu-máy">Khi sáu hồ sơ thành sáu thư mục trên sáu máy<a class="anchor ms-1" href="#khi-sáu-hồ-sơ-thành-sáu-thư-mục-trên-sáu-máy"><i class="fas fa-link"></i></a></h2>
+<p>Để A trên máy thứ nhất có thể khớp với B trên máy thứ hai, hai máy phải thống nhất từ cách đổi bước hướng dẫn thành mã đến thứ tự các hàm dùng cho từng hàng. Nếu máy thứ hai tự đánh số mã theo thứ tự xuất hiện, số 2 có thể đã mang nghĩa khác. Nếu nó sinh bộ hoán vị mới cho riêng từng tài liệu, ngay cả hai bản sao cũng có thể đi vào hai ngăn khác nhau. Một phép thử nhỏ sau khi triển khai là gửi cùng một tài liệu chuẩn qua hai đường nhập và so toàn bộ chữ ký cùng các khóa band. Lưu phiên bản bộ tách đặc trưng, bộ băm và sơ đồ chia band đi cùng chỉ mục giúp bạn đọc lại được sự khác biệt khi có lỗi.</p>
+<p>Trong mã mẫu, mỗi band có từ điển riêng nên vị trí band nằm ngay trong cấu trúc lưu trữ. Nếu dùng chung một bảng khóa trên nhiều máy, bạn có thể ghép số thứ tự band vào trước bộ giá trị và mã hóa ranh giới các số rõ ràng. Ví dụ hai bộ (1, 23) và (12, 3) nếu nối chữ số suông đều thành chuỗi 123. Dùng bộ số nguyên hoặc mã hóa có độ dài từng phần giúp giữ ý nghĩa của phép so. Nếu còn nén cả bộ thành một khóa băm ngắn, hai bộ khác nhau có thể va chạm và tăng số ứng viên cần kiểm.</p>
+<p>Cũng nên phân biệt hai loại thay đổi khi cập nhật chỉ mục. Nếu chỉ chuyển từ bốn band sang sáu band và vẫn giữ đủ mười hai hàng cũ, bạn có thể kẻ lại vạch và xây lại bảng ngăn từ chữ ký đã lưu. Nếu bắt đầu giữ cả cụm hai bước liền nhau thay cho từng mã bước, tập đầu vào đã đổi. Cần đọc lại tài liệu và tạo lại chữ ký trước khi xây bảng tra. Một cách nghĩ tương tự xuất hiện khi gộp bộ đếm từ nhiều máy: biết thuật toán thôi vẫn chưa đủ để hai máy hiểu một ô giống nhau. <a href="/blog/2026-12-05-dem-nguoi-dung-khac-nhau-bang-bitmap-linear-counting/">Ví dụ thống nhất phép băm trước khi gộp bitmap</a></p>
+<p>Khi gặp lại hai bản hướng dẫn lắp kệ, bạn đã có thể trả lời vì sao tám dấu khớp đủ để hai hồ sơ gặp nhau ở một chỉ mục rồi lại đi lạc ở chỉ mục kia. Cứ nhìn hàng 7 đến 9. Ba số ấy tạo được đúng một khóa chung khi đứng riêng thành một band. Chỉ cần đổi đường kẻ, khóa chung biến mất. Phần việc tiếp theo của người xây kho là dùng những cặp có đáp án đã biết, đếm xem mỗi cách kẻ vạch mang tới bao nhiêu hồ sơ cần mở và để lọt bao nhiêu bản sửa quan trọng.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li>Thư viện datasketch, cách dùng chỉ mục và ý nghĩa của kết quả truy vấn gần đúng. <a href="https://ekzhu.com/datasketch/lsh.html" target="_blank" rel="noopener noreferrer">MinHash LSH</a></li>
+<li>Thư viện datasketch, biểu thức xác suất trong phần chọn số band và số hàng. <a href="https://ekzhu.com/datasketch/_modules/datasketch/lsh.html" target="_blank" rel="noopener noreferrer">Mã nguồn datasketch.lsh</a></li>
+<li>Apache Spark, biểu diễn các tập bằng phần tử hiện diện và khoảng cách Jaccard trong bộ biến đổi MinHash. <a href="https://spark.apache.org/docs/latest/ml-features.html#minhash-for-jaccard-distance" target="_blank" rel="noopener noreferrer">MinHash for Jaccard Distance</a></li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/">Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/">Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót
+</a>
+          <span class="float-end post-date">11/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-09-bootstrap-ghep-cap-so-sanh-hai-mo-hinh-bang-python/">Bootstrap ghép cặp: so sánh hai mô hình trên cùng tập kiểm thử bằng Python
+</a>
+          <span class="float-end post-date">09/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/">Brier score: kiểm tra xác suất dự đoán bằng Python
+</a>
+          <span class="float-end post-date">08/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/">Tính F1-score trên nhiều batch bằng Python: vì sao thứ hạng mô hình bị đảo?
+</a>
+          <span class="float-end post-date">07/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/">Tách phiên truy cập từ log đến muộn bằng SQLite
+</a>
+          <span class="float-end post-date">06/12/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/">Chọn số band trong MinHash LSH để tìm tài liệu gần trùng bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/">Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót
+</a>
+      </li><li>
+        <a href="/blog/2026-12-09-bootstrap-ghep-cap-so-sanh-hai-mo-hinh-bang-python/">Bootstrap ghép cặp: so sánh hai mô hình trên cùng tập kiểm thử bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/">Brier score: kiểm tra xác suất dự đoán bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/">Tính F1-score trên nhiều batch bằng Python: vì sao thứ hạng mô hình bị đảo?
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">46</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge rounded post-taxonomy" title="Data-Engineering">
+            Data-Engineering<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
+            Llm<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
