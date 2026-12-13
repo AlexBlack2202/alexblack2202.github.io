@@ -1,0 +1,623 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lấy mẫu theo trace hay theo từng span? Đếm những đường đi còn nguyên bằng Python - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Cùng giữ trung bình một nửa số span, hai cách lấy mẫu cho xác suất thấy đủ đường đi rất khác nhau. Dùng Python đếm chính xác trên bốn yêu cầu." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Lấy mẫu theo trace hay theo từng span? Đếm những đường đi còn nguyên bằng Python">
+<meta property="og:description" content="Cùng giữ trung bình một nửa số span, hai cách lấy mẫu cho xác suất thấy đủ đường đi rất khác nhau. Dùng Python đếm chính xác trên bốn yêu cầu.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/cover-v1-1200_hu_647240bf83fab0db.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Lấy mẫu theo trace hay theo từng span? Đếm những đường đi còn nguyên bằng Python">
+<meta name="twitter:description" content="Cùng giữ trung bình một nửa số span, hai cách lấy mẫu cho xác suất thấy đủ đường đi rất khác nhau. Dùng Python đếm chính xác trên bốn yêu cầu.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/cover-v1-1200_hu_647240bf83fab0db.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-13T12:49:00&#43;07:00"><meta property="article:modified_time" content="2026-12-13T12:49:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-13T12:49:00+07:00","datePublished":"2026-12-13T12:49:00+07:00","description":"Cùng giữ trung bình một nửa số span, hai cách lấy mẫu cho xác suất thấy đủ đường đi rất khác nhau. Dùng Python đếm chính xác trên bốn yêu cầu.","headline":"Lấy mẫu theo trace hay theo từng span? Đếm những đường đi còn nguyên bằng Python","image":["https://www.phamduytung.com/site-images/posts/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/cover-v1-1200_hu_647240bf83fab0db.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/","wordCount":4139},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/","name":"Lấy mẫu theo trace hay theo từng span? Đếm những đường đi còn nguyên bằng Python","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=L%e1%ba%a5y%20m%e1%ba%abu%20theo%20trace%20hay%20theo%20t%e1%bb%abng%20span%3f%20%c4%90%e1%ba%bfm%20nh%e1%bb%afng%20%c4%91%c6%b0%e1%bb%9dng%20%c4%91i%20c%c3%b2n%20nguy%c3%aan%20b%e1%ba%b1ng%20Python&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Lấy mẫu theo trace hay theo từng span? Đếm những đường đi còn nguyên bằng Python</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/cover-v1-1200_hu_647240bf83fab0db.webp" alt="Lấy mẫu theo trace hay theo từng span? Đếm những đường đi còn nguyên bằng Python" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/cover-v1-1200_hu_cfb8b3313216e70e.webp 480w, /site-images/posts/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/cover-v1-1200_hu_262457e56f90c5d1.webp 768w, /site-images/posts/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/cover-v1-1200_hu_647240bf83fab0db.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Lấy mẫu theo trace hay theo từng span? Đếm những đường đi còn nguyên bằng Python
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-13 12:49:00 &#43;0700 &#43;07.">
+    13/12/2026
+  </span><span class="post-reading-time">
+    20 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Bạn mở màn hình theo dõi một đơn giao sách. Dòng cuối hiện chữ «lỗi», có cả giờ xảy ra và tên dịch vụ. Bạn bấm xem các bước trước đó. Phần kiểm tra tồn kho còn, phần giữ chỗ biến mất, còn bước đầu tiên tiếp nhận yêu cầu cũng chẳng thấy đâu. Đồng nghiệp nhìn vào bộ đếm rồi nói: “Hệ thống vẫn lưu một nửa số bản ghi như thiết kế mà!”</p>
+<p>Cả hai quan sát có thể cùng đúng. Nếu một yêu cầu đi qua bốn bước và hệ thống tung đồng xu riêng cho mỗi bước, xác suất còn đủ cả bốn là <strong>1/16</strong>. Nếu tung một lần lúc nhận yêu cầu rồi cho cả bốn bước đi theo quyết định đó, xác suất là <strong>1/2</strong>. Trong cả hai cách, riêng dòng báo lỗi ở bước cuối vẫn xuất hiện với xác suất 1/2. Mình muốn biết chính xác ta mua được gì với cùng một ngân sách ghi nhận, và khi nào cái giá lại nằm ở những đợt dữ liệu dồn vào máy thu.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#đặt-bốn-đơn-lên-bàn-rồi-mới-lấy-mẫu">Đặt bốn đơn lên bàn rồi mới lấy mẫu</a></li>
+        <li><a href="#một-lần-tung-tại-gốc-thay-đổi-quan-hệ-giữa-bốn-ô">Một lần tung tại gốc thay đổi quan hệ giữa bốn ô</a></li>
+        <li><a href="#bốn-dòng-trên-sổ-trực-nói-gì-về-độ-dài-yêu-cầu">Bốn dòng trên sổ trực nói gì về độ dài yêu cầu?</a></li>
+        <li><a href="#đếm-mọi-lần-tung-bằng-một-chương-trình-ngắn">Đếm mọi lần tung bằng một chương trình ngắn</a></li>
+        <li><a href="#cả-hai-đều-gửi-trung-bình-năm-bản-ghi-máy-thu-cần-mấy-chỗ">Cả hai đều gửi trung bình năm bản ghi, máy thu cần mấy chỗ?</a></li>
+        <li><a href="#theo-quyết-định-của-cha-qua-ranh-giới-dịch-vụ">Theo quyết định của cha qua ranh giới dịch vụ</a></li>
+        <li><a href="#muốn-giữ-đơn-lỗi-thì-quyết-định-được-đưa-ra-vào-lúc-nào">Muốn giữ đơn lỗi thì quyết định được đưa ra vào lúc nào?</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="đặt-bốn-đơn-lên-bàn-rồi-mới-lấy-mẫu">Đặt bốn đơn lên bàn rồi mới lấy mẫu<a class="anchor ms-1" href="#đặt-bốn-đơn-lên-bàn-rồi-mới-lấy-mẫu"><i class="fas fa-link"></i></a></h2>
+<p>Trong hệ thống theo dõi phân tán, một <em>trace</em> gom các thao tác liên quan đến cùng một công việc. Mỗi <em>span</em> ghi nhận một thao tác, thường có thời điểm bắt đầu, thời điểm kết thúc và thông tin về thao tác cha. Chẳng hạn dịch vụ tiếp nhận có thể gọi dịch vụ kho, dịch vụ kho lại gọi nơi giữ chỗ. Những span thuộc cùng trace dùng chung một trace ID. Các span có span ID riêng để ta nối quan hệ cha con. Một trace thật có thể phân nhánh hoặc chứa những bước chạy song song. Để có thể đếm bằng tay, hôm nay mình chỉ dựng những chuỗi đơn giản.</p>
+<p>Coi như mình biết toàn bộ công việc đã xảy ra trong một đợt. Mỗi thao tác trong bảng sau sinh đúng một span. Mình đặt tên trace bằng chữ cái và đánh số span theo đường đi. Riêng D4 mang dấu lỗi mà bạn thấy lúc mở màn hình.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Trace</th>
+					<th>Các span theo thứ tự cha đến con</th>
+					<th style="text-align: right">Tổng số span</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>A</td>
+					<td>A1 nhận yêu cầu</td>
+					<td style="text-align: right">1</td>
+			</tr>
+			<tr>
+					<td>B</td>
+					<td>B1 nhận → B2 đọc danh mục</td>
+					<td style="text-align: right">2</td>
+			</tr>
+			<tr>
+					<td>C</td>
+					<td>C1 nhận → C2 kiểm kho → C3 giữ chỗ</td>
+					<td style="text-align: right">3</td>
+			</tr>
+			<tr>
+					<td>D</td>
+					<td>D1 nhận → D2 kiểm kho → D3 giữ chỗ → D4 ghi nhận giao sách, gặp lỗi</td>
+					<td style="text-align: right">4</td>
+			</tr>
+	</tbody>
+</table>
+<p>Bốn yêu cầu tạo mười span. Để so hai thiết kế, mình cho mỗi span xác suất được giữ bằng một nửa. Thiết kế thứ nhất chọn độc lập ở từng span. Thiết kế thứ hai chọn độc lập giữa các trace, rồi giữ hoặc bỏ toàn bộ span của trace đã chọn. Trước mắt giả sử vận chuyển tin cậy, mọi dịch vụ đều có đo đạc và mọi span được giữ đều đến nơi. Nhờ vậy, khi mất một ô trên tờ giấy ta biết nó mất ở khâu lấy mẫu. Cuối bài mình sẽ thay đúng một giả định để xem câu trả lời dịch đi bao xa.</p>
+<p>Mình chấm ba cột riêng. <strong>Số span</strong> là số bản ghi nhận được. <strong>Số trace nhìn thấy</strong> đếm những yêu cầu còn ít nhất một span. <strong>Số trace đầy đủ</strong> chỉ đếm yêu cầu còn tất cả các span trong bảng gốc. Chẳng hạn nếu chỉ còn D4, sổ ghi một span, một trace nhìn thấy và không có trace đầy đủ nào. Tách ba cột ngay lúc này giúp mình tránh được một lỗi rất dễ mắc khi đặt tên biểu đồ là «số yêu cầu được theo dõi».</p>
+<h2 id="một-lần-tung-tại-gốc-thay-đổi-quan-hệ-giữa-bốn-ô">Một lần tung tại gốc thay đổi quan hệ giữa bốn ô<a class="anchor ms-1" href="#một-lần-tung-tại-gốc-thay-đổi-quan-hệ-giữa-bốn-ô"><i class="fas fa-link"></i></a></h2>
+<p>Bạn lấy bốn đồng xu đặt lên dòng D. Quy ước ngửa là giữ. Thử lật từ trái sang phải. Ra ngửa, sấp, ngửa, ngửa thì máy thu có D1, D3 và D4. Do D3 vẫn mang mã cha của nó, bạn có thể biết D3 từng có một thao tác cha. Bạn chưa biết D2 đã chạy bao lâu, có thử lại hay có thuộc tính gì. Trace ID cho phép gom ba mảnh còn lại về đúng đơn D. Mã định danh không tự tái tạo nội dung mảnh giấy đã bỏ.</p>
+<p>Với bốn đồng xu cân đối, có mười sáu dãy sấp ngửa đồng khả năng. Chỉ một dãy cho đủ cả bốn ô, cũng chỉ một dãy để trống cả bốn. Như vậy mười lăm dãy để lại ít nhất một dấu vết. Tám dãy có đồng cuối cùng ngửa, tức là màn hình thấy lỗi. Trong tám dãy ấy, chỉ <strong>một</strong> dãy có cả ba đồng trước cùng ngửa. Nếu bạn đã mở được D4, xác suất còn đủ ngữ cảnh của nó là 1/8 trong ví dụ này. Mẫu số bây giờ là tám vì bạn đang hỏi về những lần mà lỗi đã xuất hiện trên màn hình.</p>
+<p>Thử thay bốn đồng xu bằng một đồng, đặt lên D1. Nếu ngửa, dùng chung kết quả cho cả chuỗi. Nếu sấp, cả chuỗi đi qua mà không ghi. Vẫn có một nửa cơ hội nhìn thấy D4. Điều thay đổi là khi đã thấy D4, bạn cũng thấy D1, D2 và D3. Một đợt được bốn bản ghi và một đợt được không bản ghi có thể cho cùng số trung bình với việc thường xuyên nhận về hai bản ghi. Nhưng chỉ đợt có nguyên chuỗi cho phép mình theo đường nối từ lỗi về tận đầu.</p>
+<p><img src="/images/posts/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/bon-span.svg" alt="Mười sáu khả năng giữ bốn span D1 đến D4. Tám dòng có D4 nhưng chỉ một dòng có cả đường đi. Lấy mẫu ở gốc chỉ có hai kết quả, giữ hết hoặc bỏ hết." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Nhìn nhóm bên phải có ô D4 được tô màu. Có tám cách thấy dòng lỗi, nhưng chỉ hàng cuối cùng có bốn ô cùng sáng. Khi dùng một quyết định chung, chỉ hai hàng ở hai đầu của toàn bộ bảng còn khả dĩ và chúng có trọng số bằng nhau.</p>
+<p>Gọi $L$ là số span thật trong trace và $p$ là xác suất giữ từng span. Với quyết định độc lập ở mỗi span, ta nhân cơ hội giữ của cả $L$ thao tác để được xác suất còn nguyên. Với một quyết định tại gốc được kế thừa suốt đường đi, chỉ cần quyết định đầu tiên là giữ. Bảng bốn đồng xu vừa cho ta hai vế của phép tính.</p>
+$$
+P_{\mathrm{span}}(\mathrm{full}\mid L)=p^L,\qquad P_{\mathrm{trace}}(\mathrm{full}\mid L)=p.
+$$<p>Trong hình, $L=4$ và $p=1/2$. Với đơn A chỉ có một thao tác, hai thiết kế trùng nhau. Với một chuỗi dài hơn, mỗi quyết định độc lập thêm một cơ hội để đường đi bị đứt. Ngược lại, nếu câu hỏi là «có thấy ít nhất một mảnh không?», bạn hãy đếm theo chiều kia. Chỉ khi <strong>mọi</strong> span đều bị bỏ thì cả trace mới biến mất. Trên dòng D cơ hội mất sạch là 1/16, nên cơ hội nhìn thấy yêu cầu là 15/16. Cùng chuỗi dài ấy vừa rất dễ xuất hiện trên danh sách vừa rất khó mở ra đầy đủ.</p>
+<h2 id="bốn-dòng-trên-sổ-trực-nói-gì-về-độ-dài-yêu-cầu">Bốn dòng trên sổ trực nói gì về độ dài yêu cầu?<a class="anchor ms-1" href="#bốn-dòng-trên-sổ-trực-nói-gì-về-độ-dài-yêu-cầu"><i class="fas fa-link"></i></a></h2>
+<p>Trước khi chạy Python, bạn hãy cộng kỳ vọng của từng dòng. A có một ô, B có hai, C có ba và D có bốn. Mỗi ô có một nửa khả năng được giữ, nên lần lượt đóng góp 0,5 rồi 1, rồi 1,5 và 2 span. Tổng bằng năm trong cả hai thiết kế. Việc các ô trong D luôn đi cùng nhau ở thiết kế thứ hai không làm đổi số trung bình của từng ô. Điều đó sẽ đổi cách năm span ấy phân bổ giữa các yêu cầu và giữa các đợt thu.</p>
+<p>Bây giờ nhìn riêng những trace <strong>đầy đủ</strong>. Theo thiết kế tung từng span, đóng góp kỳ vọng của A, B, C, D lần lượt là một nửa, một phần tư, một phần tám và một phần mười sáu. Quy đồng theo phần mười sáu, cộng 8, 4, 2 và 1 được 15. Trung bình một đợt có 15/16 trace đầy đủ. Với thiết kế tung theo trace, bốn đóng góp đều bằng một nửa, được hai trace đầy đủ. Con số 15/16 là trung bình dài hạn. Khi bạn thực sự mở một đợt trên màn hình, số trace đầy đủ là một số nguyên từ không đến bốn.</p>
+<p>Một đội điều tra có thể vô tình chọn đúng nhóm bị lệch nhất. Giả sử mỗi sáng họ chỉ lấy những trace đầy đủ để phân tích vì các mảnh rời rất khó đọc. Nếu có nhiều đợt giống bảng này rồi dồn tất cả trace đầy đủ vào một rổ, trong cách tung từng span, A đóng góp theo tỷ lệ kỳ vọng 8 phần còn D chỉ đóng góp 1 phần. Hai loại đơn ban đầu có số lượng bằng nhau. Trong rổ đầy đủ, tỷ lệ đóng góp dài hạn của D là 1 trên 15. Nếu chuyển sang lấy mẫu ở gốc, bốn loại có cùng cơ hội vào rổ và tỷ lệ dài hạn của D là một phần tư. Hai câu trả lời ấy giả sử bạn gộp các lần quan sát lại. Chúng không phải phép trung bình tỷ lệ D của từng đợt vì có những đợt rổ rỗng.</p>
+<p>Đổi bộ lọc trên màn hình thành «trace có bất kỳ dữ liệu nào» và chiều lệch đảo ngược. A chỉ có một cơ hội được thấy, còn D có tới bốn cơ hội. Nếu muốn đếm lưu lượng từng loại đơn qua trace ID khác nhau, việc khử trùng lặp chỉ giải quyết được chuyện một ID xuất hiện nhiều lần. Nó chưa giải quyết được chuyện cơ hội có mặt trong danh sách phụ thuộc số span thật của yêu cầu. Với D vừa tình cờ để lại một dòng, chính dữ liệu bị thiếu lại làm bạn khó suy ra D vốn có bao nhiêu span để tính trọng số.</p>
+<h2 id="đếm-mọi-lần-tung-bằng-một-chương-trình-ngắn">Đếm mọi lần tung bằng một chương trình ngắn<a class="anchor ms-1" href="#đếm-mọi-lần-tung-bằng-một-chương-trình-ngắn"><i class="fas fa-link"></i></a></h2>
+<p>Ví dụ sau dựng đúng bốn chuỗi trong bảng. Chương trình thử mọi dãy quyết định có thể xảy ra, không dùng seed và cũng chẳng cần đo thời gian chạy để đưa ra xác suất. Với cách chọn từng span có mười đồng xu, ta duyệt 1.024 dãy. Với cách chọn ở gốc có bốn đồng, ta duyệt 16 dãy. Các kết quả trong mỗi thiết kế cùng xác suất vì ta đang xét đồng xu cân đối.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">Counter</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">fractions</span> <span class="kn">import</span> <span class="n">Fraction</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">product</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="n">traces</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&#34;A&#34;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&#34;B&#34;</span><span class="p">:</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">&#34;C&#34;</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">&#34;D&#34;</span><span class="p">:</span> <span class="mi">4</span><span class="p">}</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="k">def</span> <span class="nf">outcomes</span><span class="p">(</span><span class="n">policy</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="n">coins</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">traces</span><span class="o">.</span><span class="n">values</span><span class="p">())</span> <span class="k">if</span> <span class="n">policy</span> <span class="o">==</span> <span class="s2">&#34;span&#34;</span> <span class="k">else</span> <span class="nb">len</span><span class="p">(</span><span class="n">traces</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">    <span class="k">for</span> <span class="n">bits</span> <span class="ow">in</span> <span class="n">product</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">repeat</span><span class="o">=</span><span class="n">coins</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">        <span class="n">choices</span> <span class="o">=</span> <span class="nb">iter</span><span class="p">(</span><span class="n">bits</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">        <span class="n">kept</span> <span class="o">=</span> <span class="p">{}</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">        <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">length</span> <span class="ow">in</span> <span class="n">traces</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">            <span class="k">if</span> <span class="n">policy</span> <span class="o">==</span> <span class="s2">&#34;span&#34;</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">                <span class="n">kept</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="nb">next</span><span class="p">(</span><span class="n">choices</span><span class="p">)</span> <span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">length</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">            <span class="k">else</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">                <span class="n">kept</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">=</span> <span class="p">(</span><span class="nb">next</span><span class="p">(</span><span class="n">choices</span><span class="p">),)</span> <span class="o">*</span> <span class="n">length</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">        <span class="k">yield</span> <span class="n">kept</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">
+</span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="k">def</span> <span class="nf">evaluate</span><span class="p">(</span><span class="n">policy</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">    <span class="n">totals</span><span class="p">,</span> <span class="n">volume</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">(),</span> <span class="n">Counter</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">    <span class="n">cases</span> <span class="o">=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">    <span class="k">for</span> <span class="n">kept</span> <span class="ow">in</span> <span class="n">outcomes</span><span class="p">(</span><span class="n">policy</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">        <span class="n">cases</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">        <span class="n">count</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">sum</span><span class="p">,</span> <span class="n">kept</span><span class="o">.</span><span class="n">values</span><span class="p">()))</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">        <span class="n">volume</span><span class="p">[</span><span class="n">count</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">        <span class="n">totals</span><span class="p">[</span><span class="s2">&#34;spans&#34;</span><span class="p">]</span> <span class="o">+=</span> <span class="n">count</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">        <span class="n">totals</span><span class="p">[</span><span class="s2">&#34;visible&#34;</span><span class="p">]</span> <span class="o">+=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">any</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">kept</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">        <span class="n">totals</span><span class="p">[</span><span class="s2">&#34;whole&#34;</span><span class="p">]</span> <span class="o">+=</span> <span class="nb">sum</span><span class="p">(</span><span class="nb">all</span><span class="p">(</span><span class="n">path</span><span class="p">)</span> <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">kept</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">        <span class="n">totals</span><span class="p">[</span><span class="s2">&#34;D_error&#34;</span><span class="p">]</span> <span class="o">+=</span> <span class="n">kept</span><span class="p">[</span><span class="s2">&#34;D&#34;</span><span class="p">][</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl">        <span class="n">totals</span><span class="p">[</span><span class="s2">&#34;D_whole&#34;</span><span class="p">]</span> <span class="o">+=</span> <span class="nb">all</span><span class="p">(</span><span class="n">kept</span><span class="p">[</span><span class="s2">&#34;D&#34;</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl">    <span class="n">means</span> <span class="o">=</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="n">Fraction</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="n">cases</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">totals</span><span class="o">.</span><span class="n">items</span><span class="p">()}</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl">    <span class="k">return</span> <span class="n">cases</span><span class="p">,</span> <span class="n">means</span><span class="p">,</span> <span class="n">volume</span>
+</span></span><span class="line"><span class="ln">33</span><span class="cl">
+</span></span><span class="line"><span class="ln">34</span><span class="cl"><span class="k">for</span> <span class="n">policy</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&#34;span&#34;</span><span class="p">,</span> <span class="s2">&#34;trace&#34;</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">35</span><span class="cl">    <span class="n">cases</span><span class="p">,</span> <span class="n">means</span><span class="p">,</span> <span class="n">volume</span> <span class="o">=</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">policy</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">36</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">policy</span><span class="p">,</span> <span class="n">cases</span><span class="p">,</span> <span class="p">{</span><span class="n">k</span><span class="p">:</span> <span class="nb">str</span><span class="p">(</span><span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">means</span><span class="o">.</span><span class="n">items</span><span class="p">()})</span>
+</span></span></code></pre></div><p>Mình chạy đoạn này bằng Python 3.12.13. Bảng dưới là giá trị trung bình trên toàn bộ các dãy quyết định. Hai cột cuối là xác suất vì mỗi đợt chỉ có một D. Bạn có thể đổi thứ tự khai báo A, B, C, D và tổng vẫn thế. Khi duyệt đủ mọi dãy, đổi thứ tự chỉ gán lại tên cho những đồng xu đã tung.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Cách chọn</th>
+					<th style="text-align: right">Số dãy</th>
+					<th style="text-align: right">Span nhận</th>
+					<th style="text-align: right">Trace nhìn thấy</th>
+					<th style="text-align: right">Trace đầy đủ</th>
+					<th style="text-align: right">Thấy D4 báo lỗi</th>
+					<th style="text-align: right">Còn nguyên D</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Từng span</td>
+					<td style="text-align: right">1.024</td>
+					<td style="text-align: right">5</td>
+					<td style="text-align: right">49/16</td>
+					<td style="text-align: right">15/16</td>
+					<td style="text-align: right">1/2</td>
+					<td style="text-align: right">1/16</td>
+			</tr>
+			<tr>
+					<td>Theo trace</td>
+					<td style="text-align: right">16</td>
+					<td style="text-align: right">5</td>
+					<td style="text-align: right">2</td>
+					<td style="text-align: right">2</td>
+					<td style="text-align: right">1/2</td>
+					<td style="text-align: right">1/2</td>
+			</tr>
+	</tbody>
+</table>
+<p>Thử đọc kết quả theo câu hỏi của người trực. Nếu chỉ cần mở một bảng chứa thông báo lỗi của D4, cả hai đều giữ được một nửa số thông báo ấy trong kỳ vọng. Nếu người trực phải trả lời «yêu cầu lỗi đã đi qua những thao tác nào?», cứ mười sáu đợt theo kỳ vọng cách chọn từng span mới có một D đầy đủ, trong khi cách chọn theo trace có tám. Đây là tỷ lệ qua nhiều lần quan sát. Lẻ một đợt bạn vẫn có thể may mắn thấy đủ cả chuỗi khi lấy từng span.</p>
+<p>Hàm evaluate còn trả về một bộ đếm theo <strong>tổng span trong đợt</strong>. Dữ liệu này hữu ích nếu máy thu có hàng chờ nhỏ. Khi chỉ xem con số năm ở cột đầu, mình chưa biết nên chừa chỗ cho bao nhiêu bản ghi trong một lần đẩy dữ liệu. Ta sẽ đọc lại chính các dãy đồng xu ấy, lần này cộng theo chiều ngang của cả bốn đơn.</p>
+<h2 id="cả-hai-đều-gửi-trung-bình-năm-bản-ghi-máy-thu-cần-mấy-chỗ">Cả hai đều gửi trung bình năm bản ghi, máy thu cần mấy chỗ?<a class="anchor ms-1" href="#cả-hai-đều-gửi-trung-bình-năm-bản-ghi-máy-thu-cần-mấy-chỗ"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử bốn yêu cầu đều kết thúc trong một lượt xuất, hàng chờ bắt đầu trống và không có tác vụ rút dữ liệu giữa lượt. Nó chứa được bảy span, mỗi span chiếm đúng một chỗ. Đợt có tám span sẽ vượt sức chứa một chỗ. Đây là một mô hình hẹp để mình tách ảnh hưởng của quyết định lấy mẫu khỏi kích thước byte, quá trình nén và tốc độ rút hàng thực tế.</p>
+<p>Với bốn quyết định theo trace, bạn có thể tính nguy cơ quá tải chỉ bằng tay. Nếu bỏ A nhưng giữ B, C và D thì nhận chín span. Nếu giữ A, C và D thì nhận tám. Nếu giữ cả bốn thì nhận mười. Ngoài ba tổ hợp ấy, mọi tổ hợp còn lại cho nhiều nhất bảy. Bởi các lựa chọn ở gốc độc lập và cùng xác suất, nguy cơ vượt sức chứa là 3/16, tức 18,75%. Với mười quyết định riêng biệt, phải có ít nhất tám mặt ngửa. Có 45 cách chọn hai mặt sấp, 10 cách chọn đúng một mặt sấp và một cách không có mặt sấp. Tổng 56 trong 1.024 trường hợp, bằng 7/128, khoảng 5,47%.</p>
+<p><img src="/images/posts/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/hang-cho.svg" alt="Phân bố tổng span ở hai cách lấy mẫu, cùng trung bình năm. Bên phải vạch sức chứa bảy span, xác suất tràn của cách chọn theo trace lớn hơn." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Nhìn nhóm cột ở các mức 8, 9 và 10. Chiều cao biểu diễn xác suất của từng mức, nên có thể so hai hàng dữ liệu dù một cách có 16 dãy, cách kia có 1.024 dãy. Cộng ba cột của cùng một màu để ra xác suất tràn vừa tính.</p>
+<p>Mình cũng lấy phân vị 95% theo quy ước rời rạc: xếp số span từ thấp lên cao, chọn số nhỏ nhất mà xác suất tích lũy đạt ít nhất 95%. Trong mã dưới, histogram giữ <strong>số lần xảy ra</strong> nên phải chia cho tổng tần suất khi so với mốc. Phần cuối đoạn mã sẽ dùng lại dòng D để thử một đường vận chuyển có mất dữ liệu.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="k">def</span> <span class="nf">quantile</span><span class="p">(</span><span class="n">histogram</span><span class="p">,</span> <span class="n">q</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">    <span class="n">total</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">histogram</span><span class="o">.</span><span class="n">values</span><span class="p">())</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">    <span class="n">running</span> <span class="o">=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">    <span class="k">for</span> <span class="n">count</span><span class="p">,</span> <span class="n">frequency</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">histogram</span><span class="o">.</span><span class="n">items</span><span class="p">()):</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">        <span class="n">running</span> <span class="o">+=</span> <span class="n">frequency</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">        <span class="k">if</span> <span class="n">Fraction</span><span class="p">(</span><span class="n">running</span><span class="p">,</span> <span class="n">total</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">q</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">            <span class="k">return</span> <span class="n">count</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl"><span class="k">for</span> <span class="n">policy</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&#34;span&#34;</span><span class="p">,</span> <span class="s2">&#34;trace&#34;</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">    <span class="n">cases</span><span class="p">,</span> <span class="n">means</span><span class="p">,</span> <span class="n">volume</span> <span class="o">=</span> <span class="n">evaluate</span><span class="p">(</span><span class="n">policy</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">    <span class="n">overflow</span> <span class="o">=</span> <span class="n">Fraction</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">volume</span><span class="o">.</span><span class="n">items</span><span class="p">()</span> <span class="k">if</span> <span class="n">k</span> <span class="o">&gt;</span> <span class="mi">7</span><span class="p">),</span> <span class="n">cases</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">policy</span><span class="p">,</span> <span class="n">quantile</span><span class="p">(</span><span class="n">volume</span><span class="p">,</span> <span class="n">Fraction</span><span class="p">(</span><span class="mi">95</span><span class="p">,</span> <span class="mi">100</span><span class="p">)),</span> <span class="nb">str</span><span class="p">(</span><span class="n">overflow</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">    <span class="k">assert</span> <span class="nb">sum</span><span class="p">(</span><span class="n">k</span> <span class="o">*</span> <span class="n">v</span> <span class="k">for</span> <span class="n">k</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">volume</span><span class="o">.</span><span class="n">items</span><span class="p">())</span> <span class="o">==</span> <span class="mi">5</span> <span class="o">*</span> <span class="n">cases</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">    <span class="k">assert</span> <span class="n">means</span><span class="p">[</span><span class="s2">&#34;D_error&#34;</span><span class="p">]</span> <span class="o">==</span> <span class="n">Fraction</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">
+</span></span><span class="line"><span class="ln">16</span><span class="cl"><span class="c1"># Đúng một quyết định tại gốc. Mỗi span đã chọn có thể mất độc lập trên đường gửi.</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl"><span class="n">p</span><span class="p">,</span> <span class="n">q</span> <span class="o">=</span> <span class="n">Fraction</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="n">Fraction</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl"><span class="n">length</span> <span class="o">=</span> <span class="n">traces</span><span class="p">[</span><span class="s2">&#34;D&#34;</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="n">by_enumeration</span> <span class="o">=</span> <span class="n">Fraction</span><span class="p">(</span><span class="mi">0</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl"><span class="k">for</span> <span class="n">delivery</span> <span class="ow">in</span> <span class="n">product</span><span class="p">((</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span> <span class="n">repeat</span><span class="o">=</span><span class="n">length</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">    <span class="n">success</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">delivery</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">    <span class="n">weight</span> <span class="o">=</span> <span class="n">q</span><span class="o">**</span><span class="n">success</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span><span class="o">-</span><span class="n">q</span><span class="p">)</span><span class="o">**</span><span class="p">(</span><span class="n">length</span><span class="o">-</span><span class="n">success</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">    <span class="k">if</span> <span class="nb">all</span><span class="p">(</span><span class="n">delivery</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">        <span class="n">by_enumeration</span> <span class="o">+=</span> <span class="n">p</span> <span class="o">*</span> <span class="n">weight</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl"><span class="k">assert</span> <span class="n">by_enumeration</span> <span class="o">==</span> <span class="n">p</span> <span class="o">*</span> <span class="n">q</span><span class="o">**</span><span class="n">length</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;D delivered whole:&#34;</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">by_enumeration</span><span class="p">))</span>
+</span></span></code></pre></div><p>Kết quả phân vị 95% là <strong>8 span</strong> khi lấy độc lập và <strong>10 span</strong> khi lấy theo trace. Ở cách thứ hai, riêng khả năng giữ cả bốn trace đã là 1/16, tức 6,25%. Chỉ cần bạn đặt sức chứa ở chín chỗ, vẫn còn hơn 5% số đợt rơi vào trường hợp mười chỗ. Đây là một lý do khiến cùng một tỷ lệ lấy mẫu nhưng cấu hình hàng chờ của hai luồng có thể phải khác nhau. Nếu span có số thuộc tính hoặc kích thước rất khác nhau, cần làm lại phép đếm với dung lượng hoặc số byte mà thiết bị thật phải giữ.</p>
+<p>Lưu ý thí nghiệm đang hỏi xác suất một đợt <strong>vượt sức chứa</strong>. Nó chưa tính tỷ lệ span thực sự bị loại khi tràn. Với quy tắc giữ bảy bản ghi đầu tiên rồi bỏ phần còn lại, đợt chín span mất hai bản ghi, còn đợt mười mất ba. Nếu máy thu bỏ cả lô khi quá tải, hậu quả lại khác hẳn. Và nếu một dịch vụ gửi lô ngay trong lúc dịch vụ khác còn chạy, bốn trace của mình sẽ không cùng tranh bảy chỗ tại một thời điểm. Khi chuyển từ ví dụ sang vận hành, cần ghi lại đơn vị của hàng chờ và thời điểm nó được giải phóng trước khi dùng con số p95.</p>
+<h2 id="theo-quyết-định-của-cha-qua-ranh-giới-dịch-vụ">Theo quyết định của cha qua ranh giới dịch vụ<a class="anchor ms-1" href="#theo-quyết-định-của-cha-qua-ranh-giới-dịch-vụ"><i class="fas fa-link"></i></a></h2>
+<p>Để thiết kế thứ hai hoạt động, nơi nhận yêu cầu đầu tiên cần quyết định cho trace. Những dịch vụ phía sau cần nhận được ngữ cảnh của yêu cầu và biết cha đã được chọn hay chưa. Trong SDK của OpenTelemetry, bộ lấy mẫu ParentBased phân biệt trường hợp không có cha với trường hợp có cha cục bộ hoặc từ xa, đồng thời xét cờ sampled của cha. Bạn có thể chọn bộ lấy mẫu ở gốc và để các nhánh có cha đi theo quyết định tương ứng. Ví dụ tung đồng xu trong bài là mô hình xác suất của hành vi mong muốn. Một triển khai có thể dùng quy tắc xác định từ trace ID để tạo lựa chọn ở gốc.</p>
+<p>Một phép kiểm tra nhỏ là gửi một yêu cầu có mã nghiệp vụ dễ nhận ra qua đúng các dịch vụ trong chuỗi. Ở mỗi ranh giới, so trace ID được truyền đi với ID mà dịch vụ sau nhận được, xem span con trỏ về cha nào và quyết định sampled đi theo nhánh nào. Nếu dịch vụ giữ chỗ tự tạo một trace mới ở mỗi lần đọc thông điệp, mọi đoạn có thể vẫn xuất hiện dưới dạng span hợp lệ nhưng nằm trong các trace khác nhau. Tăng tỷ lệ lấy mẫu chỉ làm bạn nhìn thấy nhiều đoạn rời hơn. Với hàng đợi bất đồng bộ, cần xem cả chỗ ghi ngữ cảnh vào thông điệp lẫn chỗ lấy nó ra khi xử lý.</p>
+<p>Ngay cả khi đường truyền ngữ cảnh đúng, một quyết định giữ tại gốc vẫn cần đường xuất dữ liệu hoạt động. Ở cuối đoạn mã, mình giả sử mỗi span đã được chọn có xác suất 0,9 tới được máy thu, độc lập với ba span còn lại. Để thấy nguyên D phải được chọn ngay đầu, sau đó cả bốn lần gửi đều tới đích. Nhân một nửa với bốn thừa số 0,9 cho ra <strong>6.561/20.000</strong>, tức 32,805%. Bạn có thể kiểm lại bằng bảng mười sáu dãy ở phần đầu, nhưng lần này các dãy giao hàng phải có trọng số khác nhau vì đồng xu giao hàng có xác suất thành công 90%.</p>
+<p>Nếu cả bốn span nằm trong cùng lô và lô có cơ hội tới đích 90%, thay vì bốn lần giao độc lập chỉ còn một lần giao chung. Giữ nguyên xác suất chọn ban đầu, cơ hội thấy đủ D lúc này bằng 45%. Sự khác nhau giữa 32,805% và 45% đến từ quan hệ giữa các lần mất. Một con số «giao thành công 90%» tính trên từng span chưa đủ để suy ra tỷ lệ trace đầy đủ nếu chưa biết cách đóng lô và những lỗi nào thường xuất hiện cùng nhau.</p>
+<h2 id="muốn-giữ-đơn-lỗi-thì-quyết-định-được-đưa-ra-vào-lúc-nào">Muốn giữ đơn lỗi thì quyết định được đưa ra vào lúc nào?<a class="anchor ms-1" href="#muốn-giữ-đơn-lỗi-thì-quyết-định-được-đưa-ra-vào-lúc-nào"><i class="fas fa-link"></i></a></h2>
+<p>Quay về dòng D4. Khi D1 vừa tới, tình trạng của D4 còn nằm trong tương lai. Một bộ lấy mẫu quyết định ngay ở đầu yêu cầu có thể dùng thông tin đã có tại lúc ấy, chẳng hạn tuyến xử lý hoặc thuộc tính được truyền vào khi tạo span. Nếu D1 bị bỏ và các con làm đúng quyết định của cha, đến lúc D4 báo lỗi, máy phân tích phía sau không có những span đã bỏ để phục hồi lại hành trình. Yêu cầu «giữ mọi trace kết thúc bằng lỗi» do đó đòi bạn xem lại <strong>nơi</strong> đưa ra quyết định, không chỉ đổi con số một nửa thành một tỷ lệ khác.</p>
+<p>Lấy mẫu ở cuối trace (<em>tail sampling</em>) cho phép dùng thông tin xuất hiện trong quá trình xử lý để quyết định giữ, ví dụ có span báo lỗi hay tổng thời gian vượt ngưỡng. Để tận dụng nó, các span cần đến được nơi quyết định và được liên hệ với nhau đủ lâu. Thử nghĩ về D4 tới chậm hơn các span trước. Nếu nơi gom đã hết thời gian chờ hoặc bộ nhớ đã đầy, quyết định có thể được đưa ra khi thông tin quan trọng còn trên đường. Nếu đã lọc một nửa trace ở đầu trước khi gửi tới tầng này, cùng lắm tầng sau chọn được trong phần nó thực sự nhận.</p>
+<p>Hai mục tiêu «đọc được ngữ cảnh của lỗi hiếm» và «đo tỷ lệ lỗi trên lưu lượng» cũng cần hai cách đọc dữ liệu. Nếu chủ ý ưu tiên giữ trace lỗi ở tầng sau, tỷ lệ lỗi trong số trace lưu trữ sẽ tăng theo chính sách ấy. Muốn ước lượng tỷ lệ gốc, cần biết thiết kế chọn mẫu và xác suất được giữ của nhóm đang đếm, hoặc có bộ đếm độc lập cho toàn bộ lưu lượng. Blog có một thí nghiệm tính lại tỷ lệ khi log mang cờ được giữ nhiều hơn các dòng thường. <a href="/blog/2026-11-30-uoc-luong-ty-le-loi-tu-log-lay-mau-phan-tang/">Ước lượng tỷ lệ lỗi từ log lấy mẫu phân tầng</a></p>
+<p>Nếu giới hạn là một số bản ghi cố định mỗi ngày, bạn cần nói rõ một suất trong ngân sách dành cho dòng log hay cho yêu cầu. Chọn đều năm dòng cho phép chốt trước số dòng đem về, còn chọn hai yêu cầu rồi lấy trọn hành trình có thể cho từ ba đến bảy span trong bảng bốn đơn này. Hai bài toán có đơn vị đếm khác nhau ngay từ đầu. Khi đơn vị bạn muốn đọc thực sự là từng dòng độc lập và dữ liệu nằm ở nhiều máy, có thể giữ một mẫu cố định bằng cách gán khóa ngẫu nhiên cho từng dòng. <a href="/blog/2026-11-23-gop-mau-ngau-nhien-tu-nhieu-tep-log-python/">Gộp mẫu ngẫu nhiên từ nhiều tệp log bằng Python</a></p>
+<p>Vậy người đồng nghiệp nói “vẫn lưu một nửa” đã thấy gì? Họ thấy đúng trung bình năm bản ghi trong một đợt mười span. Còn khi bấm từ D4 về bước giữ chỗ, bạn đang hỏi về cơ hội <strong>cả chuỗi</strong> cùng tồn tại. Trong thí nghiệm, thay một quyết định ở mỗi span bằng một quyết định cho cả trace làm cơ hội đó tăng từ 6,25% lên 50%. Trước khi điều chỉnh tỷ lệ, mình sẽ đặt cạnh bộ đếm span hai câu hỏi mà người trực thực sự cần trả lời: bao nhiêu trace còn đủ những bước bắt buộc, và bao nhiêu đợt gửi vượt sức chứa của máy thu?</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li>OpenTelemetry, các thành phần của một trace và mối liên hệ giữa các span. <a href="https://opentelemetry.io/docs/concepts/signals/traces/" target="_blank" rel="noopener noreferrer">Traces</a></li>
+<li>OpenTelemetry, thời điểm ra quyết định và điều kiện triển khai lấy mẫu ở đầu hoặc cuối trace. <a href="https://opentelemetry.io/docs/concepts/sampling/" target="_blank" rel="noopener noreferrer">Sampling</a></li>
+<li>Đặc tả SDK OpenTelemetry về quyết định lấy mẫu và các nhánh của ParentBased. <a href="https://opentelemetry.io/docs/specs/otel/trace/sdk/" target="_blank" rel="noopener noreferrer">Tracing SDK</a></li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/">Chọn số band trong MinHash LSH để tìm tài liệu gần trùng bằng Python
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/">Chọn số band trong MinHash LSH để tìm tài liệu gần trùng bằng Python
+</a>
+          <span class="float-end post-date">12/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/">Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót
+</a>
+          <span class="float-end post-date">11/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-09-bootstrap-ghep-cap-so-sanh-hai-mo-hinh-bang-python/">Bootstrap ghép cặp: so sánh hai mô hình trên cùng tập kiểm thử bằng Python
+</a>
+          <span class="float-end post-date">09/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/">Brier score: kiểm tra xác suất dự đoán bằng Python
+</a>
+          <span class="float-end post-date">08/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/">Tính F1-score trên nhiều batch bằng Python: vì sao thứ hạng mô hình bị đảo?
+</a>
+          <span class="float-end post-date">07/12/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/">Lấy mẫu theo trace hay theo từng span? Đếm những đường đi còn nguyên bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/">Chọn số band trong MinHash LSH để tìm tài liệu gần trùng bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/">Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót
+</a>
+      </li><li>
+        <a href="/blog/2026-12-09-bootstrap-ghep-cap-so-sanh-hai-mo-hinh-bang-python/">Bootstrap ghép cặp: so sánh hai mô hình trên cùng tập kiểm thử bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/">Brier score: kiểm tra xác suất dự đoán bằng Python
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">47</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine-Learning">
+            Machine-Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge rounded post-taxonomy" title="Data Engineering">
+            Data Engineering<span class="badge badge-sm text-white bg-accent ms-1">21</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
+            Llm<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
