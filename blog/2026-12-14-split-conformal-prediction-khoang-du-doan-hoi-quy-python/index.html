@@ -1,0 +1,662 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Split conformal prediction cho hồi quy bằng Python — vì sao cần thêm một đơn hàng? - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Dùng split conformal prediction để tạo khoảng dự đoán 90% cho thời gian giao hàng. Tính tay với chín đơn rồi dùng Python kiểm tra độ phủ trên hai tuyến." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Split conformal prediction cho hồi quy bằng Python — vì sao cần thêm một đơn hàng?">
+<meta property="og:description" content="Dùng split conformal prediction để tạo khoảng dự đoán 90% cho thời gian giao hàng. Tính tay với chín đơn rồi dùng Python kiểm tra độ phủ trên hai tuyến.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/cover-v1-1200_hu_ed5b221490396c24.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Split conformal prediction cho hồi quy bằng Python — vì sao cần thêm một đơn hàng?">
+<meta name="twitter:description" content="Dùng split conformal prediction để tạo khoảng dự đoán 90% cho thời gian giao hàng. Tính tay với chín đơn rồi dùng Python kiểm tra độ phủ trên hai tuyến.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/cover-v1-1200_hu_ed5b221490396c24.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-14T08:27:00&#43;07:00"><meta property="article:modified_time" content="2026-12-14T08:27:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-14T08:27:00+07:00","datePublished":"2026-12-14T08:27:00+07:00","description":"Dùng split conformal prediction để tạo khoảng dự đoán 90% cho thời gian giao hàng. Tính tay với chín đơn rồi dùng Python kiểm tra độ phủ trên hai tuyến.","headline":"Split conformal prediction cho hồi quy bằng Python — vì sao cần thêm một đơn hàng?","image":["https://www.phamduytung.com/site-images/posts/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/cover-v1-1200_hu_ed5b221490396c24.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/","wordCount":4047},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/","name":"Split conformal prediction cho hồi quy bằng Python — vì sao cần thêm một đơn hàng?","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=Split%20conformal%20prediction%20cho%20h%e1%bb%93i%20quy%20b%e1%ba%b1ng%20Python%20%e2%80%94%20v%c3%ac%20sao%20c%e1%ba%a7n%20th%c3%aam%20m%e1%bb%99t%20%c4%91%c6%a1n%20h%c3%a0ng%3f&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Split conformal prediction cho hồi quy bằng Python — vì sao cần thêm một đơn hàng?</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/cover-v1-1200_hu_ed5b221490396c24.webp" alt="Split conformal prediction cho hồi quy bằng Python — vì sao cần thêm một đơn hàng?" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/cover-v1-1200_hu_a6b2efb76662282a.webp 480w, /site-images/posts/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/cover-v1-1200_hu_80272c3e4d7e3f8f.webp 768w, /site-images/posts/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/cover-v1-1200_hu_ed5b221490396c24.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Split conformal prediction cho hồi quy bằng Python — vì sao cần thêm một đơn hàng?
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-14 08:27:00 &#43;0700 &#43;07.">
+    14/12/2026
+  </span><span class="post-reading-time">
+    20 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data-engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Bạn đặt một chồng sách rồi tranh thủ chạy ra đầu ngõ ăn sáng. Điện thoại báo còn 30 phút nữa sách tới. Bạn tính nhẩm đi về mất 25 phút, dư hẳn năm phút. Vừa gọi bát phở, bạn chợt nhớ lần trước anh giao hàng cũng báo nửa tiếng rồi xuất hiện sau hai mươi phút. Có nên nhờ cô hàng xóm nhận giúp không?</p>
+<p>Mình muốn điện thoại hiện thêm một dòng, chẳng hạn <strong>dự kiến từ 21 đến 39 phút nữa</strong>. Nhìn đầu bên trái là bạn biết có lý do để gọi cho cô hàng xóm. Còn người đang chờ mang sách đi tặng trước giờ tàu chạy có lẽ sẽ quan tâm đến đầu bên phải.</p>
+<p>Với <strong>split conformal prediction</strong>, mình giữ nguyên mô hình đã dự đoán 30 phút, dùng một tập đơn riêng để đo xem nó thường lệch bao xa rồi chọn bán kính theo thứ hạng của sai số. Trong ví dụ dưới đây, chín đơn đã giao cho ra bán kính chín phút ở mức phủ mục tiêu 90%. Điều thú vị nằm ở số chia. Ta có chín sai số trong tay nhưng phải tính đến <strong>mười vị trí</strong>. Quên vị trí của đơn đang chờ là đủ để một cách tính phân vị rất quen thuộc chỉ trúng tám lần trong mười lượt thử.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#bắt-đầu-từ-tờ-giấy-dán-trên-tủ-lạnh">Bắt đầu từ tờ giấy dán trên tủ lạnh</a></li>
+        <li><a href="#giấu-một-mẩu-giấy-rồi-mới-chọn-ngưỡng">Giấu một mẩu giấy rồi mới chọn ngưỡng</a>
+          <ul>
+            <li><a href="#viết-quy-tắc-xếp-giấy-thành-công-thức">Viết quy tắc xếp giấy thành công thức</a></li>
+          </ul>
+        </li>
+        <li><a href="#vì-sao-được-phép-trộn-những-đơn-hàng-thật">Vì sao được phép trộn những đơn hàng thật?</a></li>
+        <li><a href="#để-python-lần-lượt-giấu-cả-mười-đơn">Để Python lần lượt giấu cả mười đơn</a></li>
+        <li><a href="#cùng-trúng-18-đơn-sao-khách-ở-tuyến-b-vẫn-phải-chờ">Cùng trúng 18 đơn, sao khách ở tuyến B vẫn phải chờ?</a></li>
+        <li><a href="#từ-tờ-giấy-đến-một-lần-phát-hành-mô-hình">Từ tờ giấy đến một lần phát hành mô hình</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="bắt-đầu-từ-tờ-giấy-dán-trên-tủ-lạnh">Bắt đầu từ tờ giấy dán trên tủ lạnh<a class="anchor ms-1" href="#bắt-đầu-từ-tờ-giấy-dán-trên-tủ-lạnh"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử cả nhà thống nhất ghi lại thời gian giao sách. Lúc cửa hàng xác nhận đơn, bạn chép con số đầu tiên ứng dụng đưa ra. Đến khi nhận sách, bạn ghi thêm số phút thực sự đã trôi qua kể từ lúc xác nhận. Mình cố tình chọn một mốc cố định. Nếu cứ thấy ứng dụng báo gần tới lại sửa con số cũ, cuối ngày ta sẽ có một mô hình rất giỏi dự đoán chuyện sắp xảy ra trong ba mươi giây nữa.</p>
+<p>Đây là chín dòng mình dựng để bạn có thể tính bằng tay. Tất cả đều tính bằng phút. Bạn thử che cột cuối rồi điền hai hàng đầu.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Đơn</th>
+					<th style="text-align: right">Dự đoán</th>
+					<th style="text-align: right">Thực tế</th>
+					<th style="text-align: right">Lệch bao xa</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>1</td>
+					<td style="text-align: right">23</td>
+					<td style="text-align: right">27</td>
+					<td style="text-align: right">4</td>
+			</tr>
+			<tr>
+					<td>2</td>
+					<td style="text-align: right">18</td>
+					<td style="text-align: right">16</td>
+					<td style="text-align: right">2</td>
+			</tr>
+			<tr>
+					<td>3</td>
+					<td style="text-align: right">25</td>
+					<td style="text-align: right">32</td>
+					<td style="text-align: right">7</td>
+			</tr>
+			<tr>
+					<td>4</td>
+					<td style="text-align: right">31</td>
+					<td style="text-align: right">30</td>
+					<td style="text-align: right">1</td>
+			</tr>
+			<tr>
+					<td>5</td>
+					<td style="text-align: right">22</td>
+					<td style="text-align: right">31</td>
+					<td style="text-align: right">9</td>
+			</tr>
+			<tr>
+					<td>6</td>
+					<td style="text-align: right">45</td>
+					<td style="text-align: right">39</td>
+					<td style="text-align: right">6</td>
+			</tr>
+			<tr>
+					<td>7</td>
+					<td style="text-align: right">29</td>
+					<td style="text-align: right">32</td>
+					<td style="text-align: right">3</td>
+			</tr>
+			<tr>
+					<td>8</td>
+					<td style="text-align: right">33</td>
+					<td style="text-align: right">25</td>
+					<td style="text-align: right">8</td>
+			</tr>
+			<tr>
+					<td>9</td>
+					<td style="text-align: right">40</td>
+					<td style="text-align: right">45</td>
+					<td style="text-align: right">5</td>
+			</tr>
+	</tbody>
+</table>
+<p>Đơn đầu đến muộn bốn phút. Đơn thứ hai đến sớm hai phút. Nếu cộng có dấu, hai đơn bù trừ cho nhau, còn lệch tổng cộng hai phút. Bây giờ hãy thử vẽ quanh mỗi dự đoán một khoảng chỉ rộng thêm một phút về mỗi bên. Cả hai bưu kiện đều rơi ra ngoài. Tính trung bình có dấu đã trả lời câu hỏi mô hình thiên về sớm hay muộn, trong khi mình đang tìm xem cần dang hai tay rộng bao nhiêu để đón được kiện hàng.</p>
+<p>Vì vậy mình lấy khoảng cách từ số phút thực tế đến số phút đã báo. Đó là <strong>sai số tuyệt đối</strong>. Với cách chấm này, đến sớm bốn phút và đến trễ bốn phút đều cần bán kính ít nhất bốn phút. Mình cũng quy ước chạm mép vẫn tính là trúng. Nếu ứng dụng báo từ 21 đến 39 phút, chuông cửa reo đúng phút 39 vẫn nằm trong khoảng.</p>
+<p>Sắp chín mẩu giấy ở cột cuối từ bé đến lớn, bạn được các số từ 1 đến 9. Lấy trung bình ra 5 phút. Thử dùng bán kính ấy ngay trên tờ giấy. Bạn giữ được các sai số 1, 2, 3, 4, 5 và mất bốn đơn còn lại. Sai số tuyệt đối trung bình mô tả khoảng cách trung bình rất tốt, nhưng lấy nó làm bán kính ở đây chỉ bắt được năm trong chín đơn cũ.</p>
+<p>Liệu lấy đủ chín trên chín có quá tay khi ta chỉ cần 90%? Muốn trả lời, mình phải cho đơn thứ mười tham gia trò chơi, dù lúc này chưa ai biết nó sẽ đến khi nào.</p>
+<h2 id="giấu-một-mẩu-giấy-rồi-mới-chọn-ngưỡng">Giấu một mẩu giấy rồi mới chọn ngưỡng<a class="anchor ms-1" href="#giấu-một-mẩu-giấy-rồi-mới-chọn-ngưỡng"><i class="fas fa-link"></i></a></h2>
+<p>Bạn viết mười số từ 1 đến 10 lên mười mẩu giấy giống nhau. Gấp lại, trộn thật đều và cất ngẫu nhiên một mẩu vào túi. Chín mẩu còn lại đóng vai những sai số đã biết. Số trong túi là sai số của đơn sắp giao. Mình thắng nếu bán kính chọn từ chín mẩu trên bàn lớn hơn hoặc bằng số trong túi.</p>
+<p>Trước hết cứ lấy số lớn nhất trên bàn. Nếu bạn giấu số 3, trên bàn còn số 10 nên mình thắng. Nếu bạn giấu số 9, số 10 vẫn ở đó. Chỉ khi giấu số 10 thì số lớn nhất còn lại mới là 9 và mình thua. Có đúng một cách thua trong mười cách giấu đồng khả năng.</p>
+<p>Bây giờ tiết kiệm một chút. Mình lấy số <strong>lớn thứ nhì</strong> trên bàn. Giấu số 9 thì trên bàn còn các số từ 1 đến 8 và số 10. Lớn thứ nhì là 8. Mình thua dù trên bàn vẫn có một sai số lớn hơn số trong túi. Giấu số 10 cũng thua. Như vậy bớt đúng một bậc đã làm số lần trượt tăng gấp đôi.</p>
+<p>Bạn có thể thay mười mẩu giấy bằng mười viên sỏi nặng nhẹ khác nhau. Viên cuối có nặng bằng cả chín viên trước cộng lại cũng không làm thay đổi số cách thua. Thứ hạng quyết định mình trúng bao nhiêu lượt. Khoảng cách giữa hai hạng liền nhau quyết định cái giá phải trả bằng số phút khi muốn trúng thêm một lượt.</p>
+<p><img src="/images/posts/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/chinh-vi-tri.svg" alt="Chín thẻ sai số từ 1 đến 9 và một thẻ úp. Vạch dưới biểu diễn khoảng từ 21 đến 39 phút quanh mốc dự đoán 30 phút." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Hãy nhìn dấu hỏi ở ô thứ mười. Đó là một chỗ dành cho đơn mới trước khi xếp lại cả hàng. Khi mở thẻ, nó có thể chen vào bất cứ hạng nào.</p>
+<h3 id="viết-quy-tắc-xếp-giấy-thành-công-thức">Viết quy tắc xếp giấy thành công thức<a class="anchor ms-1" href="#viết-quy-tắc-xếp-giấy-thành-công-thức"><i class="fas fa-link"></i></a></h3>
+<p>Gọi số đơn đã dùng để hiệu chỉnh là $n$. Khi đặt thêm đơn mới vào, cả hàng có $n+1$ vị trí. Gọi $\alpha$ là tỷ lệ trượt tối đa mình nhắm tới, chẳng hạn 0,1. Để bao được ít nhất chín phần mười số vị trí, ta nhân số vị trí với phần muốn giữ rồi làm tròn lên.</p>
+$$
+k=\left\lceil(n+1)(1-\alpha)\right\rceil
+$$<p>Cặp ngoặc có hai gờ phía trên nhắc mình làm tròn lên đến số nguyên gần nhất. Hạng được đếm từ một, theo thứ tự tăng dần. Với chín đơn cũ, mười nhân 0,9 bằng chín. Mình chọn hạng chín trong chín sai số đã biết. Với mười đơn cũ, mười một nhân 0,9 bằng 9,9 nên cần hạng mười. Làm tròn xuống còn chín chỉ giữ được chín trong mười một vị trí khi mọi điểm khác nhau.</p>
+<p>Ký hiệu $r_{(k)}$ là sai số tuyệt đối đứng thứ $k$ trên bàn. Gọi $x$ là thông tin ta có khi đơn được xác nhận, chẳng hạn quãng đường và giờ xuất phát. Mô hình dùng thông tin ấy để cho ra số phút $\hat y(x)$. Gọi $q$ là bán kính tính bằng phút. Ta có thể đọc lại thanh ngang trong hình bằng dòng sau.</p>
+$$
+q=r_{(k)},\qquad C(x)=[\hat y(x)-q,\ \hat y(x)+q]
+$$<p>Với tờ giấy trên tủ lạnh, sai số thứ chín là 9. Từ mốc 30, lùi chín phút về 21 và tiến chín phút đến 39. Khoảng $C(x)$ dài 18 phút. Khi lưu kết quả vào cơ sở dữ liệu, đặt tên rõ cho cột bán kính và cột độ rộng sẽ giúp bạn tránh báo cáo nhầm một con số nhỏ bằng một nửa thực tế.</p>
+<p>Công thức lấy phần tử trên bàn cần một ngoại lệ. Nếu bạn đòi phủ 95% với chín đơn thì hạng cần lấy là mười. Trên bàn chỉ có chín mẩu. Trong phiên bản cơ bản này, ta coi vị trí bổ sung có giá trị dương vô cùng, tức là trả về khoảng không giới hạn. Nếu biết thời gian luôn không âm, ta vẫn có thể giữ cận dưới bằng không. Cận trên hữu hạn thì chưa có.</p>
+<p>Thêm bao nhiêu đơn mới thoát cảnh ấy? Hãy thử 19 đơn hiệu chỉnh. Cộng một được 20, nhân 0,95 vừa tròn 19. Lúc này ta mới có thể lấy sai số lớn nhất trong 19 đơn. Đây chỉ là số lượng tối thiểu để công thức cho bán kính hữu hạn khi các sai số hữu hạn. Một quan sát bất thường duy nhất vẫn có thể quyết định chiều rộng của toàn bộ khoảng.</p>
+<h2 id="vì-sao-được-phép-trộn-những-đơn-hàng-thật">Vì sao được phép trộn những đơn hàng thật?<a class="anchor ms-1" href="#vì-sao-được-phép-trộn-những-đơn-hàng-thật"><i class="fas fa-link"></i></a></h2>
+<p>Đây là chỗ trò chơi giấu giấy dễ đánh lừa mình nhất. Bạn đã trộn giấy bằng tay. Ai trộn các đơn hàng cho bạn?</p>
+<p>Điều mình cần là, sau khi cố định mô hình, các điểm sai số dùng để hiệu chỉnh và điểm của đơn mới có tính <strong>hoán đổi được</strong> (exchangeability). Nói chính xác hơn, đổi thứ tự các điểm không làm thay đổi phân phối chung của chúng. Một cách đủ để có điều ấy là lấy các đơn độc lập từ cùng một phân phối, tách khỏi dữ liệu đã dùng để học mô hình, rồi chấm mọi đơn bằng cùng một quy tắc.</p>
+<p>Khi đó, nếu biết cả túi gồm những sai số nào nhưng chưa biết cái nào thuộc đơn mới, mỗi mẩu có cơ hội như nhau mang nhãn “mới”. Với các điểm khác nhau, nếu đơn mới ở một trong $k$ hạng đầu, rút nó ra sẽ khiến phần tử hạng $k$ trên bàn nằm phía trên nó trong hàng ban đầu. Nếu nó ở sau hạng $k$, rút nó ra chẳng ảnh hưởng gì tới $k$ vị trí đầu. Đây là lý do một ngưỡng chọn từ các đơn cũ lại cho ta phát biểu về đơn chưa thấy.</p>
+<p>Khi có hai sai số bằng nhau, bạn có thể tưởng tượng đánh số phụ ngẫu nhiên lên các thẻ bằng nhau để xếp chúng thành một hàng. Một thẻ bị xếp sau ngưỡng do số phụ vẫn được tính là trúng nếu số phút bằng ngưỡng. Giữ cả hai mép của khoảng vì thế có thể làm độ phủ cao hơn mức tính bằng hạng.</p>
+<p>Điều được bảo đảm là <strong>độ phủ biên</strong>. Nếu ta lặp lại việc rút tập hiệu chỉnh cùng một đơn mới theo cơ chế trên, xác suất khoảng chứa thời gian thật ít nhất bằng mức đã chọn. Một khi bạn đã dán cố định chín dòng cụ thể lên tủ lạnh, tỷ lệ trúng của khoảng ấy qua những ngày tiếp theo có thể cao hơn hoặc thấp hơn 90%. Cũng chưa có cơ sở để gắn cho riêng đơn giao tới nhà bạn một xác suất có điều kiện đúng bằng 90%.</p>
+<p>Thử tưởng tượng chín đơn cũ đều được chọn sau khi lọc lấy những đơn đã giao xong trước giờ nghỉ trưa. Đơn thứ mười vừa đặt lúc 11 giờ 50, bạn vẫn chờ dù đến chiều mới nhận. Các chuyến rất chậm có thể được chọn làm đơn thứ mười nhưng khó lọt vào chín dòng đầu. Mình có trộn chín dòng ấy thêm bao nhiêu lần cũng không sửa được cách lấy dữ liệu ban đầu.</p>
+<h2 id="để-python-lần-lượt-giấu-cả-mười-đơn">Để Python lần lượt giấu cả mười đơn<a class="anchor ms-1" href="#để-python-lần-lượt-giấu-cả-mười-đơn"><i class="fas fa-link"></i></a></h2>
+<p>Mình chạy hai đoạn mã trong bài theo thứ tự bằng Python 3.12.13, chỉ dùng thư viện chuẩn. Thí nghiệm duyệt từng khả năng nên bạn không cần đặt hạt giống ngẫu nhiên. Hàm <code>radius</code> nhận các sai số tuyệt đối hữu hạn. Mình truyền mức phủ dưới dạng phân số để phép làm tròn lên không bị ảnh hưởng bởi biểu diễn số thực ngay sát một số nguyên.</p>
+<p>Để có đối chứng, mình dùng <code>statistics.quantiles</code> với <code>method=&quot;inclusive&quot;</code>. Phương pháp này gắn giá trị nhỏ nhất với mốc 0% và lớn nhất với mốc 100%. Giữa chín số từ 1 đến 9 có tám đoạn bằng nhau. Đi 90% chiều dài của tám đoạn là đi 7,2 đoạn tính từ số 1, nên bạn dừng ở 8,2. Ta vừa tìm được một điểm trên dãy quan sát. Liệu nó có đủ xa để đón đơn mới?</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">fractions</span> <span class="kn">import</span> <span class="n">Fraction</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">math</span> <span class="kn">import</span> <span class="n">ceil</span><span class="p">,</span> <span class="n">inf</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="kn">from</span> <span class="nn">statistics</span> <span class="kn">import</span> <span class="n">quantiles</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="k">def</span> <span class="nf">radius</span><span class="p">(</span><span class="n">errors</span><span class="p">,</span> <span class="n">coverage</span><span class="o">=</span><span class="n">Fraction</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">)):</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="k">if</span> <span class="ow">not</span> <span class="mi">0</span> <span class="o">&lt;</span> <span class="n">coverage</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&#34;coverage must be between 0 and 1&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="n">k</span> <span class="o">=</span> <span class="n">ceil</span><span class="p">((</span><span class="nb">len</span><span class="p">(</span><span class="n">errors</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">coverage</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">    <span class="k">return</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">errors</span><span class="p">)[</span><span class="n">k</span> <span class="o">-</span> <span class="mi">1</span><span class="p">]</span> <span class="k">if</span> <span class="n">k</span> <span class="o">&lt;=</span> <span class="nb">len</span><span class="p">(</span><span class="n">errors</span><span class="p">)</span> <span class="k">else</span> <span class="n">inf</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">
+</span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="k">def</span> <span class="nf">p90</span><span class="p">(</span><span class="n">errors</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">    <span class="k">return</span> <span class="n">quantiles</span><span class="p">(</span><span class="n">errors</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">10</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&#34;inclusive&#34;</span><span class="p">)[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">
+</span></span><span class="line"><span class="ln">14</span><span class="cl"><span class="n">pred</span> <span class="o">=</span> <span class="p">[</span><span class="mi">23</span><span class="p">,</span> <span class="mi">18</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mi">31</span><span class="p">,</span> <span class="mi">22</span><span class="p">,</span> <span class="mi">45</span><span class="p">,</span> <span class="mi">29</span><span class="p">,</span> <span class="mi">33</span><span class="p">,</span> <span class="mi">40</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl"><span class="n">real</span> <span class="o">=</span> <span class="p">[</span><span class="mi">27</span><span class="p">,</span> <span class="mi">16</span><span class="p">,</span> <span class="mi">32</span><span class="p">,</span> <span class="mi">30</span><span class="p">,</span> <span class="mi">31</span><span class="p">,</span> <span class="mi">39</span><span class="p">,</span> <span class="mi">32</span><span class="p">,</span> <span class="mi">25</span><span class="p">,</span> <span class="mi">45</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl"><span class="n">errors</span> <span class="o">=</span> <span class="p">[</span><span class="nb">abs</span><span class="p">(</span><span class="n">y</span> <span class="o">-</span> <span class="n">p</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">pred</span><span class="p">,</span> <span class="n">real</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl"><span class="n">q</span> <span class="o">=</span> <span class="n">radius</span><span class="p">(</span><span class="n">errors</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">errors</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="mi">30</span> <span class="o">-</span> <span class="n">q</span><span class="p">,</span> <span class="mi">30</span> <span class="o">+</span> <span class="n">q</span><span class="p">,</span> <span class="n">p90</span><span class="p">(</span><span class="n">errors</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl"><span class="k">assert</span> <span class="n">radius</span><span class="p">(</span><span class="n">errors</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span> <span class="o">==</span> <span class="n">inf</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl"><span class="k">assert</span> <span class="n">radius</span><span class="p">(</span><span class="n">errors</span><span class="p">,</span> <span class="n">Fraction</span><span class="p">(</span><span class="mi">95</span><span class="p">,</span> <span class="mi">100</span><span class="p">))</span> <span class="o">==</span> <span class="n">inf</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">
+</span></span><span class="line"><span class="ln">23</span><span class="cl"><span class="k">def</span> <span class="nf">misses</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">rule</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">    <span class="k">return</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">x</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">values</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">            <span class="k">if</span> <span class="n">x</span> <span class="o">&gt;</span> <span class="n">rule</span><span class="p">(</span><span class="n">values</span><span class="p">[:</span><span class="n">i</span><span class="p">]</span> <span class="o">+</span> <span class="n">values</span><span class="p">[</span><span class="n">i</span><span class="o">+</span><span class="mi">1</span><span class="p">:])]</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">
+</span></span><span class="line"><span class="ln">27</span><span class="cl"><span class="k">for</span> <span class="n">values</span> <span class="ow">in</span> <span class="p">[</span><span class="nb">sorted</span><span class="p">(</span><span class="n">errors</span><span class="p">)</span> <span class="o">+</span> <span class="p">[</span><span class="mi">10</span><span class="p">],</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">errors</span><span class="p">)</span> <span class="o">+</span> <span class="p">[</span><span class="mi">9</span><span class="p">]]:</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">misses</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">radius</span><span class="p">),</span> <span class="n">misses</span><span class="p">(</span><span class="n">values</span><span class="p">,</span> <span class="n">p90</span><span class="p">))</span>
+</span></span></code></pre></div><p>Kết quả của lần chạy là</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">[4, 2, 7, 1, 9, 6, 3, 8, 5]
+</span></span><span class="line"><span class="ln">2</span><span class="cl">21 39 8.2
+</span></span><span class="line"><span class="ln">3</span><span class="cl">[10] [9, 10]
+</span></span><span class="line"><span class="ln">4</span><span class="cl">[] [9, 9]
+</span></span></code></pre></div><p>Hai danh sách trên mỗi dòng cuối ghi <strong>các sai số bị bỏ sót</strong> theo thứ tự thử. Cột trái dùng hạng conformal. Cột phải dùng phân vị nội suy. Lượt đầu, mình thêm thẻ 10 vào chín thẻ rồi lần lượt rút từng thẻ ra. Mỗi lần rút, mã tính lại bán kính trên đúng chín thẻ còn lại. Nếu bạn tính một lần trên cả mười thẻ rồi mới thử rút, bạn đã tiết lộ đáp án cho hàm chọn ngưỡng.</p>
+<p>Hãy dừng ở lượt giấu 9. Hai thẻ cao nhất còn lại là 8 và 10. Đi thêm 0,2 đoạn từ 8 về phía 10 đưa ta đến 8,4. Sai số 9 vượt 8,4 nhưng vẫn nhỏ hơn 10. Đây chính là lượt khiến hai cách tách nhau ra. Tới lượt giấu 10, cả hai cùng thua. Với tám thẻ nhỏ hơn, cả hai cùng thắng.</p>
+<p>Ở dòng cuối mình thay thẻ 10 bằng một thẻ 9 thứ hai. Rút bất kỳ thẻ 9 nào, trên bàn vẫn có một thẻ 9. Phép so sánh <code>x &gt; q</code> không coi chạm mép là trượt nên cột trái trống. Cột phải vẫn bỏ cả hai thẻ 9 vì mỗi lần đều nhận được ngưỡng 8,2. Nếu bạn lưu thời gian dưới dạng số phút làm tròn, những lần bằng nhau này đáng có một ca kiểm thử riêng.</p>
+<p>Kết quả tám trên mười thuộc về cách nội suy vừa chỉ rõ và bộ số này. Có nhiều quy ước phân vị. Bạn có thể bắt gặp một hàm khác cũng mang tên p90 nhưng trả về 9 ngay ở ví dụ đầu. Khi chuyển mã giữa hai thư viện, mình sẽ so hạng được lấy, cách xử lý giá trị bằng nhau và trường hợp hạng vượt số phần tử. Chỉ so tên hàm và con số 0,9 là chưa đủ.</p>
+<h2 id="cùng-trúng-18-đơn-sao-khách-ở-tuyến-b-vẫn-phải-chờ">Cùng trúng 18 đơn, sao khách ở tuyến B vẫn phải chờ?<a class="anchor ms-1" href="#cùng-trúng-18-đơn-sao-khách-ở-tuyến-b-vẫn-phải-chờ"><i class="fas fa-link"></i></a></h2>
+<p>Mình mở rộng trò chơi lên hai tuyến đường. Tuyến A có mười sai số từ 1 đến 10 phút. Tuyến B có mười sai số từ 11 đến 20 phút. Đây là cách cố tình tách hai nhóm để nhìn thấy hậu quả của việc dùng chung bán kính. Mình giả sử đã biết tuyến khi nhận đơn, chẳng hạn dựa vào địa chỉ, và đã quy định ranh giới từ trước.</p>
+<p>Nếu giấu một đơn trong cả hai tuyến, bạn còn 19 sai số. Với mục tiêu 90%, ta lấy hạng 18. Thử giấu 4. Dãy còn lại khuyết một ô ở phía đầu nên số 19 đứng ở hạng 18. Khoảng rộng 38 phút để đón một đơn chỉ lệch bốn phút. Thử giấu 20. Dãy còn lại chạy thẳng từ 1 đến 19, hạng 18 là số 18. Ta trượt. Giấu 19 cũng trượt vì lúc này hạng 18 vẫn là số 18.</p>
+<p>Nếu biết đơn thuộc tuyến nào, bạn có thể chỉ dùng chín đơn còn lại <strong>cùng tuyến</strong> để hiệu chỉnh. Trò chơi thu về đúng mười thẻ lúc đầu, riêng cho mỗi tuyến. Bây giờ tuyến A sẽ trượt ở 10, tuyến B trượt ở 20.</p>
+<p><img src="/images/posts/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/hai-tuyen.svg" alt="Hai hàng A và B trước và sau khi tách tuyến. Khi gộp, hai ô 19 và 20 bị trượt. Khi tách, ô 10 và ô 20 bị trượt." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Bạn hãy tìm ô 19 ở cả hai nửa hình rồi làm tương tự với ô 10. Dấu trượt chuyển từ tuyến B sang tuyến A dù tổng số ô màu cam không đổi.</p>
+<p>Đoạn mã sau dùng lại hàm <code>radius</code> ở trên. Mỗi lượt mình loại đúng một bản sao của giá trị đang xét. Nếu bạn sửa ví dụ cho phép hai đơn cùng lệch bảy phút, lệnh <code>remove</code> vẫn để lại bản sao kia.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="n">groups</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&#34;A&#34;</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">11</span><span class="p">)),</span> <span class="s2">&#34;B&#34;</span><span class="p">:</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">11</span><span class="p">,</span> <span class="mi">21</span><span class="p">))}</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="k">for</span> <span class="n">separate</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">    <span class="k">for</span> <span class="n">name</span><span class="p">,</span> <span class="n">values</span> <span class="ow">in</span> <span class="n">groups</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">        <span class="n">pool</span> <span class="o">=</span> <span class="n">values</span> <span class="k">if</span> <span class="n">separate</span> <span class="k">else</span> <span class="n">groups</span><span class="p">[</span><span class="s2">&#34;A&#34;</span><span class="p">]</span> <span class="o">+</span> <span class="n">groups</span><span class="p">[</span><span class="s2">&#34;B&#34;</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">        <span class="n">widths</span><span class="p">,</span> <span class="n">failed</span> <span class="o">=</span> <span class="p">[],</span> <span class="p">[]</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">        <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">values</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">            <span class="n">cal</span> <span class="o">=</span> <span class="n">pool</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">            <span class="n">cal</span><span class="o">.</span><span class="n">remove</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">            <span class="n">q</span> <span class="o">=</span> <span class="n">radius</span><span class="p">(</span><span class="n">cal</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">            <span class="n">widths</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mi">2</span> <span class="o">*</span> <span class="n">q</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">            <span class="k">if</span> <span class="n">x</span> <span class="o">&gt;</span> <span class="n">q</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">                <span class="n">failed</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">        <span class="nb">print</span><span class="p">(</span><span class="n">separate</span><span class="p">,</span> <span class="n">name</span><span class="p">,</span> <span class="n">failed</span><span class="p">,</span> <span class="nb">sum</span><span class="p">(</span><span class="n">widths</span><span class="p">)</span> <span class="o">/</span> <span class="nb">len</span><span class="p">(</span><span class="n">widths</span><span class="p">))</span>
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">False A [] 38.0
+</span></span><span class="line"><span class="ln">2</span><span class="cl">False B [19, 20] 37.6
+</span></span><span class="line"><span class="ln">3</span><span class="cl">True A [10] 19.8
+</span></span><span class="line"><span class="ln">4</span><span class="cl">True B [20] 39.8
+</span></span></code></pre></div><p>Cột đầu cho biết có tách tuyến hay không. Cột cuối là độ rộng trung bình tính bằng phút trên mười lượt thử của từng tuyến. Mình gom cả số trúng và độ rộng để bạn đọc cùng lúc.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Cách hiệu chỉnh</th>
+					<th style="text-align: right">Tuyến A</th>
+					<th style="text-align: right">Rộng trung bình A</th>
+					<th style="text-align: right">Tuyến B</th>
+					<th style="text-align: right">Rộng trung bình B</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Chung</td>
+					<td style="text-align: right">10/10</td>
+					<td style="text-align: right">38 phút</td>
+					<td style="text-align: right">8/10</td>
+					<td style="text-align: right">37,6 phút</td>
+			</tr>
+			<tr>
+					<td>Từng tuyến</td>
+					<td style="text-align: right">9/10</td>
+					<td style="text-align: right">19,8 phút</td>
+					<td style="text-align: right">9/10</td>
+					<td style="text-align: right">39,8 phút</td>
+			</tr>
+	</tbody>
+</table>
+<p>Bạn có thể kiểm ngay con số 37,6 hơi lẻ. Trong tám lượt giấu các số từ 11 đến 18, bán kính chung là 19 nên mỗi lượt rộng 38 phút. Hai lượt cuối rộng 36 phút. Cộng tám lần 38 với hai lần 36 được 376 phút, chia mười ra 37,6. Tách riêng tuyến B, chín lượt đầu giữ được thẻ 20 và lượt cuối chỉ còn thẻ 19 lớn nhất. Tổng độ rộng lên 398 phút.</p>
+<p>Khách tuyến B được thêm một lần trúng và phải nhận khoảng rộng hơn trung bình 2,2 phút. Khách tuyến A lại thấy khoảng ngắn đi 18,2 phút, đổi lại có một lần trượt. Chỉ nhìn độ phủ toàn hệ thống, hai phương án hòa nhau. Nếu mục tiêu là giúp người nhận biết lúc nào có thể ra ngoài, mức thu hẹp ở tuyến A là thông tin rất đáng kể.</p>
+<p>Có một giới hạn quan trọng trong phép đếm. Mười lượt của một tuyến dùng lại gần hết các đơn của nhau. Mình đang liệt kê hết các cách giấu trên một bộ thẻ cố định. Bạn đừng lấy mười kết quả đó làm mười thí nghiệm độc lập để suy ra độ chính xác ngoài đời. Để áp dụng lập luận theo hạng cho từng tuyến, ta cần tính hoán đổi được giữa các đơn hiệu chỉnh và đơn mới <strong>trong tuyến ấy</strong>. Mỗi tuyến cũng cần đủ thẻ riêng. Nếu tuyến mới mở chỉ có tám đơn, bạn lại gặp chiếc thẻ vô cùng ở mức 90%.</p>
+<h2 id="từ-tờ-giấy-đến-một-lần-phát-hành-mô-hình">Từ tờ giấy đến một lần phát hành mô hình<a class="anchor ms-1" href="#từ-tờ-giấy-đến-một-lần-phát-hành-mô-hình"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử ngày mai bạn có một tệp lịch sử giao hàng đủ lớn. Mình sẽ bắt đầu bằng một dòng dữ liệu cụ thể và lần ngược xem từng cột có mặt từ lúc nào. Địa chỉ và số sách đã có ở thời điểm xác nhận. Thời điểm tài xế thật sự rời kho có thể xuất hiện muộn hơn. Đưa cột này vào lúc học rồi thay bằng số không khi phục vụ sẽ thay đổi cách tạo sai số giữa hai phía.</p>
+<p>Sau đó mình chia công việc thành ba phần.</p>
+<ol>
+<li><strong>Học và chọn mô hình.</strong> Dùng dữ liệu huấn luyện cùng phần dành cho việc chọn cấu hình để quyết định đặc trưng, mô hình, cách đo sai số và có tách tuyến hay không. Nếu nhiều dòng là các lần cập nhật của cùng một đơn, giữ chúng cùng nhau. Bài <a href="/blog/2026-11-05-stratified-group-split-tranh-ro-ri-du-lieu/">chia dữ liệu theo nhóm để tránh rò rỉ</a> giải thích vì sao chia ngẫu nhiên theo dòng dễ làm kết quả đẹp lên.</li>
+<li><strong>Hiệu chỉnh sau khi đã chốt.</strong> Chạy đúng phiên bản sẽ phục vụ trên phần đơn dành riêng cho bước này. Tính sai số, chọn hạng rồi lưu bán kính cùng phiên bản mô hình, đơn vị thời gian, mức phủ, số mẫu và quy tắc chia tuyến. Nếu sau đó bạn học lại mô hình bằng cả các đơn hiệu chỉnh, những sai số cũ không còn được tính theo đúng quy trình vừa chứng minh.</li>
+<li><strong>Kiểm tra trên các đơn chưa dùng.</strong> Ghi lại hai đầu khoảng ngay lúc dự đoán. Khi có kết quả thật, đếm cả số đến sớm hơn cận dưới và số đến muộn hơn cận trên. Một khoảng có thể trượt hầu như chỉ về một phía. Với người đang đợi ăn sáng, hai kiểu trượt có hậu quả rất khác nhau.</li>
+</ol>
+<p>Một chi tiết dễ bỏ quên là những đơn chưa có kết quả. Nếu chạy báo cáo lúc 12 giờ, hãy ghi riêng bao nhiêu đơn đang đi đường, bao nhiêu đơn bị hủy và thời điểm sẽ đối soát lại. Chọn một lứa đơn theo giờ đặt rồi theo dõi đến khi biết kết cục giúp bạn phát hiện việc báo cáo sớm ưu ái những chuyến ngắn. Với đơn đã hủy, cần xác định ngay từ đầu đối tượng mình muốn dự đoán là gì. Gán thời gian giao bằng không cho một cuốn sách chưa bao giờ đến nơi sẽ làm đổi nghĩa của cả bài toán.</p>
+<p>Khi đường qua cầu bị đóng, hãy thử vẽ lại sai số theo ngày và theo tuyến trước khi tin bán kính tuần trước. Một đợt thay đổi có hệ thống làm lung lay giả định hoán đổi. Dùng một cửa sổ dữ liệu gần hơn là phương án có thể thử trên các giai đoạn lịch sử kế tiếp nhau. Việc rút ngắn cửa sổ tự nó không khôi phục lời bảo đảm, lại còn làm giảm số thẻ ở những tuyến thưa đơn.</p>
+<p>Nếu đổi câu hỏi thành “xác suất sách đến trước phút 25 là bao nhiêu?”, bạn cần đánh giá một dự báo xác suất cho sự kiện cụ thể ấy. Mình có thể dùng <a href="/blog/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/">Brier score để kiểm tra các xác suất dự đoán</a>. Chỉ biết khoảng 21 đến 39 phút chưa cho ta biết những lần giao bên trong khoảng dồn về đầu nào. Chia đều xác suất theo từng phút sẽ âm thầm thêm một giả định mà trò chơi xếp giấy chưa từng đưa ra.</p>
+<p>Quay lại bát phở. Mình sẽ gọi cô hàng xóm, vì về sau 25 phút vẫn có thể muộn ngay cả khi ứng dụng dự đoán trúng khoảng. Và nếu bạn thắc mắc đơn hàng thứ mười ở đâu khi ta chỉ có chín dòng dữ liệu, nó đang trên đường tới nhà bạn. Ta chưa biết thời gian giao của nó, nhưng phải chừa cho nó một chỗ trong hàng ngay từ lúc chọn ngưỡng.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li>Jing Lei và cộng sự, <a href="https://arxiv.org/pdf/1604.04173" target="_blank" rel="noopener noreferrer">Distribution-Free Predictive Inference for Regression</a>, thuật toán 2 và định lý 2.2 về khoảng dự đoán khi tách tập hiệu chỉnh.</li>
+<li>Anastasios N. Angelopoulos và Stephen Bates, <a href="https://arxiv.org/abs/2107.07511" target="_blank" rel="noopener noreferrer">A Gentle Introduction to Conformal Prediction and Distribution-Free Uncertainty Quantification</a>, tổng quan về độ phủ và những giới hạn khi áp dụng.</li>
+<li>Python, <a href="https://docs.python.org/3/library/statistics.html#statistics.quantiles" target="_blank" rel="noopener noreferrer">statistics.quantiles</a>, cách đặt các mốc phân vị với tùy chọn <code>inclusive</code>.</li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/">Lấy mẫu theo trace hay theo từng span? Đếm những đường đi còn nguyên bằng Python
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/">Lấy mẫu theo trace hay theo từng span? Đếm những đường đi còn nguyên bằng Python
+</a>
+          <span class="float-end post-date">13/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/">Chọn số band trong MinHash LSH để tìm tài liệu gần trùng bằng Python
+</a>
+          <span class="float-end post-date">12/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/">Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót
+</a>
+          <span class="float-end post-date">11/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-09-bootstrap-ghep-cap-so-sanh-hai-mo-hinh-bang-python/">Bootstrap ghép cặp: so sánh hai mô hình trên cùng tập kiểm thử bằng Python
+</a>
+          <span class="float-end post-date">09/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/">Brier score: kiểm tra xác suất dự đoán bằng Python
+</a>
+          <span class="float-end post-date">08/12/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/">Split conformal prediction cho hồi quy bằng Python — vì sao cần thêm một đơn hàng?
+</a>
+      </li><li>
+        <a href="/blog/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/">Lấy mẫu theo trace hay theo từng span? Đếm những đường đi còn nguyên bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/">Chọn số band trong MinHash LSH để tìm tài liệu gần trùng bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/">Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót
+</a>
+      </li><li>
+        <a href="/blog/2026-12-09-bootstrap-ghep-cap-so-sanh-hai-mo-hinh-bang-python/">Bootstrap ghép cặp: so sánh hai mô hình trên cùng tập kiểm thử bằng Python
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge rounded post-taxonomy" title="Data-Engineering">
+            Data-Engineering<span class="badge badge-sm text-white bg-accent ms-1">22</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="LLM">
+            LLM<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
