@@ -1,0 +1,663 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chống ghi trùng sự kiện khi retry bằng SQLite và Python - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Dùng khóa sự kiện và giao dịch SQLite để gửi lại phiếu nhập mà không cộng kho hai lần. Chạy Python kiểm tra 810 kịch bản lỗi trước và sau khi commit." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Chống ghi trùng sự kiện khi retry bằng SQLite và Python">
+<meta property="og:description" content="Dùng khóa sự kiện và giao dịch SQLite để gửi lại phiếu nhập mà không cộng kho hai lần. Chạy Python kiểm tra 810 kịch bản lỗi trước và sau khi commit.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/cover-v1-1200_hu_5d03ea762760e5ea.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Chống ghi trùng sự kiện khi retry bằng SQLite và Python">
+<meta name="twitter:description" content="Dùng khóa sự kiện và giao dịch SQLite để gửi lại phiếu nhập mà không cộng kho hai lần. Chạy Python kiểm tra 810 kịch bản lỗi trước và sau khi commit.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/cover-v1-1200_hu_5d03ea762760e5ea.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-15T11:31:00&#43;07:00"><meta property="article:modified_time" content="2026-12-15T11:31:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-15T11:31:00+07:00","datePublished":"2026-12-15T11:31:00+07:00","description":"Dùng khóa sự kiện và giao dịch SQLite để gửi lại phiếu nhập mà không cộng kho hai lần. Chạy Python kiểm tra 810 kịch bản lỗi trước và sau khi commit.","headline":"Chống ghi trùng sự kiện khi retry bằng SQLite và Python","image":["https://www.phamduytung.com/site-images/posts/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/cover-v1-1200_hu_5d03ea762760e5ea.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/","wordCount":4243},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/","name":"Chống ghi trùng sự kiện khi retry bằng SQLite và Python","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=Ch%e1%bb%91ng%20ghi%20tr%c3%b9ng%20s%e1%bb%b1%20ki%e1%bb%87n%20khi%20retry%20b%e1%ba%b1ng%20SQLite%20v%c3%a0%20Python&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Chống ghi trùng sự kiện khi retry bằng SQLite và Python</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/cover-v1-1200_hu_5d03ea762760e5ea.webp" alt="Chống ghi trùng sự kiện khi retry bằng SQLite và Python" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/cover-v1-1200_hu_c4a7074fc35b3958.webp 480w, /site-images/posts/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/cover-v1-1200_hu_4b5ee58094e7dcfd.webp 768w, /site-images/posts/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/cover-v1-1200_hu_5d03ea762760e5ea.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Chống ghi trùng sự kiện khi retry bằng SQLite và Python
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-15 11:31:00 &#43;0700 &#43;07.">
+    15/12/2026
+  </span><span class="post-reading-time">
+    21 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data-engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Bạn vừa xếp ba cuốn sách lên kệ, bấm “Nhập kho” rồi đứng nhìn cái vòng tròn quay mãi. Điện thoại báo hết thời gian chờ. Trên màn hình còn đúng một nút “Thử lại”. Bạn có dám bấm không?</p>
+<p>Nếu bấm mà phần mềm cộng thêm ba cuốn, chiều nay sẽ có người đặt mua một cuốn sách chỉ tồn tại trong máy. Nếu bỏ đi mà lần đầu chưa ghi được gì, ba cuốn sách thật trên kệ lại biến mất khỏi cửa hàng trực tuyến. Giá mà mình có thể lật ra sau cái nút ấy để xem chuyện gì vừa xảy ra.</p>
+<p>Có một cách để bạn yên tâm bấm lại. <strong>Mỗi phiếu nhập mang một mã cố định. SQLite ghi mã phiếu và cộng số sách trong cùng một giao dịch. Chỉ khi vừa chèn được mã mới, chương trình mới được phép cộng.</strong> Nếu nhận lại mã cũ, mình còn phải so nội dung để biết người gửi đang thử lại hay vô tình dùng một mã cho hai việc khác nhau.</p>
+<p>Mình sẽ đưa cho bạn năm tin nhắn. Cộng theo một cách, bạn được 14 cuốn. Sửa bằng cách bỏ các số giống nhau, bạn còn 5 cuốn. Trong khi đó trên kệ có đúng 8 cuốn. Ta sẽ tìm sáu cuốn thừa và ba cuốn thiếu trước khi mở Python.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#hai-lần-giao-sách-hay-một-lần-giao-hai-tin-nhắn">Hai lần giao sách hay một lần giao hai tin nhắn?</a>
+          <ul>
+            <li><a href="#một-phép-tính-có-thể-dùng-để-bắt-lỗi">Một phép tính có thể dùng để bắt lỗi</a></li>
+          </ul>
+        </li>
+        <li><a href="#đặt-mã-ở-đâu-để-lần-gửi-lại-còn-nhận-ra-nhau">Đặt mã ở đâu để lần gửi lại còn nhận ra nhau?</a></li>
+        <li><a href="#một-con-dấu-và-một-cây-bút-chì">Một con dấu và một cây bút chì</a></li>
+        <li><a href="#để-sqlite-quyết-định-ai-được-cộng">Để SQLite quyết định ai được cộng</a>
+          <ul>
+            <li><a href="#ba-chỗ-mình-sẽ-đọc-kỹ-khi-xem-lại-mã">Ba chỗ mình sẽ đọc kỹ khi xem lại mã</a></li>
+          </ul>
+        </li>
+        <li><a href="#rút-dây-ở-ba-chỗ-bằng-một-ngoại-lệ-python">Rút dây ở ba chỗ bằng một ngoại lệ Python</a></li>
+        <li><a href="#nếu-ngày-mai-phiếu-a-lại-quay-về">Nếu ngày mai phiếu A lại quay về</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="hai-lần-giao-sách-hay-một-lần-giao-hai-tin-nhắn">Hai lần giao sách hay một lần giao hai tin nhắn?<a class="anchor ms-1" href="#hai-lần-giao-sách-hay-một-lần-giao-hai-tin-nhắn"><i class="fas fa-link"></i></a></h2>
+<p>Cửa hàng chỉ có một đầu sách, đầu ngày kệ trống. Người giao hàng đưa tới ba kiện. Bạn mở kiện đầu, đếm ba cuốn, viết phiếu A. Kiện thứ hai cũng có ba cuốn, bạn viết phiếu B. Kiện cuối chỉ có hai cuốn, bạn viết phiếu C. Mình cố tình để A và B giống hệt nhau về số lượng. Trong ngày nhập hàng bình thường, có gì lạ khi hai thùng cùng quy cách chứa từng ấy cuốn?</p>
+<p>Máy ở quầy gửi phiếu lên máy giữ sổ kho. Mỗi lần quá hạn mà chưa nhận được câu trả lời, máy ở quầy có thể gửi lại. Thao tác thử lại ấy thường được gọi là <em>retry</em>. Bên nhận thấy các tin nhắn theo thứ tự dưới đây. Bạn lấy bút đánh một dấu bên cạnh những dòng thực sự làm thay đổi số sách.</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: right">Lượt nhận</th>
+					<th style="text-align: center">Mã phiếu</th>
+					<th style="text-align: right">Số cuốn ghi trên phiếu</th>
+					<th style="text-align: right">Nếu cứ cộng</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: right">1</td>
+					<td style="text-align: center">A</td>
+					<td style="text-align: right">3</td>
+					<td style="text-align: right">3</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">2</td>
+					<td style="text-align: center">B</td>
+					<td style="text-align: right">3</td>
+					<td style="text-align: right">6</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">3</td>
+					<td style="text-align: center">A</td>
+					<td style="text-align: right">3</td>
+					<td style="text-align: right">9</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">4</td>
+					<td style="text-align: center">C</td>
+					<td style="text-align: right">2</td>
+					<td style="text-align: right">11</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">5</td>
+					<td style="text-align: center">B</td>
+					<td style="text-align: right">3</td>
+					<td style="text-align: right">14</td>
+			</tr>
+	</tbody>
+</table>
+<p>Cột cuối tính đúng tổng của năm tin nhắn. Sáu cuốn thừa nằm ở lượt thứ ba và thứ năm. Hai lượt đó cách lần gửi trước bởi các phiếu khác, nên mẹo “nếu giống dòng ngay phía trên thì bỏ qua” chẳng bắt được lượt nào.</p>
+<p>Bạn thử viết <code>SUM(DISTINCT qty)</code>. SQLite nhìn thấy hai giá trị khác nhau là 3 và 2 rồi cộng thành 5. Lần này sáu cuốn thừa đã biến mất, nhưng kiện B đi theo luôn. Nếu từng đọc bài <a href="/blog/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/">vì sao phép JOIN làm tăng doanh thu</a>, bạn sẽ nhận ra câu hỏi quen thuộc khi tính tổng. Mỗi số hạng đại diện cho vật gì? Ở đây mình muốn mỗi phiếu nhập thực sự đóng góp một lần.</p>
+<p><img src="/images/posts/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/nam-luot.svg" alt="Năm tin nhắn A, B, A, C, B mang số lượng 3, 3, 3, 2, 3. Hai lần gửi lại đóng góp 0 nên số sách lần lượt là 3, 6, 6, 8, 8." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Bạn nhìn hai ô màu cam. Cả hai vẫn ghi ba cuốn ở phía trên, nhưng số được phép cộng phía dưới là không. Chính cuốn sổ lưu mã đã nhận giúp ta đi từ hàng trên xuống hàng dưới.</p>
+<h3 id="một-phép-tính-có-thể-dùng-để-bắt-lỗi">Một phép tính có thể dùng để bắt lỗi<a class="anchor ms-1" href="#một-phép-tính-có-thể-dùng-để-bắt-lỗi"><i class="fas fa-link"></i></a></h3>
+<p>Lấy ba phiếu gốc đặt cạnh kệ. Với kệ trống đầu ngày, ta cộng ba cuốn của A, ba cuốn của B và hai cuốn của C. Nếu trên kệ vốn đã có mười cuốn thì chỉ cần cộng thêm mười vào kết quả. Dù tin nhắn tới bao nhiêu lần, bạn vẫn có thể kiểm lại con số trên máy bằng một lần cộng sổ.</p>
+$$
+S = S_0 + \sum_{i \in R} q_i
+$$<p>Ở đây $S$ là số cuốn trong kho sau khi ghi sổ, $S_0$ là số cuốn lúc bắt đầu theo dõi. $R$ là tập mã phiếu đã ghi thành công, còn $q_i$ là số cuốn của phiếu mang mã $i$. Mỗi mã chỉ xuất hiện một lần trong tập. Đọc đến lượt thứ ba của hình, bạn có A và B nên tổng vẫn là 6. Đến cuối hàng, tập có thêm C nên tổng là 8. Đổi số ban đầu thành 10 thì kết quả là 18.</p>
+<p>Mình muốn phép tính này đúng <strong>sau mỗi giao dịch đã hoàn tất</strong>. Nếu chưa ghi được A, cả số sách lẫn sổ phiếu phải giữ nguyên. Nếu đã ghi A, cả hai cùng tăng theo đúng phần việc của mình. Còn nếu gõ nhầm số lượng trên phiếu A, ta sẽ phải xử lý như một lần sửa có chủ đích. Cứ lấy con số mới nhất thay con số cũ sẽ khiến kết quả phụ thuộc vào tin nhắn nào đến sau.</p>
+<p>Giới hạn của phép kiểm này cũng thú vị. Giả sử bạn làm rơi phiếu B trước khi gửi. Sổ chỉ còn A và C, máy cũng báo 5 cuốn. Hai bên khớp hoàn hảo dù kệ có 8 cuốn. Muốn phát hiện trường hợp này, bạn cần một nguồn độc lập như danh sách phiếu tại quầy hoặc biên bản kiểm đếm. Lát nữa trong mã, mình sẽ kiểm cả tổng và danh sách gốc.</p>
+<h2 id="đặt-mã-ở-đâu-để-lần-gửi-lại-còn-nhận-ra-nhau">Đặt mã ở đâu để lần gửi lại còn nhận ra nhau?<a class="anchor ms-1" href="#đặt-mã-ở-đâu-để-lần-gửi-lại-còn-nhận-ra-nhau"><i class="fas fa-link"></i></a></h2>
+<p>Hãy tưởng tượng hai mảnh giấy đều ghi “nhập ba cuốn”. Nếu máy ở quầy vứt số phiếu đi, bạn có thể lục tung hai mảnh giấy ấy mà vẫn chẳng biết đây là hai kiện hay hai bản sao. Băm nội dung thành một chuỗi dài cũng chẳng giúp được gì. Hai nội dung giống hệt nhau sẽ cho cùng kết quả băm.</p>
+<p>Mình muốn mã sinh ra ngay khi người ở quầy lập phiếu, trước lần gửi đầu tiên. Quầy lưu mã cùng nội dung ở nơi có thể đọc lại sau khi mở lại ứng dụng. Nút “Thử lại” lấy đúng phiếu đang chờ để gửi tiếp. Nút “Nhập kiện tiếp theo” tạo mã mới, ngay cả khi người nhập tận dụng chức năng sao chép toàn bộ thông tin của kiện trước.</p>
+<p>Có hai cách khá dễ làm hỏng quy ước này.</p>
+<ul>
+<li>Nếu máy chủ tự cấp một số tăng dần cho mỗi lần nhận tin, năm tin nhắn được cấp năm số riêng. Khóa chính của bảng tin nhắn vẫn rất đẹp và kệ vẫn bị cộng thành 14.</li>
+<li>Nếu hai cửa hàng đều đánh phiếu từ A, cửa hàng thứ hai có thể bị mất lần nhập đầu tiên. Khi mã chỉ duy nhất trong một cửa hàng, khóa cần chứa cả mã cửa hàng lẫn mã phiếu. Mọi chỗ tra lại phiếu cũng phải dùng đủ hai phần ấy.</li>
+</ul>
+<p>Trong ví dụ chỉ có một cửa hàng và một đầu sách. Mình dùng một chữ cái để bạn dễ lần theo từng lần gửi. Với dữ liệu có nhiều đầu sách, nhận lại A với cùng số lượng nhưng đổi mã sách cũng là xung đột. Bạn cần liệt kê rõ những trường xác định ý định ban đầu. Thời điểm gửi lại thay đổi là bình thường. Chuyển ba cuốn từ kệ thiếu nhi sang kệ ngoại văn là một câu chuyện khác.</p>
+<p>Khi thực hiện lại cùng một yêu cầu mà trạng thái cần bảo vệ vẫn như sau lần thành công đầu tiên, ta gọi thao tác có tính <em>idempotent</em>, hay tính lũy đẳng. Trong bài này, mình bảo vệ số sách và các dòng phiếu. Máy vẫn có thể ghi thêm một dòng nhật ký mỗi lần nhận tin. Đếm số lần thử là điều hữu ích nếu ngày mai bạn cần tìm xem vì sao kết nối ở quầy chập chờn.</p>
+<h2 id="một-con-dấu-và-một-cây-bút-chì">Một con dấu và một cây bút chì<a class="anchor ms-1" href="#một-con-dấu-và-một-cây-bút-chì"><i class="fas fa-link"></i></a></h2>
+<p>Bạn thử làm thủ kho với một con dấu “đã nhận” và cây bút chì để sửa số tổng. Bạn đóng dấu A trước, rồi chuông điện thoại reo. Khi quay lại, bạn thấy A đã có dấu nên bỏ qua. Kết quả là trên sổ vẫn còn số 0.</p>
+<p>Đổi thứ tự có cứu được mình không? Bạn sửa số tổng lên 3 trước, điện thoại lại reo đúng lúc chưa đóng dấu. Lần sau gặp A, bạn cộng tiếp thành 6. Ta vừa tìm ra hai trạng thái nguy hiểm. Có dấu mà chưa có sách thì thiếu hàng trên sổ. Có sách mà chưa có dấu thì rất dễ đếm thừa. Chọn việc nào làm trước chỉ quyết định mình có thể sai theo hướng nào.</p>
+<p>Giao dịch của cơ sở dữ liệu cho phép ta gom hai bước ấy lại. Mình mở giao dịch, thử ghi A, cộng kho nếu cần, rồi chạy <code>COMMIT</code> để xác nhận cả hai thay đổi. Nếu phải bỏ dở trước khi xác nhận, mình dùng <code>ROLLBACK</code> để hủy những gì vừa làm trong giao dịch. Câu trả lời cho máy ở quầy được gửi sau khi xác nhận thành công.</p>
+<p><img src="/images/posts/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/ba-diem-ngat.svg" alt="Ba điểm ngắt khi nhập phiếu A. Sau lỗi trước commit, sổ chưa có A và kho bằng 0. Sau lỗi mất phản hồi, sổ đã có A và kho bằng 3. Gửi lại đều kết thúc ở 3 cuốn." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Đọc cột giữa từ trên xuống. Chương trình từng chạy xong câu lệnh cộng ba cuốn, nhưng sau khi hủy giao dịch, lần gửi lại vẫn phải cộng đủ ba. Ở cột bên phải, câu trả lời chưa về tới quầy mà việc nhập kho đã hoàn tất.</p>
+<p>Đó là chi tiết dễ bỏ qua khi đọc log. Dòng “đã chạy UPDATE” nằm giữa một giao dịch chỉ cho bạn biết chương trình đã đi qua đâu. Nếu bạn ghi log “nhập kho thành công” tại đó, một lần hủy ngay sau đó sẽ để lại thông tin gây hiểu lầm. Mình sẽ để riêng mốc hoàn tất giao dịch và mốc trả lời cho bên gửi.</p>
+<h2 id="để-sqlite-quyết-định-ai-được-cộng">Để SQLite quyết định ai được cộng<a class="anchor ms-1" href="#để-sqlite-quyết-định-ai-được-cộng"><i class="fas fa-link"></i></a></h2>
+<p>Một cách viết rất tự nhiên là hỏi xem A đã có trong bảng chưa. Nếu chưa có, chương trình cộng kho rồi ghi phiếu. Bây giờ đặt hai người nhận vào hai cửa sổ khác nhau. Người thứ nhất vừa đọc xong thì tạm dừng. Người thứ hai cũng đọc khi chưa có ai ghi. Cả hai đều có lý do để tin mình được phép cộng.</p>
+<p>Câu hỏi quan trọng là ai thực sự chèn được dòng A vào sổ có ràng buộc duy nhất. SQLite cho phép mình nêu rõ cách xử lý khi trùng mã ngay trong câu <code>INSERT</code>. Phần <code>ON CONFLICT(id) DO NOTHING</code> yêu cầu bỏ qua lần chèn nếu mã đã có. Phần <code>RETURNING id</code> trả về mã của dòng vừa được chèn. Trong trường hợp cụ thể này, chèn một phiếu mới cho một dòng kết quả, còn bỏ qua phiếu cũ cho danh sách rỗng.</p>
+<p>Bạn thử dự đoán điều gì xảy ra nếu mình thêm <code>DO NOTHING</code> vào câu chèn rồi vẫn để câu cộng kho chạy vô điều kiện ở dòng kế tiếp. Bảng phiếu chỉ có ba dòng, tổng kho lại là 14. Ràng buộc duy nhất chỉ trực tiếp quản lý bảng mà mình đặt nó vào. Vì thế bạn hãy tìm nhánh <code>if inserted</code> khi đọc mã. Đó là nơi nối quyết định của SQLite với cây bút chì của người giữ sổ.</p>
+<p>Mình chạy hai đoạn sau theo thứ tự trong cùng một tệp bằng Python 3.12.13 với SQLite 3.53.1. Bạn có thể in <code>sqlite3.sqlite_version</code> để xem phiên bản thư viện mà Python đang dùng. Ví dụ cần Python từ 3.12 cho tham số <code>autocommit</code> và SQLite hỗ trợ <code>RETURNING</code>. Tất cả dữ liệu đều do mình dựng, mỗi lần gọi <code>setup</code> tạo một cơ sở dữ liệu riêng trong bộ nhớ.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">import</span> <span class="nn">sqlite3</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">contextlib</span> <span class="kn">import</span> <span class="n">closing</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="k">class</span> <span class="nc">Interrupted</span><span class="p">(</span><span class="ne">Exception</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">    <span class="k">pass</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="k">def</span> <span class="nf">setup</span><span class="p">():</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="n">db</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">&#34;:memory:&#34;</span><span class="p">,</span> <span class="n">autocommit</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">    <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;&#34;&#34;CREATE TABLE receipts(
+</span></span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="s2">        id TEXT PRIMARY KEY NOT NULL,
+</span></span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="s2">        qty INTEGER NOT NULL CHECK(qty &gt; 0))&#34;&#34;&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">    <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;CREATE TABLE stock(id INTEGER PRIMARY KEY, n INTEGER NOT NULL)&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">    <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;INSERT INTO stock VALUES(1, 0)&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">    <span class="k">return</span> <span class="n">db</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">
+</span></span><span class="line"><span class="ln">16</span><span class="cl"><span class="k">def</span> <span class="nf">state</span><span class="p">(</span><span class="n">db</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">    <span class="k">return</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;&#34;&#34;
+</span></span></span><span class="line"><span class="ln">18</span><span class="cl"><span class="s2">        SELECT n, (SELECT COUNT(*) FROM receipts),
+</span></span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="s2">               (SELECT COALESCE(SUM(qty), 0) FROM receipts)
+</span></span></span><span class="line"><span class="ln">20</span><span class="cl"><span class="s2">        FROM stock WHERE id = 1
+</span></span></span><span class="line"><span class="ln">21</span><span class="cl"><span class="s2">    &#34;&#34;&#34;</span><span class="p">)</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">
+</span></span><span class="line"><span class="ln">23</span><span class="cl"><span class="k">def</span> <span class="nf">receive</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">qty</span><span class="p">,</span> <span class="n">stop</span><span class="o">=</span><span class="kc">None</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">    <span class="k">if</span> <span class="ow">not</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="nb">str</span><span class="p">)</span> <span class="ow">or</span> <span class="ow">not</span> <span class="n">key</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="ow">or</span> <span class="nb">type</span><span class="p">(</span><span class="n">qty</span><span class="p">)</span> <span class="ow">is</span> <span class="ow">not</span> <span class="nb">int</span> <span class="ow">or</span> <span class="n">qty</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&#34;invalid receipt&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">    <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;BEGIN IMMEDIATE&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">    <span class="k">try</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">        <span class="n">inserted</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;&#34;&#34;
+</span></span></span><span class="line"><span class="ln">29</span><span class="cl"><span class="s2">            INSERT INTO receipts VALUES(?, ?)
+</span></span></span><span class="line"><span class="ln">30</span><span class="cl"><span class="s2">            ON CONFLICT(id) DO NOTHING RETURNING id
+</span></span></span><span class="line"><span class="ln">31</span><span class="cl"><span class="s2">        &#34;&#34;&#34;</span><span class="p">,</span> <span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">qty</span><span class="p">))</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl">        <span class="k">if</span> <span class="n">stop</span> <span class="o">==</span> <span class="s2">&#34;receipt&#34;</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">33</span><span class="cl">            <span class="k">raise</span> <span class="n">Interrupted</span>
+</span></span><span class="line"><span class="ln">34</span><span class="cl">        <span class="k">if</span> <span class="n">inserted</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">35</span><span class="cl">            <span class="n">cur</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;UPDATE stock SET n = n + ? WHERE id = 1&#34;</span><span class="p">,</span> <span class="p">(</span><span class="n">qty</span><span class="p">,))</span>
+</span></span><span class="line"><span class="ln">36</span><span class="cl">            <span class="k">if</span> <span class="n">cur</span><span class="o">.</span><span class="n">rowcount</span> <span class="o">!=</span> <span class="mi">1</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">37</span><span class="cl">                <span class="k">raise</span> <span class="ne">RuntimeError</span><span class="p">(</span><span class="s2">&#34;missing stock&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">38</span><span class="cl">        <span class="k">else</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">39</span><span class="cl">            <span class="n">old</span> <span class="o">=</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;SELECT qty FROM receipts WHERE id = ?&#34;</span><span class="p">,</span> <span class="p">(</span><span class="n">key</span><span class="p">,))</span>
+</span></span><span class="line"><span class="ln">40</span><span class="cl">            <span class="k">if</span> <span class="n">old</span><span class="o">.</span><span class="n">fetchone</span><span class="p">()</span> <span class="o">!=</span> <span class="p">(</span><span class="n">qty</span><span class="p">,):</span>
+</span></span><span class="line"><span class="ln">41</span><span class="cl">                <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&#34;same id, different quantity&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">42</span><span class="cl">        <span class="k">if</span> <span class="n">stop</span> <span class="o">==</span> <span class="s2">&#34;stock&#34;</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">43</span><span class="cl">            <span class="k">raise</span> <span class="n">Interrupted</span>
+</span></span><span class="line"><span class="ln">44</span><span class="cl">        <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;COMMIT&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">45</span><span class="cl">    <span class="k">except</span> <span class="ne">BaseException</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">46</span><span class="cl">        <span class="k">if</span> <span class="n">db</span><span class="o">.</span><span class="n">in_transaction</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">47</span><span class="cl">            <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;ROLLBACK&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">48</span><span class="cl">        <span class="k">raise</span>
+</span></span><span class="line"><span class="ln">49</span><span class="cl">    <span class="k">if</span> <span class="n">stop</span> <span class="o">==</span> <span class="s2">&#34;reply&#34;</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">50</span><span class="cl">        <span class="k">raise</span> <span class="n">Interrupted</span>
+</span></span><span class="line"><span class="ln">51</span><span class="cl">    <span class="k">return</span> <span class="s2">&#34;added&#34;</span> <span class="k">if</span> <span class="n">inserted</span> <span class="k">else</span> <span class="s2">&#34;duplicate&#34;</span>
+</span></span><span class="line"><span class="ln">52</span><span class="cl">
+</span></span><span class="line"><span class="ln">53</span><span class="cl"><span class="n">units</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&#34;A&#34;</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">&#34;B&#34;</span><span class="p">:</span> <span class="mi">3</span><span class="p">,</span> <span class="s2">&#34;C&#34;</span><span class="p">:</span> <span class="mi">2</span><span class="p">}</span>
+</span></span><span class="line"><span class="ln">54</span><span class="cl"><span class="n">stream</span> <span class="o">=</span> <span class="s2">&#34;ABACB&#34;</span>
+</span></span><span class="line"><span class="ln">55</span><span class="cl"><span class="k">with</span> <span class="n">closing</span><span class="p">(</span><span class="n">setup</span><span class="p">())</span> <span class="k">as</span> <span class="n">db</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">56</span><span class="cl">    <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">stream</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">57</span><span class="cl">        <span class="nb">print</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="n">receive</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">units</span><span class="p">[</span><span class="n">key</span><span class="p">]),</span> <span class="n">state</span><span class="p">(</span><span class="n">db</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">58</span><span class="cl">    <span class="k">try</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">59</span><span class="cl">        <span class="n">receive</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="s2">&#34;A&#34;</span><span class="p">,</span> <span class="mi">4</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">60</span><span class="cl">    <span class="k">except</span> <span class="ne">ValueError</span> <span class="k">as</span> <span class="n">exc</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">61</span><span class="cl">        <span class="nb">print</span><span class="p">(</span><span class="n">exc</span><span class="p">,</span> <span class="n">state</span><span class="p">(</span><span class="n">db</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">62</span><span class="cl">    <span class="k">else</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">63</span><span class="cl">        <span class="k">raise</span> <span class="ne">AssertionError</span><span class="p">(</span><span class="s2">&#34;unreported conflict&#34;</span><span class="p">)</span>
+</span></span></code></pre></div><p>Mỗi dòng in ra kết quả xử lý và một bộ ba số theo thứ tự số cuốn trên kệ, số phiếu đã ghi, tổng số cuốn theo phiếu. Đây là đầu ra mình nhận được.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">A added (3, 1, 3)
+</span></span><span class="line"><span class="ln">2</span><span class="cl">B added (6, 2, 6)
+</span></span><span class="line"><span class="ln">3</span><span class="cl">A duplicate (6, 2, 6)
+</span></span><span class="line"><span class="ln">4</span><span class="cl">C added (8, 3, 8)
+</span></span><span class="line"><span class="ln">5</span><span class="cl">B duplicate (8, 3, 8)
+</span></span><span class="line"><span class="ln">6</span><span class="cl">same id, different quantity (8, 3, 8)
+</span></span></code></pre></div><p>Ở lượt thứ ba, máy đang có sáu cuốn. Bạn đưa lại A và nhận <code>duplicate</code>. Nếu hàm trả lời bằng số tồn hiện tại, lần này bạn sẽ thấy 6, trong khi lần đầu nhập A bạn thấy 3. Hai kết quả có thể cùng đúng tùy câu hỏi của bên gọi. Nếu quầy cần in lại biên lai với đúng số tồn tại thời điểm nhận A, ta phải lưu con số ấy cùng phiếu ngay trong giao dịch đầu tiên rồi đọc lại khi cần. Một câu truy vấn tồn kho hiện tại không thể tái tạo câu trả lời cũ sau khi đã nhập B.</p>
+<p>Ở dòng cuối mình cố tình gửi A với bốn cuốn. Lần chèn không trả dòng nào, hàm đọc lại số lượng cũ là 3 và báo lỗi. Giả sử thực tế kiện A có bốn cuốn do lúc đầu bạn đếm sót một. Sau khi kiểm lại, bạn có thể lập phiếu điều chỉnh tăng một cuốn, cấp mã mới cho phiếu đó và ghi nó liên quan tới A. Nếu bạn lập một phiếu nhập mới cho cả bốn cuốn, số tổng lại sai.</p>
+<h3 id="ba-chỗ-mình-sẽ-đọc-kỹ-khi-xem-lại-mã">Ba chỗ mình sẽ đọc kỹ khi xem lại mã<a class="anchor ms-1" href="#ba-chỗ-mình-sẽ-đọc-kỹ-khi-xem-lại-mã"><i class="fas fa-link"></i></a></h3>
+<p><strong>Ranh giới giao dịch.</strong> Mình đặt <code>autocommit=True</code> để trực tiếp điều khiển giao dịch bằng các câu SQL. Mã chủ động chạy <code>BEGIN IMMEDIATE</code> rồi kết thúc bằng câu SQL <code>COMMIT</code> hoặc <code>ROLLBACK</code>. Với cấu hình Python này, gọi phương thức <code>db.commit()</code> hay <code>db.rollback()</code> sẽ không có tác dụng. Khối <code>closing</code> trong ví dụ chỉ đóng kết nối khi ra khỏi khối. Hàm <code>receive</code> giả định nó được quyền tự mở giao dịch trên một kết nối đang rảnh.</p>
+<p><strong>Lúc giành quyền ghi.</strong> SQLite cho phép một giao dịch ghi tại một thời điểm trên cùng cơ sở dữ liệu. <code>BEGIN IMMEDIATE</code> xin quyền đó ngay khi bắt đầu. Nếu đang có người ghi, kết nối có thể phải chờ rồi gặp <code>SQLITE_BUSY</code>. Khi chưa mở được giao dịch, ta chưa có căn cứ kết luận phiếu đã được xử lý. Đó cũng là lý do câu mở giao dịch đứng trước khối xử lý lỗi của giao dịch này. Mình không muốn một lần mở thất bại khiến hàm đi hủy công việc có sẵn của bên gọi.</p>
+<p><strong>Khi không có kệ để cộng.</strong> Nếu ai đó xóa dòng kho số 1, câu <code>UPDATE</code> có thể chạy hợp lệ mà chẳng thay đổi dòng nào. Mình kiểm <code>rowcount</code> ngay sau lệnh cập nhật. Khi kết quả khác một, hàm ném lỗi để phần ghi phiếu cũng bị hủy. Bạn có thể tự thử bằng cách chạy <code>db.execute(&quot;DELETE FROM stock&quot;)</code> ngay sau khi tạo sổ trong bản thử. Hãy bắt <code>RuntimeError</code> bên ngoài <code>receive</code> rồi đếm dòng trong <code>receipts</code>. Phiếu đầu tiên phải chưa được ghi. Lúc này gọi <code>state</code> sẽ không tìm được dòng kho để trả về bộ ba.</p>
+<h2 id="rút-dây-ở-ba-chỗ-bằng-một-ngoại-lệ-python">Rút dây ở ba chỗ bằng một ngoại lệ Python<a class="anchor ms-1" href="#rút-dây-ở-ba-chỗ-bằng-một-ngoại-lệ-python"><i class="fas fa-link"></i></a></h2>
+<p>Làm thế nào biết mã vừa viết thật sự chịu được lần bấm thứ hai? Mình muốn nhìn thấy rõ trạng thái trước khi bấm lại. Nếu chỉ nhìn dòng cuối ngày, một lần cộng thiếu và một lần cộng thừa đúng ba cuốn có thể vô tình triệt tiêu nhau.</p>
+<p>Bạn hãy lấy thứ tự A, B, A, C, B và thử một kịch bản. Lần đầu nhận A thì ngắt ngay sau khi ghi phiếu. Sổ quay về rỗng. Gửi lại A thành công, kho có ba cuốn. Nhận B thì ngắt sau khi đã cộng nhưng trước khi xác nhận. Kho quay về ba cuốn. Gửi lại B thành công, kho có sáu cuốn. A xuất hiện lần nữa và được nhận ra là bản sao. Đến C mình để giao dịch hoàn tất rồi mới làm mất phản hồi. Kho đã lên tám, vì thế cả lần gửi lại C lẫn lượt B cuối đều phải giữ nguyên tám.</p>
+<p>Mình dùng <code>Interrupted</code> để tạo đúng ba tình huống trong hình. Với mỗi mã A, B và C, chỉ lần xuất hiện đầu tiên trong chuỗi mới bị ngắt. Ngay sau ngoại lệ, chương trình thử lại đúng một lần với cùng mã và số lượng. Những tin trùng vốn có trong chuỗi vẫn được phát tiếp như thường lệ.</p>
+<p>Bạn có thể đếm số thứ tự bằng cách chọn hai trong năm chỗ để đặt A. Có mười cách. Trong ba chỗ còn lại, chọn một chỗ cho C, hai chỗ kia tự động thuộc về B. Như vậy có 30 thứ tự. Với từng thứ tự, mỗi mã có ba chỗ ngắt để chọn độc lập, thành 27 cách phân công. Mình sẽ chạy đủ <strong>810 kịch bản</strong>. Không có bước rút ngẫu nhiên nên bạn không cần đặt seed.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">permutations</span><span class="p">,</span> <span class="n">product</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">Counter</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="n">orders</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">permutations</span><span class="p">(</span><span class="n">stream</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="n">cuts</span> <span class="o">=</span> <span class="p">(</span><span class="s2">&#34;receipt&#34;</span><span class="p">,</span> <span class="s2">&#34;stock&#34;</span><span class="p">,</span> <span class="s2">&#34;reply&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="n">retries</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="n">passed</span> <span class="o">=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="k">for</span> <span class="n">order</span> <span class="ow">in</span> <span class="n">orders</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">    <span class="k">for</span> <span class="n">plan</span> <span class="ow">in</span> <span class="n">product</span><span class="p">(</span><span class="n">cuts</span><span class="p">,</span> <span class="n">repeat</span><span class="o">=</span><span class="mi">3</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">        <span class="n">pending</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="s2">&#34;ABC&#34;</span><span class="p">,</span> <span class="n">plan</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">        <span class="k">with</span> <span class="n">closing</span><span class="p">(</span><span class="n">setup</span><span class="p">())</span> <span class="k">as</span> <span class="n">db</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">            <span class="k">for</span> <span class="n">key</span> <span class="ow">in</span> <span class="n">order</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">                <span class="n">qty</span> <span class="o">=</span> <span class="n">units</span><span class="p">[</span><span class="n">key</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">                <span class="n">before</span> <span class="o">=</span> <span class="n">state</span><span class="p">(</span><span class="n">db</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">                <span class="n">stop</span> <span class="o">=</span> <span class="n">pending</span><span class="o">.</span><span class="n">pop</span><span class="p">(</span><span class="n">key</span><span class="p">,</span> <span class="kc">None</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">                <span class="k">try</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">                    <span class="n">receive</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">qty</span><span class="p">,</span> <span class="n">stop</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">                <span class="k">except</span> <span class="n">Interrupted</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">                    <span class="n">n</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="n">total</span> <span class="o">=</span> <span class="n">before</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">                    <span class="n">expected</span> <span class="o">=</span> <span class="p">(</span><span class="n">n</span> <span class="o">+</span> <span class="n">qty</span><span class="p">,</span> <span class="n">count</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">total</span> <span class="o">+</span> <span class="n">qty</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">                    <span class="k">assert</span> <span class="n">state</span><span class="p">(</span><span class="n">db</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="n">expected</span> <span class="k">if</span> <span class="n">stop</span> <span class="o">==</span> <span class="s2">&#34;reply&#34;</span> <span class="k">else</span> <span class="n">before</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">                    <span class="n">retries</span><span class="p">[</span><span class="n">receive</span><span class="p">(</span><span class="n">db</span><span class="p">,</span> <span class="n">key</span><span class="p">,</span> <span class="n">qty</span><span class="p">)]</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">                <span class="n">n</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="n">total</span> <span class="o">=</span> <span class="n">state</span><span class="p">(</span><span class="n">db</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">                <span class="k">assert</span> <span class="n">n</span> <span class="o">==</span> <span class="n">total</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">            <span class="k">assert</span> <span class="n">state</span><span class="p">(</span><span class="n">db</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">            <span class="k">assert</span> <span class="nb">dict</span><span class="p">(</span><span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;SELECT * FROM receipts&#34;</span><span class="p">))</span> <span class="o">==</span> <span class="n">units</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">            <span class="n">passed</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">orders</span><span class="p">),</span> <span class="n">passed</span><span class="p">,</span> <span class="n">retries</span><span class="p">[</span><span class="s2">&#34;added&#34;</span><span class="p">],</span> <span class="n">retries</span><span class="p">[</span><span class="s2">&#34;duplicate&#34;</span><span class="p">])</span>
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">30 810 1620 810
+</span></span></code></pre></div><p>Hai số đầu xác nhận đã thử 30 thứ tự và hoàn thành cả 810 kịch bản. Hai số sau chỉ đếm những lần thử lại <strong>ngay sau ngoại lệ</strong>. Có 1.620 lượt phải thực sự ghi phiếu và 810 lượt được nhận ra là bản sao. Những lần nhận A và B lặp sẵn trong chuỗi năm tin nằm ngoài hai bộ đếm ấy.</p>
+<p>Bạn thử kiểm kết quả từ phía phiếu A. Trong 27 cách gán điểm ngắt, nếu cố định A ở chỗ mất phản hồi, B và C vẫn còn chín cách phối hợp. Với 30 thứ tự, riêng A đóng góp 270 lần thử lại được báo trùng. B và C cũng mỗi phiếu 270 lần. Cộng ba phần ra đúng 810. Hai điểm ngắt trước khi xác nhận cho số lượt cần ghi lại gấp đôi.</p>
+<p>Mình còn thích một cách thử ngược. Trong một bản sao của đoạn mã đầu, thay <code>if inserted:</code> bằng <code>if True:</code> để cố ý cho phép mọi lượt đều cộng. Xóa phần chạy minh họa từ <code>with closing(setup())</code> đầu tiên đến hết đoạn đó, giữ lại <code>units</code> và <code>stream</code> rồi chạy đoạn thứ hai. Phép kiểm <code>n == total</code> sẽ bắt được lần kho tăng mà bảng phiếu không tăng theo. Mình thử thay đúng dòng ấy và bắt được lỗi ở chuỗi A, A, B, B, C. Ngay sau A thứ hai, kho đã lên 6 trong khi tổng trên phiếu vẫn là 3.</p>
+<p>Lưu ý nhỏ khi chạy thử, hãy dùng <code>python3</code> ở chế độ thông thường. Tùy chọn <code>-O</code> loại các câu <code>assert</code>. Những câu này giúp kiểm chứng ví dụ, còn các điều kiện nghiệp vụ như từ chối số lượng khác trên cùng mã được viết bằng nhánh kiểm tra và ngoại lệ ngay trong hàm.</p>
+<h2 id="nếu-ngày-mai-phiếu-a-lại-quay-về">Nếu ngày mai phiếu A lại quay về<a class="anchor ms-1" href="#nếu-ngày-mai-phiếu-a-lại-quay-về"><i class="fas fa-link"></i></a></h2>
+<p>Có một câu hỏi mình sẽ hỏi trước khi đưa cách làm này vào một hệ thống thật. Máy ở quầy được phép giữ phiếu chờ gửi trong bao lâu?</p>
+<p>Giả sử mỗi tối bạn xóa toàn bộ mã phiếu đã xử lý để bảng nhỏ lại, nhưng số tồn kho vẫn được chuyển sang ngày hôm sau. Sáng mai một chiếc máy tính bảng vừa có mạng trở lại, tìm thấy A trong danh sách chưa được xác nhận và gửi đi. Máy giữ sổ nhìn thấy một mã hoàn toàn mới. Ba cuốn sách tưởng tượng quay trở lại dù từng dòng mã xử lý giao dịch đều chạy đúng.</p>
+<p>Muốn dọn sổ, bạn cần xét cả thời gian thiết bị có thể ngoại tuyến, thời gian hàng đợi giữ tin và khả năng người vận hành phát lại dữ liệu từ bản lưu cũ. Nếu cho phép phát lại xa hơn thời gian lưu khóa, bạn cần cách nhận diện những phiếu cũ ấy hoặc đưa chúng qua một quy trình đối soát riêng. Khi chốt sổ theo kỳ, phép kiểm tổng cũng cần số đầu kỳ và tập phiếu thuộc đúng kỳ đang xét.</p>
+<p>Có nên giữ một bộ lọc thật nhỏ để nhớ các mã cũ? Bài <a href="/blog/2026-11-19-bloom-filter-sqlite-truy-van-hut-bo-loc-cu/">đặt Bloom filter trước SQLite và kiểm tra khi bộ lọc bị cũ</a> cho thấy vì sao cần cẩn thận ở đây. Nếu chỉ vì bộ lọc báo “có thể đã thấy” mà bạn bỏ luôn phiếu mới, một lần dương tính giả sẽ làm thất lạc cả kiện sách trên sổ. Trong ví dụ này mình để SQLite quyết định bằng khóa duy nhất và lưu đủ nội dung để so lại.</p>
+<p>Cuối cùng, ngoại lệ Python cho phép ta chọn chỗ dừng trong một tiến trình còn sống và thực hiện hủy giao dịch. Thí nghiệm dùng một kết nối mỗi lần, không mô phỏng hai máy tranh ghi, mất điện lúc ghi đĩa hay khởi động lại. Đóng cơ sở dữ liệu trong bộ nhớ còn làm mất luôn cuốn sổ. Để giữ mã qua lần mở máy sau, bạn cần nơi lưu bền vững và phải kiểm tra khả năng phục hồi trên chính cấu hình đó.</p>
+<p>Cũng đừng vội đưa lệnh gửi email vào giữa hai câu SQL rồi cho rằng mọi thứ đã an toàn. Hủy giao dịch SQLite không thu hồi được thư đã đến hộp thư của người nhận. Nếu cần báo cho bên khác, bạn có thể ghi thêm một dòng việc cần gửi trong cùng giao dịch. Tiến trình chuyển thư đọc dòng đó về sau vẫn cần xử lý trường hợp đã chuyển thành công mà chưa kịp đánh dấu.</p>
+<p>Trở lại cái nút “Thử lại”. Mình sẽ bấm nếu nó còn giữ nguyên phiếu A và máy bên kia vẫn giữ sổ đã nhận. Nếu nó mở một phiếu trắng rồi điền sẵn ba cuốn, mình sẽ dừng tay. Nhìn từ quầy, hai màn hình chỉ khác nhau một chữ cái. Nhìn từ kệ sách, chúng có thể khác nhau cả một kiện.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li>SQLite, <a href="https://www.sqlite.org/lang_upsert.html" target="_blank" rel="noopener noreferrer">UPSERT</a> và <a href="https://www.sqlite.org/lang_returning.html" target="_blank" rel="noopener noreferrer">RETURNING</a>, cách chọn ràng buộc khi trùng khóa và đọc dòng vừa ghi.</li>
+<li>SQLite, <a href="https://www.sqlite.org/lang_transaction.html" target="_blank" rel="noopener noreferrer">Transaction</a>, thời điểm mở giao dịch ghi, lỗi bận và cách kết thúc giao dịch.</li>
+<li>Python 3.12, <a href="https://docs.python.org/3.12/library/sqlite3.html" target="_blank" rel="noopener noreferrer">sqlite3</a>, thuộc tính <code>autocommit</code> và cách quản lý kết nối.</li>
+<li>Amazon Builders’ Library, <a href="https://aws.amazon.com/builders-library/making-retries-safe-with-idempotent-APIs/" target="_blank" rel="noopener noreferrer">Making retries safe with idempotent APIs</a>, cách dùng mã do bên gọi cung cấp để phân biệt hai yêu cầu giống nhau.</li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/">Split conformal prediction cho hồi quy bằng Python — vì sao cần thêm một đơn hàng?
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/">Split conformal prediction cho hồi quy bằng Python — vì sao cần thêm một đơn hàng?
+</a>
+          <span class="float-end post-date">14/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/">Lấy mẫu theo trace hay theo từng span? Đếm những đường đi còn nguyên bằng Python
+</a>
+          <span class="float-end post-date">13/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/">Chọn số band trong MinHash LSH để tìm tài liệu gần trùng bằng Python
+</a>
+          <span class="float-end post-date">12/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/">Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót
+</a>
+          <span class="float-end post-date">11/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-09-bootstrap-ghep-cap-so-sanh-hai-mo-hinh-bang-python/">Bootstrap ghép cặp: so sánh hai mô hình trên cùng tập kiểm thử bằng Python
+</a>
+          <span class="float-end post-date">09/12/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/">Chống ghi trùng sự kiện khi retry bằng SQLite và Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/">Split conformal prediction cho hồi quy bằng Python — vì sao cần thêm một đơn hàng?
+</a>
+      </li><li>
+        <a href="/blog/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/">Lấy mẫu theo trace hay theo từng span? Đếm những đường đi còn nguyên bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/">Chọn số band trong MinHash LSH để tìm tài liệu gần trùng bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/">Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">49</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine-Learning">
+            Machine-Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge rounded post-taxonomy" title="Data-Engineering">
+            Data-Engineering<span class="badge badge-sm text-white bg-accent ms-1">23</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="LLM">
+            LLM<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
