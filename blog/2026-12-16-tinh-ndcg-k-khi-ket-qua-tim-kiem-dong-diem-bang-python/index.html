@@ -1,0 +1,664 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tính NDCG@K bằng Python khi kết quả tìm kiếm đồng điểm - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Tính NDCG@K khi nhiều tài liệu đồng điểm ở cuối danh sách. Dùng Python và scikit-learn để kiểm tra vì sao cắt top K quá sớm có thể làm điểm tăng." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Tính NDCG@K bằng Python khi kết quả tìm kiếm đồng điểm">
+<meta property="og:description" content="Tính NDCG@K khi nhiều tài liệu đồng điểm ở cuối danh sách. Dùng Python và scikit-learn để kiểm tra vì sao cắt top K quá sớm có thể làm điểm tăng.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/cover-v1-1200_hu_96d4b8378683a7b1.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tính NDCG@K bằng Python khi kết quả tìm kiếm đồng điểm">
+<meta name="twitter:description" content="Tính NDCG@K khi nhiều tài liệu đồng điểm ở cuối danh sách. Dùng Python và scikit-learn để kiểm tra vì sao cắt top K quá sớm có thể làm điểm tăng.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/cover-v1-1200_hu_96d4b8378683a7b1.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-16T08:40:00&#43;07:00"><meta property="article:modified_time" content="2026-12-16T08:40:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-16T08:40:00+07:00","datePublished":"2026-12-16T08:40:00+07:00","description":"Tính NDCG@K khi nhiều tài liệu đồng điểm ở cuối danh sách. Dùng Python và scikit-learn để kiểm tra vì sao cắt top K quá sớm có thể làm điểm tăng.","headline":"Tính NDCG@K bằng Python khi kết quả tìm kiếm đồng điểm","image":["https://www.phamduytung.com/site-images/posts/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/cover-v1-1200_hu_96d4b8378683a7b1.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/","wordCount":4077},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/","name":"Tính NDCG@K bằng Python khi kết quả tìm kiếm đồng điểm","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=T%c3%adnh%20NDCG%40K%20b%e1%ba%b1ng%20Python%20khi%20k%e1%ba%bft%20qu%e1%ba%a3%20t%c3%acm%20ki%e1%ba%bfm%20%c4%91%e1%bb%93ng%20%c4%91i%e1%bb%83m&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Tính NDCG@K bằng Python khi kết quả tìm kiếm đồng điểm</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/cover-v1-1200_hu_96d4b8378683a7b1.webp" alt="Tính NDCG@K bằng Python khi kết quả tìm kiếm đồng điểm" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/cover-v1-1200_hu_3826ce39836235f8.webp 480w, /site-images/posts/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/cover-v1-1200_hu_74a68d89b1dab691.webp 768w, /site-images/posts/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/cover-v1-1200_hu_96d4b8378683a7b1.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Tính NDCG@K bằng Python khi kết quả tìm kiếm đồng điểm
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-16 08:40:00 &#43;0700 &#43;07.">
+    16/12/2026
+  </span><span class="post-reading-time">
+    20 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data-engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Bạn gõ “khôi phục tệp vừa xóa” vào ô tìm kiếm của một trang hướng dẫn. Màn hình điện thoại hiện ba kết quả. Bạn đọc cả ba, vẫn chưa biết phải bấm vào đâu. Đến khi kéo xuống thêm một chút, bạn gặp đúng bài có ảnh chụp từng bước. Bài ấy đứng thứ tư.</p>
+<p>Giả sử người phụ trách tìm kiếm khoe rằng ba kết quả đầu vừa đạt <strong>0,975117 trên thang điểm 1</strong>. Bạn sẽ kiểm tra gì trước tiên? Mình sẽ xin xem tệp dùng để chấm điểm và tìm bài đứng thứ tư trong đó.</p>
+<p>Trong ví dụ dưới đây, chỉ cần bỏ hai dòng cuối trước khi gọi hàm đánh giá, ta có thể nhận đúng con số đẹp ấy. Khi giữ đủ năm tài liệu và chấm ba vị trí thực sự hiện trên màn hình, kết quả chỉ còn <strong>0,525005</strong>. Cũng với năm tài liệu, nếu cho các kết quả đồng điểm cơ hội ngang nhau, ta được <strong>0,736667</strong>.</p>
+<p>Cả ba con số đều tính được bằng tay. Mấu chốt khi dùng <strong>NDCG@K</strong> là giữ đủ tài liệu để dựng thứ tự lý tưởng, quyết định cách xử lý các mục bằng điểm rồi mới giới hạn phần được tính công ở K vị trí đầu. Mình sẽ dùng năm mẩu giấy để bạn thử cả ba cách trước khi chạy Python.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#năm-tài-liệu-và-hai-người-cho-điểm">Năm tài liệu và hai người cho điểm</a></li>
+        <li><a href="#cho-mỗi-vị-trí-một-trọng-số">Cho mỗi vị trí một trọng số</a>
+          <ul>
+            <li><a href="#cần-bao-nhiêu-điểm-để-được-điểm-tuyệt-đối">Cần bao nhiêu điểm để được điểm tuyệt đối?</a></li>
+          </ul>
+        </li>
+        <li><a href="#ba-bài-đồng-điểm-màn-hình-chỉ-còn-hai-chỗ">Ba bài đồng điểm, màn hình chỉ còn hai chỗ</a>
+          <ul>
+            <li><a href="#tính-trung-bình-mà-khỏi-xếp-từng-hàng">Tính trung bình mà khỏi xếp từng hàng</a></li>
+          </ul>
+        </li>
+        <li><a href="#đối-chiếu-từng-thứ-tự-với-scikit-learn">Đối chiếu từng thứ tự với scikit-learn</a></li>
+        <li><a href="#vì-sao-để-mất-bài-hay-nhất-lại-được-gần-trọn-điểm">Vì sao để mất bài hay nhất lại được gần trọn điểm?</a></li>
+        <li><a href="#thử-mọi-cách-gán-ba-mức-điểm-cho-năm-tài-liệu">Thử mọi cách gán ba mức điểm cho năm tài liệu</a></li>
+        <li><a href="#lần-sau-nên-lưu-gì-cùng-kết-quả-tìm-kiếm">Lần sau nên lưu gì cùng kết quả tìm kiếm?</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="năm-tài-liệu-và-hai-người-cho-điểm">Năm tài liệu và hai người cho điểm<a class="anchor ms-1" href="#năm-tài-liệu-và-hai-người-cho-điểm"><i class="fas fa-link"></i></a></h2>
+<p>Bạn ghi một chữ cái lên mỗi mẩu giấy. Mặt trước ghi điểm máy tìm kiếm dùng để sắp thứ tự. Mặt sau ghi mức hữu ích do người đọc đánh giá sau khi mở bài. Mình tự dựng dữ liệu cho một câu hỏi duy nhất. Cả năm bài đều đã được đọc và chấm, kể cả hai bài nằm dưới mép màn hình.</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: center">Mã</th>
+					<th>Nội dung bài</th>
+					<th style="text-align: right">Điểm máy</th>
+					<th style="text-align: right">Mức hữu ích</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: center">A</td>
+					<td>Khôi phục tệp từ thùng rác, thiếu bước tìm tệp</td>
+					<td style="text-align: right">90</td>
+					<td style="text-align: right">2</td>
+			</tr>
+			<tr>
+					<td style="text-align: center">B</td>
+					<td>Xóa vĩnh viễn mọi tệp trong thùng rác</td>
+					<td style="text-align: right">80</td>
+					<td style="text-align: right">0</td>
+			</tr>
+			<tr>
+					<td style="text-align: center">C</td>
+					<td>Tìm và khôi phục đúng tệp vừa xóa, có hình từng bước</td>
+					<td style="text-align: right">80</td>
+					<td style="text-align: right">3</td>
+			</tr>
+			<tr>
+					<td style="text-align: center">D</td>
+					<td>Kiểm tra tệp đã xóa còn nằm ở đâu</td>
+					<td style="text-align: right">80</td>
+					<td style="text-align: right">1</td>
+			</tr>
+			<tr>
+					<td style="text-align: center">E</td>
+					<td>Đổi biểu tượng thùng rác</td>
+					<td style="text-align: right">40</td>
+					<td style="text-align: right">0</td>
+			</tr>
+	</tbody>
+</table>
+<p>Trong thang điểm mình chọn, 0 là lạc đề với nhu cầu hiện tại, 1 là có chút manh mối, 2 là giải quyết được phần lớn và 3 là hướng dẫn trọn vẹn. Mức hữu ích phụ thuộc vào câu hỏi. Nếu bạn cần dọn sạch thùng rác, có lẽ B sẽ được chấm rất cao.</p>
+<p>Úp mặt có nhận xét của người đọc xuống. Theo điểm máy thì A chắc chắn đứng đầu và E đứng cuối. Ba tờ B, C, D cùng được 80. Nếu người viết phần mềm dùng mã tài liệu tăng dần để phá hòa, bạn sẽ nhìn thấy A, B, C. Nếu họ ưu tiên bài mới cập nhật và D mới hơn C, bạn có thể gặp A, B, D. Chỉ biết cột điểm máy, mình chưa thể kể chính xác người đọc đã nhìn thấy gì.</p>
+<p>Bây giờ bạn chọn ba tờ A, B, C rồi lật mặt sau lên. Giả sử ta coi mọi bài đạt từ 1 trở lên đều có liên quan. Trong ba bài hữu ích A, C, D, bạn tìm lại được A và C. Đổi thứ tự hiển thị thành C, A, B, bạn vẫn tìm lại hai trong ba bài. <a href="/blog/2026-11-24-recall-at-k-he-goi-y-theo-nguoi-dung-va-tinh-gop/">Recall@K trong hệ gợi ý</a> trả lời đúng câu hỏi ấy.</p>
+<p>Nhưng bạn đang đứng ở trạm xe buýt, xe sắp tới và bạn chỉ kịp mở một bài. Lúc này đưa C từ hạng ba lên hạng nhất là một thay đổi có ích. Mình muốn phép tính phản ánh được cả việc <strong>bài nào tốt hơn</strong> lẫn việc <strong>bài tốt nằm ở đâu</strong>.</p>
+<h2 id="cho-mỗi-vị-trí-một-trọng-số">Cho mỗi vị trí một trọng số<a class="anchor ms-1" href="#cho-mỗi-vị-trí-một-trọng-số"><i class="fas fa-link"></i></a></h2>
+<p>Bạn thử cộng các số ở mặt sau ba tờ A, B, C. Hai cộng không cộng ba bằng năm. Xáo ba tờ bao nhiêu lần cũng chỉ được năm. Muốn phép cộng nhạy với thứ tự, ta phải cho cùng một tờ giấy đóng góp khác nhau khi nó đổi chỗ.</p>
+<p>Trong bài này, mình lấy trọn mức hữu ích ở vị trí đầu, khoảng 63,093% ở vị trí thứ hai và một nửa ở vị trí thứ ba. Những bài phía sau vẫn nằm trên bàn để đối chiếu nhưng không đóng góp vào tổng của ba vị trí đầu.</p>
+<p>Với A, B, C, mình tính lần lượt như sau.</p>
+<ul>
+<li>A ở đầu được giữ đủ 2 điểm.</li>
+<li>B ở giữa được nhân với 0,63093. Nhân thế nào thì số 0 vẫn là 0.</li>
+<li>C có 3 điểm nhưng nằm ở vị trí chỉ được tính một nửa, nên đóng góp 1,5 điểm.</li>
+</ul>
+<p>Tổng cộng ta có 3,5 điểm. Bây giờ nhấc C lên đầu, đẩy A xuống hạng hai và B xuống hạng ba. Phần của C tăng từ 1,5 lên 3. Phần của A giảm từ 2 xuống khoảng 1,26186. Phần của B vẫn bằng 0. Cùng ba tài liệu, phép đổi chỗ làm tổng tăng lên 4,26186.</p>
+<p>Con số 0,63093 ở đâu ra? Với hạng đầu tiên, bạn lấy 1 chia cho logarit cơ số hai của 2. Vì hai mũ một bằng hai nên kết quả là 1. Đi tới hạng ba, mẫu số là logarit cơ số hai của 4, bằng 2, nên chỉ còn một nửa. Ở giữa là logarit cơ số hai của 3, xấp xỉ 1,58496. Lấy nghịch đảo, bạn được trọng số mình dùng cho vị trí thứ hai.</p>
+<p>Đây là một quy ước coi trọng các vị trí đầu. Mình chưa đo được rằng cứ một trăm người đọc bài đầu thì có đúng sáu mươi ba người xem tiếp bài thứ hai. Nếu bạn có số liệu người dùng nhìn thấy từng vị trí, hãy giữ riêng hai khái niệm ấy khi trình bày báo cáo.</p>
+<h3 id="cần-bao-nhiêu-điểm-để-được-điểm-tuyệt-đối">Cần bao nhiêu điểm để được điểm tuyệt đối?<a class="anchor ms-1" href="#cần-bao-nhiêu-điểm-để-được-điểm-tuyệt-đối"><i class="fas fa-link"></i></a></h3>
+<p>Ta có 3,5 điểm và muốn biết còn cách thứ tự tốt nhất bao xa. Mở cả năm mẩu giấy, lần này chỉ nhìn mặt ghi mức hữu ích. Bạn có thể làm tốt hơn C, A, B bằng cách kéo D từ phía sau lên thay B. D đóng góp thêm nửa điểm ở hạng ba. Ba tờ tốt nhất theo đúng thứ tự là C, A, D, cho tổng 3 cộng 1,26186 cộng 0,5, tức khoảng 4,76186.</p>
+<p>Để thấy vì sao không còn cách nào tốt hơn, hãy tìm hai tờ đặt ngược, tờ ít hữu ích hơn lại đứng ở vị trí có trọng số cao hơn. Đổi chỗ hai tờ, phần chênh lệch về độ hữu ích được hưởng trọng số cao hơn. Tổng chỉ có thể tăng hoặc giữ nguyên. Cứ làm như vậy, cuối cùng bạn sẽ xếp được cả hàng theo mức hữu ích giảm dần. Lập luận này cũng áp dụng khi một tờ đang ở ngoài ba vị trí đầu, nơi trọng số bằng không.</p>
+<p><img src="/images/posts/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/ba-vi-tri.svg" alt="Ba vị trí có trọng số 1, 0,63093 và 0,5. A B C đóng góp 2, 0 và 1,5 điểm. Hàng lý tưởng C A D đóng góp 3, 1,26186 và 0,5 điểm." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Bạn hãy nhìn ô cuối của hàng tím. D không xuất hiện trong ba kết quả A, B, C nhưng vẫn giúp quyết định số điểm tối đa mà hệ thống có thể đạt.</p>
+<p>Tổng có giảm trọng số theo hạng gọi là <em>Discounted Cumulative Gain</em>, viết tắt DCG. Tổng của cách xếp lý tưởng gọi là IDCG. Lấy tổng thứ nhất chia cho tổng thứ hai, ta được NDCG, tức điểm đã chuẩn hóa. Viết gọn phép tính của hai hàng trên hình, mình có</p>
+$$
+\mathrm{NDCG}@K =
+\frac{\displaystyle\sum_{i=1}^{K} g_i / \log_2(i+1)}
+{\displaystyle\sum_{i=1}^{K} g_i^{*} / \log_2(i+1)}.
+$$<p>Mình đếm hạng $i$ từ 1. K là số vị trí muốn tính, ở đây bằng 3. Ký hiệu $g_i$ chỉ mức hữu ích của bài đang ở hạng $i$, còn $g_i^{*}$ là mức hữu ích ở hạng đó sau khi xếp lý tưởng trên cùng tập tài liệu. Tử số và mẫu số cùng đơn vị điểm nên tỷ số không có đơn vị. Với các nhãn không âm và mẫu số dương, kết quả nằm trong khoảng từ 0 đến 1.</p>
+<p>Thay hai hàng trong hình vào, ta lấy 3,5 chia cho 4,76186, được khoảng <strong>0,735007</strong>. Nếu cả năm bài cùng được chấm 0 thì phép chia thành 0 chia 0. Khi đó bạn cần một quy ước riêng. Mình sẽ quay lại tình huống này khi nói đến chuyện gộp nhiều câu hỏi.</p>
+<p>Một chi tiết cần thống nhất khi đối chiếu hai công cụ là cách biến nhãn thành điểm hữu ích. Ở đây nhãn 3 được tính là 3 điểm trước khi xét vị trí, đúng với cách mình đưa dữ liệu vào scikit-learn. Nếu nhóm của bạn đã đổi các nhãn 0, 1, 2, 3 thành các mức 0, 1, 3, 7 để thưởng mạnh hơn cho bài tốt nhất, cả hai hàng trong hình đều phải tính lại. Lúc ấy kể cả thứ tự y hệt cũng chưa chắc cho cùng NDCG.</p>
+<h2 id="ba-bài-đồng-điểm-màn-hình-chỉ-còn-hai-chỗ">Ba bài đồng điểm, màn hình chỉ còn hai chỗ<a class="anchor ms-1" href="#ba-bài-đồng-điểm-màn-hình-chỉ-còn-hai-chỗ"><i class="fas fa-link"></i></a></h2>
+<p>Bạn lật lại mặt ghi điểm máy. A giữ hạng nhất, E đứng cuối. Ba tờ B, C, D cùng tranh các vị trí 2, 3 và 4. Mình lấy hai chiếc bút đặt dọc hai bên vị trí thứ tư để nhắc rằng bài lọt vào đó vẫn tham gia xếp hạng nhưng không được tính điểm ở K bằng 3.</p>
+<p>Chọn tờ đứng thứ hai, bạn có ba lựa chọn. Chọn tiếp tờ đứng thứ ba thì còn hai lựa chọn. Tờ cuối cùng tự động rơi xuống hạng bốn. Như vậy có sáu cách xếp. Thử bắt đầu bằng B. Nếu chọn tiếp C, bạn gặp lại hàng A, B, C vừa tính. Nếu chọn D, riêng việc thay một tờ khiến phần đóng góp ở vị trí thứ ba giảm từ 1,5 còn 0,5. Tổng chỉ còn 2,5. Chia cho cùng 4,76186, bạn được <strong>0,525005</strong>.</p>
+<p>Chuyển sang phương án đưa C lên hạng hai, D lên hạng ba. Lúc này hai vị trí mang về khoảng 1,89279 và 0,5 điểm. Cộng 2 điểm của A rồi chia cho số tối đa, ta có <strong>0,922495</strong>. Điểm máy của cả năm bài vẫn y như cũ. Chỉ riêng cách phá hòa đã đủ để đi từ dòng tệ nhất đến dòng tốt nhất trong hình.</p>
+<p><img src="/images/posts/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/sau-thu-tu.svg" alt="Sáu cách xếp B, C, D sau A. Vạch đứng nằm giữa hạng ba và hạng bốn. Mỗi tài liệu đồng điểm có hai lượt nằm ngoài ba kết quả đầu." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Bạn dò theo thẻ C màu xanh. Nó đứng hạng hai hai lần, hạng ba hai lần và hạng bốn hai lần. Tương tự với B và D. Hạng bốn có trọng số bằng 0 nhưng vẫn chiếm hai trong sáu lượt của mỗi thẻ.</p>
+<h3 id="tính-trung-bình-mà-khỏi-xếp-từng-hàng">Tính trung bình mà khỏi xếp từng hàng<a class="anchor ms-1" href="#tính-trung-bình-mà-khỏi-xếp-từng-hàng"><i class="fas fa-link"></i></a></h3>
+<p>Nếu chưa biết quy tắc phá hòa và muốn chấm trung bình trên sáu thứ tự có khả năng như nhau, ta có thể cộng sáu điểm rồi chia sáu. Nhưng nếu cả một trang có hàng chục bài đồng điểm thì in từng thứ tự ra giấy chắc phải mua thêm cả tiệm văn phòng phẩm.</p>
+<p>Mình thử đọc hình theo cột. Ở cột hạng hai, mức hữu ích 0 của B xuất hiện hai lần, 3 của C xuất hiện hai lần và 1 của D xuất hiện hai lần. Cộng lại được 8, chia 6 ra bốn phần ba. Cột hạng ba cũng có trung bình bốn phần ba. Vậy có thể tính phần đóng góp trung bình của cả nhóm bằng cách nhân bốn phần ba với tổng hai trọng số 0,63093 và 0,5.</p>
+<p>Mình đã chia cho cả ba tài liệu dù chỉ có hai chỗ. Hãy thử bỏ D ra trước khi tính trung bình nhóm. Khi ấy bạn đang giả định D luôn ở ngoài màn hình, trong khi hình cho thấy nó xuất hiện ở bốn trong sáu hàng. Lỗi này rất khó phát hiện nếu dữ liệu kiểm thử của bạn toàn các nhóm đồng điểm nằm gọn trong K vị trí đầu.</p>
+<p>Gọi $G$ là nhóm các bài có cùng điểm máy, $|G|$ là số bài trong nhóm và $r_d$ là mức hữu ích của tài liệu $d$. Giả sử nhóm trải từ hạng $a$ đến hạng $b$, kể cả hai đầu. Đóng góp trung bình của nhóm vào <strong>tử số</strong> có thể viết thành</p>
+$$
+\mathbb{E}[\mathrm{DCG}_G@K] =
+\left(\frac{1}{|G|}\sum_{d \in G} r_d\right)
+\left(\sum_{i=a}^{\min(b,K)}\frac{1}{\log_2(i+1)}\right).
+$$<p>Ngoặc đầu là trung bình của cả nhóm. Ngoặc sau chỉ cộng trọng số của những vị trí được tính. Với B, C, D, ta có ba bài, bắt đầu ở hạng 2, kết thúc ở hạng 4 và dừng cộng ở hạng 3. Kết quả của hai ngoặc nhân nhau xấp xỉ 1,507906. Cộng thêm 2 của A được 3,507906. E đứng sau vị trí cuối được tính nên đóng góp bằng không. Chia cho 4,76186 được <strong>0,736667</strong>.</p>
+<p>Có hai lý do ta dám rút gọn như vậy. Thứ nhất, mỗi bài trong nhóm có cùng cơ hội đứng ở một hạng cụ thể. Thứ hai, mẫu số lý tưởng giữ nguyên ở cả sáu hàng. Bạn có thể lấy trung bình các tử số rồi mới chia. Không cần giả định các vị trí độc lập với nhau. Thật ra khi đã chọn C ở hạng hai, bạn biết chắc hạng ba sẽ không còn C.</p>
+<h2 id="đối-chiếu-từng-thứ-tự-với-scikit-learn">Đối chiếu từng thứ tự với scikit-learn<a class="anchor ms-1" href="#đối-chiếu-từng-thứ-tự-với-scikit-learn"><i class="fas fa-link"></i></a></h2>
+<p>Mình chạy hai đoạn dưới theo thứ tự trong cùng một tệp, với Python 3.9.6, NumPy 2.0.2 và scikit-learn 1.6.1. Dữ liệu nằm trọn trong hai từ điển. Thí nghiệm duyệt mọi trường hợp đã nêu nên không cần đặt hạt giống ngẫu nhiên.</p>
+<p>Để ý hai cặp ngoặc vuông trong hàm <code>library</code>. Mỗi hàng ứng với một truy vấn, mỗi cột ứng với một tài liệu. Ở cùng cột C, hàng nhãn phải ghi 3 và hàng điểm máy phải ghi 80. Nếu bạn sắp xếp riêng hàng nhãn giảm dần trước khi truyền vào thư viện, máy sẽ tưởng 3 là mức hữu ích của A.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">permutations</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">math</span> <span class="kn">import</span> <span class="n">isclose</span><span class="p">,</span> <span class="n">log2</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="kn">from</span> <span class="nn">statistics</span> <span class="kn">import</span> <span class="n">mean</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="kn">from</span> <span class="nn">sklearn.metrics</span> <span class="kn">import</span> <span class="n">ndcg_score</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="n">docs</span> <span class="o">=</span> <span class="s2">&#34;ABCDE&#34;</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="n">gain</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">docs</span><span class="p">,</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">]))</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="n">scores</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">docs</span><span class="p">,</span> <span class="p">[</span><span class="mi">90</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="mi">80</span><span class="p">,</span> <span class="mi">40</span><span class="p">]))</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl"><span class="n">k</span> <span class="o">=</span> <span class="mi">3</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">
+</span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="k">def</span> <span class="nf">dcg</span><span class="p">(</span><span class="n">order</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">gain</span><span class="p">[</span><span class="n">d</span><span class="p">]</span> <span class="o">/</span> <span class="n">log2</span><span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">               <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">d</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">order</span><span class="p">[:</span><span class="n">k</span><span class="p">],</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">
+</span></span><span class="line"><span class="ln">15</span><span class="cl"><span class="k">def</span> <span class="nf">library</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">pool</span><span class="o">=</span><span class="n">docs</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="mi">3</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">    <span class="k">return</span> <span class="nb">float</span><span class="p">(</span><span class="n">ndcg_score</span><span class="p">([[</span><span class="n">gain</span><span class="p">[</span><span class="n">d</span><span class="p">]</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">pool</span><span class="p">]],</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">                            <span class="p">[[</span><span class="n">points</span><span class="p">[</span><span class="n">d</span><span class="p">]</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">pool</span><span class="p">]],</span> <span class="n">k</span><span class="o">=</span><span class="n">k</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">
+</span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="n">ideal</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">docs</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">gain</span><span class="o">.</span><span class="n">get</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl"><span class="n">best</span> <span class="o">=</span> <span class="n">dcg</span><span class="p">(</span><span class="n">ideal</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;IDCG&#34;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">best</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl"><span class="n">values</span> <span class="o">=</span> <span class="p">[]</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl"><span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">permutations</span><span class="p">(</span><span class="s2">&#34;BCD&#34;</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">    <span class="n">order</span> <span class="o">=</span> <span class="s2">&#34;A&#34;</span> <span class="o">+</span> <span class="s2">&#34;&#34;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">group</span><span class="p">)</span> <span class="o">+</span> <span class="s2">&#34;E&#34;</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">    <span class="n">value</span> <span class="o">=</span> <span class="n">dcg</span><span class="p">(</span><span class="n">order</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span> <span class="o">/</span> <span class="n">best</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">order</span><span class="p">[:</span><span class="n">k</span><span class="p">],</span> <span class="nb">round</span><span class="p">(</span><span class="n">value</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">    <span class="n">values</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">value</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">
+</span></span><span class="line"><span class="ln">29</span><span class="cl"><span class="n">expected</span> <span class="o">=</span> <span class="p">(</span><span class="mi">2</span> <span class="o">+</span> <span class="p">(</span><span class="mi">4</span> <span class="o">/</span> <span class="mi">3</span><span class="p">)</span> <span class="o">*</span> <span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">log2</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span> <span class="o">+</span> <span class="mf">0.5</span><span class="p">))</span> <span class="o">/</span> <span class="n">best</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;mean&#34;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">mean</span><span class="p">(</span><span class="n">values</span><span class="p">),</span> <span class="mi">6</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;sklearn&#34;</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">library</span><span class="p">(</span><span class="n">scores</span><span class="p">),</span> <span class="mi">6</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl"><span class="k">assert</span> <span class="n">isclose</span><span class="p">(</span><span class="n">expected</span><span class="p">,</span> <span class="n">mean</span><span class="p">(</span><span class="n">values</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">33</span><span class="cl"><span class="k">assert</span> <span class="n">isclose</span><span class="p">(</span><span class="n">expected</span><span class="p">,</span> <span class="n">library</span><span class="p">(</span><span class="n">scores</span><span class="p">))</span>
+</span></span></code></pre></div><p>Đây là đầu ra mình nhận được sau khi làm tròn đến sáu chữ số thập phân.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">IDCG 4.76186
+</span></span><span class="line"><span class="ln">2</span><span class="cl">ABC 0.735007
+</span></span><span class="line"><span class="ln">3</span><span class="cl">ABD 0.525005
+</span></span><span class="line"><span class="ln">4</span><span class="cl">ACB 0.817494
+</span></span><span class="line"><span class="ln">5</span><span class="cl">ACD 0.922495
+</span></span><span class="line"><span class="ln">6</span><span class="cl">ADB 0.5525
+</span></span><span class="line"><span class="ln">7</span><span class="cl">ADC 0.867503
+</span></span><span class="line"><span class="ln">8</span><span class="cl">mean 0.736667
+</span></span><span class="line"><span class="ln">9</span><span class="cl">sklearn 0.736667
+</span></span></code></pre></div><p>Theo mặc định, <code>ndcg_score</code> tính trung bình khi điểm dự đoán bằng nhau. Bạn sẽ thấy tham số <code>ignore_ties=True</code> trong tài liệu. Tùy chọn ấy cho phép hàm giả định đầu vào không có đồng điểm để tính nhanh hơn. Nếu muốn chấm đúng thứ tự mà ứng dụng đã hiển thị, bạn nên lấy thứ tự cuối cùng sau mọi bước phá hòa rồi tính DCG trên thứ tự ấy, như hàm <code>dcg</code> ở trên. Nhớ giữ mẫu số tính trên đầy đủ ứng viên.</p>
+<p>Có thể bạn từng gặp điểm đồng hạng khi <a href="/blog/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/">tính Average Precision trên các dự đoán bằng điểm</a>. Trong bài đó, quét một ngưỡng sẽ nhận cả nhóm có cùng điểm. Ở đây màn hình chỉ còn hai chỗ và nhóm có ba bài. Cách xử lý khác nhau xuất phát từ việc bạn đang mô phỏng thao tác nào của hệ thống.</p>
+<h2 id="vì-sao-để-mất-bài-hay-nhất-lại-được-gần-trọn-điểm">Vì sao để mất bài hay nhất lại được gần trọn điểm?<a class="anchor ms-1" href="#vì-sao-để-mất-bài-hay-nhất-lại-được-gần-trọn-điểm"><i class="fas fa-link"></i></a></h2>
+<p>Quay lại màn hình A, B, D ở đầu bài. Giả sử bạn chỉ lưu ba mã đã hiển thị cùng điểm gốc 90, 80, 80. Một tháng sau, người làm báo cáo lấy đúng ba dòng ấy ghép với nhãn 2, 0, 1 rồi gọi <code>ndcg_score</code>. Chúng ta vừa vô tình đổi hai điều một lúc.</p>
+<p><strong>Đầu tiên, chuẩn để so sánh bị hạ xuống.</strong> Trong ba tờ còn lại, cách xếp tốt nhất là A, D, B. Dù có cố đến đâu, bạn cũng chỉ kiếm được 2 cộng 0,63093, tức 2,63093 điểm. C đã bị lấy khỏi bàn nên chẳng ai bị trừ điểm vì quên đưa nó lên đầu. Nếu vẫn giữ đúng thứ tự hiển thị A, B, D, chỉ riêng việc thay mẫu số đã nâng kết quả từ 0,525005 lên khoảng 0,9502.</p>
+<p><strong>Tiếp theo, phần mềm chấm lại cả hai cách xếp của B và D.</strong> Nhìn vào hai số 80, thư viện không biết rằng người dùng thật đã thấy B trước. Một nửa số lượt giả định có B rồi D, được 2,5 điểm. Nửa còn lại có D rồi B, được 2,63093 điểm. Trung bình là 2,565465. Lấy số này chia cho 2,63093 ra <strong>0,975117</strong>.</p>
+<p>Nếu nhiệm vụ của bạn là sắp xếp lại đúng ba tài liệu đã được một bước trước chọn sẵn, so với thứ tự tốt nhất trong ba tài liệu đó có thể rất hữu ích. Nhưng nếu muốn biết từ đầu đến cuối hệ thống tìm kiếm phục vụ câu hỏi của bạn tốt đến đâu, hãy giữ cả nhãn của những tài liệu đáng lẽ phải tìm được. Trong thí nghiệm nhỏ này mình có lợi thế biết nhãn của đủ năm bài. Với một kho lớn, phạm vi tài liệu được đánh giá phải được mô tả cùng kết quả.</p>
+<h2 id="thử-mọi-cách-gán-ba-mức-điểm-cho-năm-tài-liệu">Thử mọi cách gán ba mức điểm cho năm tài liệu<a class="anchor ms-1" href="#thử-mọi-cách-gán-ba-mức-điểm-cho-năm-tài-liệu"><i class="fas fa-link"></i></a></h2>
+<p>Mình muốn kiểm tra xem cách gộp nhóm vừa tính có chạy đúng khi nhóm bằng điểm nằm ở đầu, ở giữa, ở cuối hoặc ôm trọn cả danh sách. Ta giữ nguyên năm nhãn của người đọc và cho máy gán mỗi bài một trong ba điểm 0, 1, 2. Bài A có ba lựa chọn. Với mỗi lựa chọn của A, bài B lại có ba lựa chọn, thành chín cặp. Tiếp tục với C, D, E, ta có 243 hàng điểm máy.</p>
+<p>Hàm <code>averaged</code> đi qua từng nhóm theo điểm máy giảm dần. Nó ghi nhớ hạng đầu và cuối của nhóm rồi tính hai ngoặc trong công thức. Ở mỗi hàng điểm, mình thử K từ 1 tới 5 và đối chiếu với thư viện. Hàm <code>compare</code> thì cố định K bằng 3 để trả về ba phép đo.</p>
+<ol>
+<li>Giữ cả năm tài liệu và lấy trung bình những cách phá hòa.</li>
+<li>Phá hòa theo mã tăng dần, chấm thứ tự hiển thị với mẫu số của cả năm bài.</li>
+<li>Chỉ giữ ba bài ở bước hai rồi đưa nhãn và điểm máy của ba bài đó cho thư viện chấm lại.</li>
+</ol>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">groupby</span><span class="p">,</span> <span class="n">product</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">Counter</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="k">def</span> <span class="nf">averaged</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">k</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">    <span class="n">order</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">docs</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">points</span><span class="o">.</span><span class="n">get</span><span class="p">,</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="n">total</span><span class="p">,</span> <span class="n">first</span> <span class="o">=</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">groupby</span><span class="p">(</span><span class="n">order</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">points</span><span class="o">.</span><span class="n">get</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">        <span class="n">block</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">        <span class="n">last</span> <span class="o">=</span> <span class="n">first</span> <span class="o">+</span> <span class="nb">len</span><span class="p">(</span><span class="n">block</span><span class="p">)</span> <span class="o">-</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">        <span class="n">weights</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="mi">1</span> <span class="o">/</span> <span class="n">log2</span><span class="p">(</span><span class="n">i</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">                      <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">first</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">k</span><span class="p">,</span> <span class="n">last</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">        <span class="n">total</span> <span class="o">+=</span> <span class="n">mean</span><span class="p">(</span><span class="n">gain</span><span class="p">[</span><span class="n">d</span><span class="p">]</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">block</span><span class="p">)</span> <span class="o">*</span> <span class="n">weights</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">        <span class="n">first</span> <span class="o">=</span> <span class="n">last</span> <span class="o">+</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">        <span class="k">if</span> <span class="n">first</span> <span class="o">&gt;</span> <span class="n">k</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">            <span class="k">break</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">    <span class="k">return</span> <span class="n">total</span> <span class="o">/</span> <span class="n">dcg</span><span class="p">(</span><span class="n">ideal</span><span class="p">,</span> <span class="n">k</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">
+</span></span><span class="line"><span class="ln">18</span><span class="cl"><span class="k">def</span> <span class="nf">compare</span><span class="p">(</span><span class="n">points</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">    <span class="c1"># Khi hòa, ưu tiên mã theo thứ tự A, B, C, D, E</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">    <span class="n">top</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">docs</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="k">lambda</span> <span class="n">d</span><span class="p">:</span> <span class="p">(</span><span class="o">-</span><span class="n">points</span><span class="p">[</span><span class="n">d</span><span class="p">],</span> <span class="n">d</span><span class="p">))[:</span><span class="mi">3</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">    <span class="k">return</span> <span class="p">(</span><span class="n">library</span><span class="p">(</span><span class="n">points</span><span class="p">),</span> <span class="n">dcg</span><span class="p">(</span><span class="n">top</span><span class="p">,</span> <span class="mi">3</span><span class="p">)</span> <span class="o">/</span> <span class="n">best</span><span class="p">,</span> <span class="n">library</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">top</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">
+</span></span><span class="line"><span class="ln">23</span><span class="cl"><span class="nb">print</span><span class="p">([</span><span class="nb">round</span><span class="p">(</span><span class="n">v</span><span class="p">,</span> <span class="mi">6</span><span class="p">)</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">compare</span><span class="p">(</span><span class="n">scores</span><span class="p">)])</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl"><span class="n">counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl"><span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">product</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">3</span><span class="p">),</span> <span class="n">repeat</span><span class="o">=</span><span class="mi">5</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">    <span class="n">points</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">docs</span><span class="p">,</span> <span class="n">row</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">    <span class="k">for</span> <span class="n">cut</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">6</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">        <span class="k">assert</span> <span class="n">isclose</span><span class="p">(</span><span class="n">averaged</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">cut</span><span class="p">),</span> <span class="n">library</span><span class="p">(</span><span class="n">points</span><span class="p">,</span> <span class="n">k</span><span class="o">=</span><span class="n">cut</span><span class="p">),</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">                       <span class="n">abs_tol</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">,</span> <span class="n">rel_tol</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl">        <span class="n">counts</span><span class="p">[</span><span class="s2">&#34;checks&#34;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl">    <span class="n">full</span><span class="p">,</span> <span class="n">shown</span><span class="p">,</span> <span class="n">cropped</span> <span class="o">=</span> <span class="n">compare</span><span class="p">(</span><span class="n">points</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl">    <span class="n">counts</span><span class="p">[</span><span class="s2">&#34;rows&#34;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">33</span><span class="cl">    <span class="n">counts</span><span class="p">[</span><span class="s2">&#34;different&#34;</span><span class="p">]</span> <span class="o">+=</span> <span class="ow">not</span> <span class="n">isclose</span><span class="p">(</span><span class="n">full</span><span class="p">,</span> <span class="n">shown</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">34</span><span class="cl">    <span class="n">counts</span><span class="p">[</span><span class="s2">&#34;higher&#34;</span><span class="p">]</span> <span class="o">+=</span> <span class="n">cropped</span> <span class="o">&gt;</span> <span class="n">full</span> <span class="o">+</span> <span class="mf">1e-12</span>
+</span></span><span class="line"><span class="ln">35</span><span class="cl">    <span class="n">counts</span><span class="p">[</span><span class="s2">&#34;lower&#34;</span><span class="p">]</span> <span class="o">+=</span> <span class="n">cropped</span> <span class="o">&lt;</span> <span class="n">full</span> <span class="o">-</span> <span class="mf">1e-12</span>
+</span></span><span class="line"><span class="ln">36</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">counts</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">37</span><span class="cl"><span class="k">for</span> <span class="n">pool</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&#34;ABC&#34;</span><span class="p">,</span> <span class="s2">&#34;ABD&#34;</span><span class="p">,</span> <span class="s2">&#34;ACD&#34;</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">38</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">pool</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="n">library</span><span class="p">(</span><span class="n">scores</span><span class="p">,</span> <span class="n">pool</span><span class="p">),</span> <span class="mi">6</span><span class="p">))</span>
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">[0.736667, 0.735007, 0.86732]
+</span></span><span class="line"><span class="ln">2</span><span class="cl">{&#39;checks&#39;: 1215, &#39;rows&#39;: 243, &#39;different&#39;: 232, &#39;higher&#39;: 232, &#39;lower&#39;: 0}
+</span></span><span class="line"><span class="ln">3</span><span class="cl">ABC 0.86732
+</span></span><span class="line"><span class="ln">4</span><span class="cl">ABD 0.975117
+</span></span><span class="line"><span class="ln">5</span><span class="cl">ACD 0.894999
+</span></span></code></pre></div><p>Dòng đầu là ba phép đo cho bảng điểm gốc. Quy tắc ưu tiên mã tăng dần chọn A, B, C. Nếu chỉ giữ ba bài ấy, thư viện trả về 0,86732. Ba dòng cuối cùng thay đổi tập được giữ lại để bạn đối chiếu với phép tính cho A, B, D và hai trường hợp còn lại.</p>
+<p>Trong 1.215 lần đối chiếu giữa cách cộng theo nhóm và thư viện, tất cả đều khớp trong sai số đặt ở <code>isclose</code>. Riêng tại K bằng 3, có 232 trên 243 hàng mà chấm theo mã khác với lấy trung bình các cách phá hòa. Cũng có 232 hàng mà cắt trước rồi chấm cho điểm cao hơn cách thứ nhất. Hai bộ đếm kiểm tra hai điều khác nhau. Chỉ nhìn tổng bằng nhau chưa thể kết luận chúng đánh dấu cùng những hàng.</p>
+<p>Bạn đừng dùng tỷ lệ đó để dự báo bao nhiêu truy vấn thật sẽ gặp lỗi. Mình đã cố tình ép năm bài vào đúng ba mức điểm máy để tạo ra thật nhiều trường hợp đồng hạng. Các nhãn của người đọc cũng được giữ cố định. Con số 0 ở <code>lower</code> chỉ mô tả tập thử vừa chạy.</p>
+<h2 id="lần-sau-nên-lưu-gì-cùng-kết-quả-tìm-kiếm">Lần sau nên lưu gì cùng kết quả tìm kiếm?<a class="anchor ms-1" href="#lần-sau-nên-lưu-gì-cùng-kết-quả-tìm-kiếm"><i class="fas fa-link"></i></a></h2>
+<p>Mình sẽ giữ mã truy vấn, mã tài liệu, điểm máy trước khi làm tròn, mức hữu ích, vị trí cuối sau phá hòa và thông tin tài liệu thuộc tập ứng viên nào. Nếu chi phí lưu trữ buộc bạn chỉ giữ một phần, hãy thử dựng lại bằng tay một truy vấn có nhóm bằng điểm vắt qua hạng K. Bạn cần biết đủ thành viên trong nhóm để tính trung bình và đủ nhãn liên quan để dựng hàng lý tưởng. Chỉ nhìn ba ô trên màn hình rất khó đoán được điều gì đã xảy ra ở ô thứ tư.</p>
+<p>Khi gộp nhiều truy vấn, hãy tính cả hai hàng của phép chia cho từng truy vấn rồi mới lấy trung bình theo cách đã thống nhất. Với truy vấn đã được chấm đầy đủ mà mọi nhãn đều bằng 0, bạn có thể báo riêng số lượng đó và ghi rõ có đưa điểm 0 vào trung bình hay không. Một truy vấn chưa ai đọc để chấm lại là trường hợp khác. Tự điền 0 vào toàn bộ ô chưa biết có thể khiến một bài hữu ích biến mất khỏi cả hàng lý tưởng.</p>
+<p>Còn câu hỏi khôi phục tệp lúc đầu, giờ bạn chỉ cần xin người làm báo cáo mở tệp và tìm dòng C. Nếu nó đã biến mất, con số 0,975117 cho biết ba bài còn lại được sắp khá sát với thứ tự tốt nhất trong nhóm nhỏ ấy theo cách chấm trung bình. Điều bạn quan tâm ở trạm xe buýt là tại sao bài có hướng dẫn từng bước lại nằm ngay dưới mép màn hình. Muốn đo được chuyện đó, hãy để dòng C ở lại trong bài kiểm tra.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li>Scikit-learn 1.6.1, <a href="https://scikit-learn.org/1.6/modules/generated/sklearn.metrics.dcg_score.html" target="_blank" rel="noopener noreferrer">dcg_score</a>, cách giảm trọng số theo vị trí và giới hạn K.</li>
+<li>Scikit-learn 1.6.1, <a href="https://scikit-learn.org/1.6/modules/generated/sklearn.metrics.ndcg_score.html" target="_blank" rel="noopener noreferrer">ndcg_score</a>, cách chuẩn hóa, định dạng dữ liệu và ví dụ có điểm bằng nhau.</li>
+<li>Frank McSherry và Marc Najork, <a href="https://www.microsoft.com/en-us/research/publication/computing-information-retrieval-performance-measures-efficiently-in-the-presence-of-tied-scores/" target="_blank" rel="noopener noreferrer">Computing Information Retrieval Performance Measures Efficiently in the Presence of Tied Scores</a>, cách tính trung bình các phép đo xếp hạng khi có đồng điểm.</li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/">Chống ghi trùng sự kiện khi retry bằng SQLite và Python
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/">Chống ghi trùng sự kiện khi retry bằng SQLite và Python
+</a>
+          <span class="float-end post-date">15/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/">Split conformal prediction cho hồi quy bằng Python — vì sao cần thêm một đơn hàng?
+</a>
+          <span class="float-end post-date">14/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/">Lấy mẫu theo trace hay theo từng span? Đếm những đường đi còn nguyên bằng Python
+</a>
+          <span class="float-end post-date">13/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/">Chọn số band trong MinHash LSH để tìm tài liệu gần trùng bằng Python
+</a>
+          <span class="float-end post-date">12/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-11-tim-top-k-tu-nhieu-may-bang-thuat-toan-nguong-python/">Tìm top K từ nhiều máy bằng Python khi cuốn sách bán chạy nhất bị bỏ sót
+</a>
+          <span class="float-end post-date">11/12/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/">Tính NDCG@K bằng Python khi kết quả tìm kiếm đồng điểm
+</a>
+      </li><li>
+        <a href="/blog/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/">Chống ghi trùng sự kiện khi retry bằng SQLite và Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/">Split conformal prediction cho hồi quy bằng Python — vì sao cần thêm một đơn hàng?
+</a>
+      </li><li>
+        <a href="/blog/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/">Lấy mẫu theo trace hay theo từng span? Đếm những đường đi còn nguyên bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-12-chon-so-band-minhash-lsh-tim-tai-lieu-gan-trung-bang-python/">Chọn số band trong MinHash LSH để tìm tài liệu gần trùng bằng Python
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">50</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine-Learning">
+            Machine-Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge rounded post-taxonomy" title="Data-Engineering">
+            Data-Engineering<span class="badge badge-sm text-white bg-accent ms-1">24</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
+            Llm<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
