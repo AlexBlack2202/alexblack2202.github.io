@@ -1,0 +1,714 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Tính D7 retention theo cohort bằng SQLite và Python - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Tính D7 retention theo ngày đăng ký bằng SQLite. Dùng Python kiểm tra mẫu số, lượt đọc trùng, múi giờ và những nhóm chưa qua hết ngày thứ bảy." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Tính D7 retention theo cohort bằng SQLite và Python">
+<meta property="og:description" content="Tính D7 retention theo ngày đăng ký bằng SQLite. Dùng Python kiểm tra mẫu số, lượt đọc trùng, múi giờ và những nhóm chưa qua hết ngày thứ bảy.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/cover-v1-1200_hu_8eba4f445bc5ac48.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Tính D7 retention theo cohort bằng SQLite và Python">
+<meta name="twitter:description" content="Tính D7 retention theo ngày đăng ký bằng SQLite. Dùng Python kiểm tra mẫu số, lượt đọc trùng, múi giờ và những nhóm chưa qua hết ngày thứ bảy.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/cover-v1-1200_hu_8eba4f445bc5ac48.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-18T08:45:00&#43;07:00"><meta property="article:modified_time" content="2026-12-18T08:45:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-18T08:45:00+07:00","datePublished":"2026-12-18T08:45:00+07:00","description":"Tính D7 retention theo ngày đăng ký bằng SQLite. Dùng Python kiểm tra mẫu số, lượt đọc trùng, múi giờ và những nhóm chưa qua hết ngày thứ bảy.","headline":"Tính D7 retention theo cohort bằng SQLite và Python","image":["https://www.phamduytung.com/site-images/posts/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/cover-v1-1200_hu_8eba4f445bc5ac48.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/","wordCount":4206},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/","name":"Tính D7 retention theo cohort bằng SQLite và Python","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=T%c3%adnh%20D7%20retention%20theo%20cohort%20b%e1%ba%b1ng%20SQLite%20v%c3%a0%20Python&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Tính D7 retention theo cohort bằng SQLite và Python</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/cover-v1-1200_hu_8eba4f445bc5ac48.webp" alt="Tính D7 retention theo cohort bằng SQLite và Python" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/cover-v1-1200_hu_c1a2fa6334f968b2.webp 480w, /site-images/posts/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/cover-v1-1200_hu_54a4642ce395a713.webp 768w, /site-images/posts/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/cover-v1-1200_hu_8eba4f445bc5ac48.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Tính D7 retention theo cohort bằng SQLite và Python
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-18 08:45:00 &#43;0700 &#43;07.">
+    18/12/2026
+  </span><span class="post-reading-time">
+    20 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Bạn mở một câu lạc bộ đọc sách. Mỗi sáng, bạn gửi cho thành viên mới một bài đọc ngắn. Đến tối ngày 9 tháng 12, sổ có mười người đăng ký. Bạn muốn biết sau một tuần còn bao nhiêu người quay lại đọc.</p>
+<p>Bạn phụ trách dữ liệu nói có hai người. Bạn lấy hai chia mười, được 20%. Một bạn khác mở bảng tính, lấy trung bình hai dòng và đọc to 25%. Còn câu SQL mình sắp chạy lại trả về <strong>33,33%</strong>. Lạ một điều là cả ba người đều chỉ đúng tên hai bạn đã quay lại.</p>
+<p>Mấu chốt nằm ở bốn người còn phải chờ. Với <strong>D7 retention theo ngày lịch</strong>, mình chỉ đếm một lần mỗi tài khoản có mở bài đúng ngày cách ngày đăng ký bảy ngày. Ở mẫu số, mình chỉ giữ những tài khoản đã qua trọn ngày cần quan sát và có dữ liệu đủ đến hết ngày ấy. Trong mười người, mới có sáu người đáp ứng điều kiện. Hai chia sáu mới là con số mình cần báo.</p>
+<p>Bạn có thể tự kiểm tra cả ba kết quả bằng cách kẻ mười ô lên giấy. Sau đó mình sẽ đưa chính mười ô ấy vào SQLite, thử thay ngày chốt và cuối cùng cho Python lần lượt bỏ bớt từng tổ hợp sự kiện để tìm lỗi.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#ghi-ngày-hẹn-vào-sổ-trước-khi-tìm-người-quay-lại">Ghi ngày hẹn vào sổ trước khi tìm người quay lại</a></li>
+        <li><a href="#đọc-năm-dòng-nhật-ký-mà-chỉ-đánh-hai-dấu-tích">Đọc năm dòng nhật ký mà chỉ đánh hai dấu tích</a>
+          <ul>
+            <li><a href="#hai-cách-tính-còn-lại-đo-điều-gì">Hai cách tính còn lại đo điều gì?</a></li>
+          </ul>
+        </li>
+        <li><a href="#bảy-ngày-trên-lịch-có-thể-ngắn-hơn-168-giờ">Bảy ngày trên lịch có thể ngắn hơn 168 giờ</a></li>
+        <li><a href="#đưa-mười-ô-trên-giấy-vào-sqlite">Đưa mười ô trên giấy vào SQLite</a>
+          <ul>
+            <li><a href="#chọn-một-ngày-làm-mốc-dừng">Chọn một ngày làm mốc dừng</a></li>
+            <li><a href="#theo-chân-d-qua-ba-bước">Theo chân D qua ba bước</a></li>
+          </ul>
+        </li>
+        <li><a href="#đọc-kết-quả-từ-trái-sang-phải">Đọc kết quả từ trái sang phải</a></li>
+        <li><a href="#cho-từng-lượt-đọc-biến-mất-rồi-kiểm-tra-lại">Cho từng lượt đọc biến mất rồi kiểm tra lại</a>
+          <ul>
+            <li><a href="#vì-sao-cùng-ngày-chốt-mà-lần-sau-ra-50">Vì sao cùng ngày chốt mà lần sau ra 50%?</a></li>
+          </ul>
+        </li>
+        <li><a href="#khi-sổ-đọc-dài-hơn-sổ-đăng-ký">Khi sổ đọc dài hơn sổ đăng ký</a></li>
+        <li><a href="#ghi-gì-vào-sổ-tối-0912">Ghi gì vào sổ tối 09/12?</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="ghi-ngày-hẹn-vào-sổ-trước-khi-tìm-người-quay-lại">Ghi ngày hẹn vào sổ trước khi tìm người quay lại<a class="anchor ms-1" href="#ghi-ngày-hẹn-vào-sổ-trước-khi-tìm-người-quay-lại"><i class="fas fa-link"></i></a></h2>
+<p>Mình dựng một câu lạc bộ có mười tài khoản, đặt tên từ A tới J. Mỗi người đăng ký đúng một lần. Khi một thành viên mở bài đọc, ứng dụng ghi một sự kiện vào nhật ký. Mình tạm coi mở bài là một lần đọc hợp lệ. Nếu câu lạc bộ muốn biết ai đọc hết bài, ta cần thu thập một tín hiệu khác.</p>
+<p>Trước khi mở nhật ký, bạn giúp mình điền ngày hẹn cho từng người. Ngày đăng ký là ngày số 0, viết gọn là D0. Bạn đăng ký ngày 1 tháng 12 thì hôm sau, ngày 2, là D1. Đếm tiếp đến D7, ngón tay sẽ dừng ở ngày 8 tháng 12. Để đỡ đếm nhầm, cứ tìm đúng thứ ấy trên hàng kế tiếp của tờ lịch tuần.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Tài khoản</th>
+					<th>Đăng ký</th>
+					<th>Ngày cần tìm lượt đọc</th>
+					<th>Đến hết 09/12 đã xem đủ chưa?</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>A, B, C, D</td>
+					<td>01/12</td>
+					<td>08/12</td>
+					<td>Đủ</td>
+			</tr>
+			<tr>
+					<td>E, F</td>
+					<td>02/12</td>
+					<td>09/12</td>
+					<td>Đủ</td>
+			</tr>
+			<tr>
+					<td>G, H, I</td>
+					<td>03/12</td>
+					<td>10/12</td>
+					<td>Chờ</td>
+			</tr>
+			<tr>
+					<td>J</td>
+					<td>04/12</td>
+					<td>11/12</td>
+					<td>Chờ</td>
+			</tr>
+	</tbody>
+</table>
+<p>Bốn dòng này là bốn <em>cohort</em>. Trong bài <a href="/blog/2024-02-16-cac-phuong-phap-phan-tich-du-lieu-lon/">các phương pháp phân tích dữ liệu lớn</a>, bạn đã gặp cách gom những người có chung một đặc điểm để theo dõi hành vi của họ. Đặc điểm mình chọn ở đây là ngày đăng ký theo giờ Việt Nam. Bạn có thể in luôn cột ngày cần tìm lên sổ, kể cả lúc chưa ai mở bài nào.</p>
+<p>Điều này cho mình một phép kiểm tra khá tiện. Giả sử máy ghi nhận lượt đọc bị ngắt và toàn bộ tệp sự kiện biến mất. Từ sổ đăng ký, mình vẫn biết sáu người đã qua ngày hẹn. Điều mình mất là bằng chứng để kết luận ai đã đọc. Nếu ngay cả danh sách sáu người cũng biến mất theo tệp sự kiện, rất có thể câu truy vấn đã bắt đầu từ nhầm bảng.</p>
+<h2 id="đọc-năm-dòng-nhật-ký-mà-chỉ-đánh-hai-dấu-tích">Đọc năm dòng nhật ký mà chỉ đánh hai dấu tích<a class="anchor ms-1" href="#đọc-năm-dòng-nhật-ký-mà-chỉ-đánh-hai-dấu-tích"><i class="fas fa-link"></i></a></h2>
+<p>Xét riêng nhóm đăng ký ngày 01/12. Mình mở nhật ký quanh ngày hẹn của nhóm này, với các mốc giờ đều đã đổi sang giờ Việt Nam.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Tài khoản</th>
+					<th>Lúc mở bài</th>
+					<th>Bạn sẽ đánh dấu gì?</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>A</td>
+					<td>08/12 lúc 00:05</td>
+					<td>Đánh dấu A</td>
+			</tr>
+			<tr>
+					<td>A</td>
+					<td>08/12 lúc 12:00</td>
+					<td>A đã có dấu</td>
+			</tr>
+			<tr>
+					<td>A</td>
+					<td>08/12 lúc 18:00</td>
+					<td>A vẫn chỉ có một dấu</td>
+			</tr>
+			<tr>
+					<td>C</td>
+					<td>08/12 lúc 23:59</td>
+					<td>Đánh dấu C</td>
+			</tr>
+			<tr>
+					<td>B</td>
+					<td>09/12 lúc 00:00</td>
+					<td>Đã sang D8 của B</td>
+			</tr>
+	</tbody>
+</table>
+<p>D không có dòng nào. Bạn vẫn phải để D trong sổ. Thành viên này đăng ký hợp lệ và đã có trọn ngày 08/12 để quay lại. Khi nhật ký ngày ấy đã đủ, D nhận số 0. B cũng nhận 0 dù bạn vừa nhìn thấy tên B trong tệp. Bạn ấy mở bài muộn hơn C đúng một phút, vừa đủ để rơi sang ngày khác.</p>
+<p>Chuyển sang E và F. Ngày hẹn của họ là 09/12. E đã mở bài từ chiều 08/12, tức D6. F đến sáng 10/12 mới đọc. Nếu đang đứng ở cuối ngày 09/12 thì ta thậm chí chưa biết đến lượt đọc ấy của F. Khi xem lại toàn bộ sổ sau này, sự kiện D8 vẫn không làm thay đổi câu trả lời cho D7. Cả E và F đều nhận 0.</p>
+<p>Đến G, H, I và J, mình đặt bút xuống. Ngày cần tìm của họ nằm sau ngày chốt. Nếu bạn đang dùng bảng tính, hãy thử viết một dấu hỏi vào bốn ô này thay vì điền số 0.</p>
+<p><img src="/images/posts/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/muoi-tai-khoan.svg" alt="Mười tài khoản theo bốn ngày đăng ký. A và C có giá trị 1, B D E F có giá trị 0. G H I J còn chờ nên chỉ sáu người nằm trong mẫu số." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Bạn chỉ cần đếm các ô phía trên vạch tím. Có hai ô xanh trong sáu ô đã có kết quả. Bốn dấu hỏi phía dưới chưa tham gia phép chia.</p>
+<p>Gọi $E$ là tập tài khoản đã đủ điều kiện quan sát, $|E|$ là số người trong tập ấy. Mỗi người $u$ có một giá trị $h_u$ bằng 1 nếu có ít nhất một lượt đọc đúng D7, bằng 0 nếu không có. Tỷ lệ cần tìm khi tập này có người là</p>
+$$
+R_7 = \frac{\sum_{u \in E} h_u}{|E|}.
+$$<p>Bạn thay lần lượt sáu số 1, 0, 1, 0, 0, 0 vào tử số. Cộng được 2, chia cho 6 rồi đổi sang phần trăm, ta có 33,33% sau khi làm tròn. Nếu chưa có ai đủ ngày, phép chia chưa xác định. Trong báo cáo mình để trống tỷ lệ và ghi rõ số người đủ ngày bằng 0.</p>
+<h3 id="hai-cách-tính-còn-lại-đo-điều-gì">Hai cách tính còn lại đo điều gì?<a class="anchor ms-1" href="#hai-cách-tính-còn-lại-đo-điều-gì"><i class="fas fa-link"></i></a></h3>
+<p>Con số 20% xuất hiện nếu cứ chia hai người quay lại cho cả mười người đã đăng ký. Thử tưởng tượng tối 09/12 có thêm 90 người tham gia câu lạc bộ. Theo cách chia ấy, tỷ lệ tụt ngay xuống 2% dù không một ai trong hai nhóm đã đủ ngày thay đổi hành vi. Một chương trình thu hút thành viên mới càng thành công thì báo cáo này trông càng đáng lo.</p>
+<p>Con số 25% có nguồn gốc thú vị hơn. Nhóm 01/12 có hai người trong bốn người quay lại, đạt 50%. Nhóm 02/12 có 0 trong 2, đạt 0%. Cho mỗi ngày đăng ký một lá phiếu như nhau thì trung bình là 25%. Bạn có thể dùng cách đó nếu muốn chọn ngẫu nhiên một trong hai ngày, rồi chọn ngẫu nhiên một người đăng ký trong ngày vừa chọn.</p>
+<p>Còn nếu bốc ngẫu nhiên một trong sáu thẻ thành viên đủ ngày, bạn có bốn thẻ thuộc nhóm đầu và hai thẻ thuộc nhóm sau. Hãy cộng số người quay lại của các nhóm, cộng số người đủ ngày của các nhóm, cuối cùng mới chia. Nhờ vậy, bạn cũng tránh được việc lấy các tỷ lệ đã làm tròn trên màn hình để tính tiếp.</p>
+<h2 id="bảy-ngày-trên-lịch-có-thể-ngắn-hơn-168-giờ">Bảy ngày trên lịch có thể ngắn hơn 168 giờ<a class="anchor ms-1" href="#bảy-ngày-trên-lịch-có-thể-ngắn-hơn-168-giờ"><i class="fas fa-link"></i></a></h2>
+<p>Mình giấu một chi tiết ở dòng đầu tiên. A đăng ký lúc 23:55 ngày 01/12. Đến 00:05 ngày 08/12, A đã mở bài. Bạn thử đoán đã qua bao nhiêu giờ.</p>
+<p>Từ 23:55 ngày 01/12 đến 23:55 ngày 07/12 là sáu ngày tròn, tức 144 giờ. Thêm mười phút là tới lượt đọc của A. Trên lịch đã nhảy bảy lần qua nửa đêm, còn đồng hồ mới đi được 144 giờ 10 phút.</p>
+<p><img src="/images/posts/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/hai-cua-so.svg" alt="D7 lịch của A kéo dài từ đầu ngày 08/12 đến đầu ngày 09/12. Cửa sổ tính theo giờ bắt đầu lúc 23:55 ngày 08/12. Lượt đọc lúc 00:05 chỉ nằm trong khoảng đầu." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Nhìn hai chấm màu cam ở cùng vị trí. Hàng trên đã bắt đầu tính, hàng dưới còn phải chờ gần một ngày. Cả hai lượt đọc lúc trưa và chiều của A cũng xảy ra trước 23:55.</p>
+<p>Nếu sản phẩm muốn biết điều gì xảy ra từ lúc đủ 168 giờ đến trước lúc đủ 192 giờ kể từ khi đăng ký, cả ba lượt của A đều nằm ngoài khoảng đó. B lại là một trường hợp ngược chiều. B đăng ký lúc 09:00 ngày 01/12, đọc lúc 00:00 ngày 09/12, tức sau 183 giờ. B được tính theo đồng hồ và bị loại theo lịch. Hai người có thể đổi chỗ mà tổng số người quay lại của nhóm vẫn y nguyên.</p>
+<p><a href="https://www.amplitude.com/docs/analytics/charts/retention-analysis/retention-analysis-time" target="_blank" rel="noopener noreferrer">Tài liệu về thời gian trong báo cáo retention của Amplitude</a> phân biệt ngày lịch và cửa sổ 24 giờ. Trong câu lạc bộ này, mọi người nhận bài theo cùng lịch phát hành nên mình dùng ngày lịch. Mình cũng chỉ xét đúng D7. Nếu bạn hỏi “từ D7 trở đi có lần nào quay lại không?”, bạn vừa cho B thêm cơ hội và cần chốt cả ngày kết thúc tìm kiếm để so các nhóm có cùng thời gian theo dõi.</p>
+<h2 id="đưa-mười-ô-trên-giấy-vào-sqlite">Đưa mười ô trên giấy vào SQLite<a class="anchor ms-1" href="#đưa-mười-ô-trên-giấy-vào-sqlite"><i class="fas fa-link"></i></a></h2>
+<p>Mình lưu hai loại thông tin riêng. Bảng <code>signup</code> chứa một dòng cho mỗi tài khoản, có mã <code>uid</code> và thời điểm đăng ký <code>ts</code>. Bảng <code>reading</code> giữ nguyên từng lượt mở bài. Nhờ vậy nếu mai bạn hỏi “một người thường mở lại bài mấy lần?”, mình vẫn còn đủ ba dòng của A.</p>
+<p>Có một cái bẫy nhỏ khi đưa dữ liệu vào máy. B mở bài lúc nửa đêm ngày 09/12 ở Việt Nam. Máy chủ lưu thời điểm ấy theo giờ UTC, tức 17 giờ ngày 08/12. Nếu lấy mười ký tự đầu của chuỗi thời gian, bạn sẽ ghi cho B một lượt đọc đúng D7. Mắt nhìn thấy ngày 08/12 rất hợp lý, truy vấn chạy bình thường, chẳng có thông báo lỗi nào cả.</p>
+<p>Vì vậy mình cố tình cho hàm <code>utc</code> nhận giờ trên đồng hồ của câu lạc bộ, đổi sang UTC rồi mới ghi vào bảng. Bạn có thể in <code>reads[3]</code> để thấy đuôi <code>+00:00</code>. Lúc truy vấn, SQLite đọc thời điểm đó, dịch thêm bảy giờ rồi lấy ngày bằng <code>date</code>. Mình làm như vậy ở cả hai bảng. Nếu đầu vào đã là giờ Việt Nam mà thiếu thông tin múi giờ, cộng thêm bảy giờ lần nữa sẽ làm một số lượt buổi tối nhảy sang hôm sau.</p>
+<h3 id="chọn-một-ngày-làm-mốc-dừng">Chọn một ngày làm mốc dừng<a class="anchor ms-1" href="#chọn-một-ngày-làm-mốc-dừng"><i class="fas fa-link"></i></a></h3>
+<p>Tham số <code>cut</code> là ngày đầu tiên mình <strong>chưa</strong> đưa vào báo cáo. Ví dụ, với dữ liệu đã đầy đủ đến hết 09/12, mình truyền chuỗi <code>2026-12-10</code>. Mọi ngày hẹn nhỏ hơn mốc đó đều đã khép lại. Cách viết này cũng dùng được nếu đồng hồ của ứng dụng ghi đến phần nghìn giây. Bạn không cần đoán số chữ số phải gõ sau 23:59:59.</p>
+<p>Hãy thử đứng ở trưa 10/12. G đã đọc từ tám giờ sáng, H đến chín giờ tối mới mở bài. Nếu chỉ đưa G vào vì mình đã biết chắc kết quả của G, bạn sẽ ưu tiên những người đọc sớm. Nếu đưa cả nhóm vào và ghi H bằng 0, đến tối bạn lại phải sửa. Mình chờ đến khi thu đủ ngày rồi mới đưa cả ba người vào cùng lúc.</p>
+<p>Bạn có thể chép đoạn dưới vào một tệp Python và chạy ngay. Mình chạy với Python 3.12.13 và SQLite 3.53.1. Cơ sở dữ liệu nằm trong bộ nhớ, mười lượt đọc do mình dựng sẵn bao gồm cả những ngày sau mốc chốt để bạn thử lùi ngày báo cáo.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">import</span> <span class="nn">sqlite3</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">datetime</span> <span class="kn">import</span> <span class="n">date</span><span class="p">,</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span><span class="p">,</span> <span class="n">timezone</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="n">vn</span> <span class="o">=</span> <span class="n">timezone</span><span class="p">(</span><span class="n">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="mi">7</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="k">def</span> <span class="nf">utc</span><span class="p">(</span><span class="n">day</span><span class="p">,</span> <span class="n">hour</span><span class="o">=</span><span class="mi">9</span><span class="p">,</span> <span class="n">minute</span><span class="o">=</span><span class="mi">0</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="n">t</span> <span class="o">=</span> <span class="n">datetime</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="n">day</span><span class="p">,</span> <span class="n">hour</span><span class="p">,</span> <span class="n">minute</span><span class="p">,</span> <span class="n">tzinfo</span><span class="o">=</span><span class="n">vn</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="k">return</span> <span class="n">t</span><span class="o">.</span><span class="n">astimezone</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">)</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="n">starts</span> <span class="o">=</span> <span class="p">{</span><span class="n">u</span><span class="p">:</span> <span class="n">utc</span><span class="p">(</span><span class="n">day</span><span class="p">)</span> <span class="k">for</span> <span class="n">u</span><span class="p">,</span> <span class="n">day</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="s2">&#34;ABCDEFGHIJ&#34;</span><span class="p">,</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">1</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">2</span><span class="p">,</span><span class="mi">3</span><span class="p">,</span><span class="mi">3</span><span class="p">,</span><span class="mi">3</span><span class="p">,</span><span class="mi">4</span><span class="p">])}</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="n">starts</span><span class="p">[</span><span class="s2">&#34;A&#34;</span><span class="p">]</span> <span class="o">=</span> <span class="n">utc</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">23</span><span class="p">,</span> <span class="mi">55</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl"><span class="n">reads</span> <span class="o">=</span> <span class="p">[</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">    <span class="p">(</span><span class="s2">&#34;A&#34;</span><span class="p">,</span> <span class="n">utc</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">)),</span> <span class="p">(</span><span class="s2">&#34;A&#34;</span><span class="p">,</span> <span class="n">utc</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">12</span><span class="p">)),</span> <span class="p">(</span><span class="s2">&#34;A&#34;</span><span class="p">,</span> <span class="n">utc</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">18</span><span class="p">)),</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">    <span class="p">(</span><span class="s2">&#34;B&#34;</span><span class="p">,</span> <span class="n">utc</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">0</span><span class="p">)),</span> <span class="p">(</span><span class="s2">&#34;C&#34;</span><span class="p">,</span> <span class="n">utc</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">23</span><span class="p">,</span> <span class="mi">59</span><span class="p">)),</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">    <span class="p">(</span><span class="s2">&#34;E&#34;</span><span class="p">,</span> <span class="n">utc</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">15</span><span class="p">)),</span> <span class="p">(</span><span class="s2">&#34;F&#34;</span><span class="p">,</span> <span class="n">utc</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">)),</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">    <span class="p">(</span><span class="s2">&#34;G&#34;</span><span class="p">,</span> <span class="n">utc</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">8</span><span class="p">)),</span> <span class="p">(</span><span class="s2">&#34;H&#34;</span><span class="p">,</span> <span class="n">utc</span><span class="p">(</span><span class="mi">10</span><span class="p">,</span> <span class="mi">21</span><span class="p">)),</span> <span class="p">(</span><span class="s2">&#34;J&#34;</span><span class="p">,</span> <span class="n">utc</span><span class="p">(</span><span class="mi">11</span><span class="p">,</span> <span class="mi">9</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl"><span class="p">]</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">
+</span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="n">db</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">&#34;:memory:&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">executescript</span><span class="p">(</span><span class="s2">&#34;&#34;&#34;
+</span></span></span><span class="line"><span class="ln">21</span><span class="cl"><span class="s2">CREATE TABLE signup(uid TEXT PRIMARY KEY NOT NULL, ts TEXT NOT NULL);
+</span></span></span><span class="line"><span class="ln">22</span><span class="cl"><span class="s2">CREATE TABLE reading(uid TEXT NOT NULL, ts TEXT NOT NULL);
+</span></span></span><span class="line"><span class="ln">23</span><span class="cl"><span class="s2">CREATE INDEX by_day ON reading(uid, date(ts, &#39;+7 hours&#39;));
+</span></span></span><span class="line"><span class="ln">24</span><span class="cl"><span class="s2">&#34;&#34;&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">executemany</span><span class="p">(</span><span class="s2">&#34;INSERT INTO signup VALUES (?, ?)&#34;</span><span class="p">,</span> <span class="n">starts</span><span class="o">.</span><span class="n">items</span><span class="p">())</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">executemany</span><span class="p">(</span><span class="s2">&#34;INSERT INTO reading VALUES (?, ?)&#34;</span><span class="p">,</span> <span class="n">reads</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">
+</span></span><span class="line"><span class="ln">28</span><span class="cl"><span class="n">flags</span> <span class="o">=</span> <span class="s2">&#34;&#34;&#34;
+</span></span></span><span class="line"><span class="ln">29</span><span class="cl"><span class="s2">WITH cohort AS (
+</span></span></span><span class="line"><span class="ln">30</span><span class="cl"><span class="s2">  SELECT uid, date(ts, &#39;+7 hours&#39;) AS d0 FROM signup
+</span></span></span><span class="line"><span class="ln">31</span><span class="cl"><span class="s2">), target AS (
+</span></span></span><span class="line"><span class="ln">32</span><span class="cl"><span class="s2">  SELECT uid, d0, date(d0, &#39;+7 days&#39;) AS d7 FROM cohort
+</span></span></span><span class="line"><span class="ln">33</span><span class="cl"><span class="s2">), marked AS (
+</span></span></span><span class="line"><span class="ln">34</span><span class="cl"><span class="s2">  SELECT t.uid, t.d0, t.d7,
+</span></span></span><span class="line"><span class="ln">35</span><span class="cl"><span class="s2">    CASE WHEN t.d7 &lt; :cut THEN EXISTS (
+</span></span></span><span class="line"><span class="ln">36</span><span class="cl"><span class="s2">      SELECT 1 FROM reading AS r
+</span></span></span><span class="line"><span class="ln">37</span><span class="cl"><span class="s2">      WHERE r.uid = t.uid AND date(r.ts, &#39;+7 hours&#39;) = t.d7
+</span></span></span><span class="line"><span class="ln">38</span><span class="cl"><span class="s2">    ) END AS hit
+</span></span></span><span class="line"><span class="ln">39</span><span class="cl"><span class="s2">  FROM target AS t WHERE t.d0 &lt; :cut
+</span></span></span><span class="line"><span class="ln">40</span><span class="cl"><span class="s2">)
+</span></span></span><span class="line"><span class="ln">41</span><span class="cl"><span class="s2">&#34;&#34;&#34;</span>
+</span></span><span class="line"><span class="ln">42</span><span class="cl"><span class="n">summary</span> <span class="o">=</span> <span class="s2">&#34;&#34;&#34;
+</span></span></span><span class="line"><span class="ln">43</span><span class="cl"><span class="s2">SELECT count(hit), sum(hit), round(100.0 * avg(hit), 2)
+</span></span></span><span class="line"><span class="ln">44</span><span class="cl"><span class="s2">FROM marked
+</span></span></span><span class="line"><span class="ln">45</span><span class="cl"><span class="s2">&#34;&#34;&#34;</span>
+</span></span><span class="line"><span class="ln">46</span><span class="cl">
+</span></span><span class="line"><span class="ln">47</span><span class="cl"><span class="k">def</span> <span class="nf">report</span><span class="p">(</span><span class="n">cut</span><span class="p">,</span> <span class="n">suffix</span><span class="o">=</span><span class="n">summary</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">48</span><span class="cl">    <span class="k">return</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">flags</span> <span class="o">+</span> <span class="n">suffix</span><span class="p">,</span> <span class="p">{</span><span class="s2">&#34;cut&#34;</span><span class="p">:</span> <span class="n">cut</span><span class="p">})</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">49</span><span class="cl">
+</span></span><span class="line"><span class="ln">50</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="p">(</span><span class="s2">&#34;2026-12-10&#34;</span><span class="p">,</span> <span class="s2">&#34;&#34;&#34;
+</span></span></span><span class="line"><span class="ln">51</span><span class="cl"><span class="s2">SELECT d0, count(*), count(hit), sum(hit), round(100.0 * avg(hit), 2)
+</span></span></span><span class="line"><span class="ln">52</span><span class="cl"><span class="s2">FROM marked GROUP BY d0 ORDER BY d0
+</span></span></span><span class="line"><span class="ln">53</span><span class="cl"><span class="s2">&#34;&#34;&#34;</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">54</span><span class="cl"><span class="k">for</span> <span class="n">day</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">13</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">55</span><span class="cl">    <span class="n">cut</span> <span class="o">=</span> <span class="n">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="n">day</span><span class="p">)</span><span class="o">.</span><span class="n">isoformat</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">56</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">cut</span><span class="p">,</span> <span class="n">report</span><span class="p">(</span><span class="n">cut</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+</span></span></code></pre></div><h3 id="theo-chân-d-qua-ba-bước">Theo chân D qua ba bước<a class="anchor ms-1" href="#theo-chân-d-qua-ba-bước"><i class="fas fa-link"></i></a></h3>
+<p>Đoạn bắt đầu bằng <code>WITH</code> đặt tên cho ba kết quả trung gian. Bạn đọc từ trên xuống sẽ thấy mỗi bước thêm một thông tin vào tấm thẻ của D.</p>
+<ol>
+<li><code>cohort</code> lấy ngày địa phương từ thời điểm đăng ký. Thẻ của D có ngày 01/12.</li>
+<li><code>target</code> cộng bảy ngày vào ngày vừa lấy. Trên thẻ bây giờ còn có ngày hẹn 08/12. Đến đây ta vẫn chưa cần mở bảng lượt đọc.</li>
+<li><code>marked</code> thấy 08/12 đứng trước mốc 10/12 nên cho phép tra sổ. <code>EXISTS</code> tìm một dòng có cả mã D lẫn ngày 08/12. Không tìm thấy, nó ghi 0 lên thẻ. D vẫn ngồi nguyên trong danh sách.</li>
+</ol>
+<p>Với A, phép thử <code>EXISTS</code> trả về 1 ngay khi có một dòng phù hợp. Bạn thử hình dung mình nối mỗi thẻ với tất cả lượt đọc đúng ngày bằng <code>LEFT JOIN</code>. Thẻ A sẽ bị sao thành ba bản. Chỉ riêng nhóm đầu đã có sáu dòng sau khi nối, bốn dòng có lượt đọc và hai dòng trống của B và D. Lấy bốn chia sáu sẽ cho khoảng 66,67%, trong khi đếm thẻ gốc cho 50%. Nếu muốn dùng phép nối, bạn có thể gom trước thành các cặp tài khoản và ngày đọc duy nhất.</p>
+<p>Còn với G, điều kiện trong <code>CASE</code> chưa đạt. Mình bỏ trống nhánh <code>ELSE</code> có chủ ý để SQLite trả về <code>NULL</code>. Trong Python bạn sẽ thấy giá trị ấy dưới tên <code>None</code>. Chi tiết nhỏ này cho phép dùng cùng một bảng để trả lời cả câu hỏi về số người đăng ký lẫn câu hỏi về tỷ lệ quay lại.</p>
+<h2 id="đọc-kết-quả-từ-trái-sang-phải">Đọc kết quả từ trái sang phải<a class="anchor ms-1" href="#đọc-kết-quả-từ-trái-sang-phải"><i class="fas fa-link"></i></a></h2>
+<p>Đây là kết quả lần chạy của mình. Mình ngắt dòng danh sách đầu tiên cho dễ đọc trên điện thoại.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">[(&#39;2026-12-01&#39;, 4, 4, 2, 50.0),
+</span></span><span class="line"><span class="ln">2</span><span class="cl"> (&#39;2026-12-02&#39;, 2, 2, 0, 0.0),
+</span></span><span class="line"><span class="ln">3</span><span class="cl"> (&#39;2026-12-03&#39;, 3, 0, None, None),
+</span></span><span class="line"><span class="ln">4</span><span class="cl"> (&#39;2026-12-04&#39;, 1, 0, None, None)]
+</span></span><span class="line"><span class="ln">5</span><span class="cl">2026-12-08 (0, None, None)
+</span></span><span class="line"><span class="ln">6</span><span class="cl">2026-12-09 (4, 2, 50.0)
+</span></span><span class="line"><span class="ln">7</span><span class="cl">2026-12-10 (6, 2, 33.33)
+</span></span><span class="line"><span class="ln">8</span><span class="cl">2026-12-11 (9, 4, 44.44)
+</span></span><span class="line"><span class="ln">9</span><span class="cl">2026-12-12 (10, 5, 50.0)
+</span></span></code></pre></div><p>Bạn hãy nhìn dòng thứ ba trong ngoặc vuông. Sau ngày 03/12 là số 3 do <code>count(*)</code> đếm mọi thẻ đăng ký. Tiếp theo là số 0 do <code>count(hit)</code> chỉ đếm những thẻ đã có giá trị. Tổng <code>sum(hit)</code> và trung bình <code>avg(hit)</code> cùng bỏ qua các ô trống. Khi chẳng có ô nào mang số, cả hai phép tính đều trả về <code>NULL</code>.</p>
+<p>So với dòng ngay phía trên, bạn thấy khác biệt rất rõ. Hai số 0 của E và F đều được tham gia phép tính trung bình. Vì thế nhóm ngày 02/12 có tỷ lệ 0%, còn nhóm ngày 03/12 thì nên hiện chữ “đang chờ”. Nếu công cụ vẽ biểu đồ tự thay mọi ô trống bằng số 0, đường biểu diễn ở cuối tháng có thể lao xuống rất đẹp mắt, đúng vào đoạn mình chưa biết gì cả.</p>
+<p>Năm dòng sau cho thấy toàn câu lạc bộ khi mình dịch ngày chốt. Trong ngoặc lần lượt là số người đủ ngày, số quay lại và tỷ lệ phần trăm. Bạn thử che dòng ứng với mốc 11/12 rồi tính trước. Mình vừa có thêm G, H và I. Hai người đầu quay lại, người cuối không. Sáu người cũ cộng ba thành chín. Hai dấu tích cũ cộng hai thành bốn. Chia bốn cho chín rồi làm tròn được 44,44%.</p>
+<p>Vậy từ 33,33% lên 44,44% có phải nhờ bài đọc sáng nay hay hơn? Bạn lật lại thẻ của sáu người cũ sẽ thấy không một ô nào thay đổi. Mình vừa trộn vào một nhóm mới có tỷ lệ cao hơn. Để đánh giá một thay đổi trong cách gửi bài, trước hết cần biết ai nhận cách gửi nào và họ có được phân nhóm theo cùng một quy tắc hay không. Riêng dãy năm con số này chưa trả lời được câu hỏi ấy.</p>
+<h2 id="cho-từng-lượt-đọc-biến-mất-rồi-kiểm-tra-lại">Cho từng lượt đọc biến mất rồi kiểm tra lại<a class="anchor ms-1" href="#cho-từng-lượt-đọc-biến-mất-rồi-kiểm-tra-lại"><i class="fas fa-link"></i></a></h2>
+<p>Mình muốn thử xem câu SQL có tình cờ đúng với cuốn sổ này không. Chẳng hạn, xóa lượt đọc lúc trưa của A thì kết quả phải giữ nguyên. Xóa nốt hai lượt còn lại của A, số người quay lại giảm một, số người đủ ngày vẫn là sáu. Nếu xóa hết lượt của cả câu lạc bộ, mình muốn thấy D vẫn có mặt dù chẳng còn dòng nào để nối.</p>
+<p>Với mười lượt đọc, mình có thể thử hết. Hãy coi mỗi lượt là một công tắc. Công tắc đầu có hai vị trí, thêm công tắc thứ hai ta có bốn cách bật tắt. Cứ gấp đôi như vậy đến công tắc thứ mười, mình được 1.024 cuốn sổ khác nhau. Trong Python, mình dùng từng chữ số nhị phân của <code>mask</code> để biểu diễn một công tắc.</p>
+<p>Lần này mình viết cách tra sổ bằng Python. Mình đổi giờ bằng <code>astimezone</code>, đặt từng cặp mã và ngày vào một tập hợp, sau đó tra từng tấm thẻ. So cả bảng kết quả theo mã sẽ bắt được trường hợp A và B đổi vai mà phép so tổng bỏ sót.</p>
+<p>Bạn nối đoạn này vào cuối tệp vừa chạy, giữ nguyên kết nối trong bộ nhớ. Chạy Python ở chế độ thông thường để các lệnh <code>assert</code> có hiệu lực. Đoạn xóa dòng bên dưới chỉ dùng với bảng thử nghiệm trong bộ nhớ vừa tạo.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="k">def</span> <span class="nf">local</span><span class="p">(</span><span class="n">ts</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">    <span class="k">return</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromisoformat</span><span class="p">(</span><span class="n">ts</span><span class="p">)</span><span class="o">.</span><span class="n">astimezone</span><span class="p">(</span><span class="n">vn</span><span class="p">)</span><span class="o">.</span><span class="n">date</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="k">def</span> <span class="nf">reference</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">cut</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">    <span class="n">seen</span> <span class="o">=</span> <span class="p">{(</span><span class="n">u</span><span class="p">,</span> <span class="n">local</span><span class="p">(</span><span class="n">t</span><span class="p">))</span> <span class="k">for</span> <span class="n">u</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">events</span><span class="p">}</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="n">expected</span> <span class="o">=</span> <span class="p">{}</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="k">for</span> <span class="n">u</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">starts</span><span class="o">.</span><span class="n">items</span><span class="p">():</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">        <span class="n">d0</span> <span class="o">=</span> <span class="n">local</span><span class="p">(</span><span class="n">t</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">        <span class="k">if</span> <span class="n">d0</span> <span class="o">&gt;=</span> <span class="n">cut</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">            <span class="k">continue</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">        <span class="n">target</span> <span class="o">=</span> <span class="n">d0</span> <span class="o">+</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="mi">7</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">        <span class="n">expected</span><span class="p">[</span><span class="n">u</span><span class="p">]</span> <span class="o">=</span> <span class="nb">int</span><span class="p">((</span><span class="n">u</span><span class="p">,</span> <span class="n">target</span><span class="p">)</span> <span class="ow">in</span> <span class="n">seen</span><span class="p">)</span> <span class="k">if</span> <span class="n">target</span> <span class="o">&lt;</span> <span class="n">cut</span> <span class="k">else</span> <span class="kc">None</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">    <span class="k">return</span> <span class="n">expected</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">
+</span></span><span class="line"><span class="ln">15</span><span class="cl"><span class="n">checks</span> <span class="o">=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl"><span class="k">for</span> <span class="n">mask</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="nb">len</span><span class="p">(</span><span class="n">reads</span><span class="p">)):</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">    <span class="n">events</span> <span class="o">=</span> <span class="p">[</span><span class="n">row</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">row</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">reads</span><span class="p">)</span> <span class="k">if</span> <span class="n">mask</span> <span class="o">&amp;</span> <span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="n">i</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">    <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;DELETE FROM reading&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">    <span class="n">db</span><span class="o">.</span><span class="n">executemany</span><span class="p">(</span><span class="s2">&#34;INSERT INTO reading VALUES (?, ?)&#34;</span><span class="p">,</span> <span class="n">events</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">    <span class="k">for</span> <span class="n">day</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">13</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">        <span class="n">cut</span> <span class="o">=</span> <span class="n">date</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="n">day</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">        <span class="n">got</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">report</span><span class="p">(</span><span class="n">cut</span><span class="o">.</span><span class="n">isoformat</span><span class="p">(),</span> <span class="s2">&#34;SELECT uid, hit FROM marked&#34;</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">        <span class="k">assert</span> <span class="n">got</span> <span class="o">==</span> <span class="n">reference</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">cut</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">        <span class="n">checks</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">
+</span></span><span class="line"><span class="ln">26</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;checks&#34;</span><span class="p">,</span> <span class="n">checks</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="p">(</span><span class="s2">&#34;2026-12-10&#34;</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;INSERT INTO reading VALUES (?, ?)&#34;</span><span class="p">,</span> <span class="p">(</span><span class="s2">&#34;D&#34;</span><span class="p">,</span> <span class="n">utc</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">17</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">report</span><span class="p">(</span><span class="s2">&#34;2026-12-10&#34;</span><span class="p">)[</span><span class="mi">0</span><span class="p">])</span>
+</span></span></code></pre></div><p>Ba dòng in thêm của mình là</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">checks 5120
+</span></span><span class="line"><span class="ln">2</span><span class="cl">(6, 2, 33.33)
+</span></span><span class="line"><span class="ln">3</span><span class="cl">(6, 3, 50.0)
+</span></span></code></pre></div><p>Cả 1.024 cách chọn lượt đọc đều khớp ở năm ngày chốt. Con số 5.120 cho biết số lần đối chiếu hai bảng kết quả trên cùng mười tài khoản. Cách thử này giữ nguyên ngày đăng ký, múi giờ và tập thời điểm có thể xuất hiện. Nếu đổi sản phẩm sang một thị trường có chuyển giờ mùa hè, mình sẽ phải chọn múi giờ theo vùng, tính ngày địa phương trước và bổ sung các lượt đọc sát lúc đổi giờ. Phép cộng cố định bảy giờ ở đây chỉ phục vụ cuốn lịch Việt Nam của ví dụ.</p>
+<h3 id="vì-sao-cùng-ngày-chốt-mà-lần-sau-ra-50">Vì sao cùng ngày chốt mà lần sau ra 50%?<a class="anchor ms-1" href="#vì-sao-cùng-ngày-chốt-mà-lần-sau-ra-50"><i class="fas fa-link"></i></a></h3>
+<p>Ở vòng cuối, mọi công tắc đều bật nên mình có lại sổ gốc. Bây giờ giả sử điện thoại của D mất mạng. D có đọc lúc 17 giờ ngày 08/12, nhưng đến ngày 11/12 máy mới gửi sự kiện về. Mình mô phỏng bằng cách chèn thêm đúng dòng ấy sau khi in báo cáo lần đầu.</p>
+<p>Ngày chốt vẫn là 10/12. Ngày đọc của D hợp lệ. Có thêm một dấu tích trên sáu thẻ, tỷ lệ thành 50%. Câu SQL đã trả lời chính xác theo sổ vừa được bổ sung. Điều mình phải sửa là lời khẳng định ban đầu rằng sổ đã đủ.</p>
+<p>Nếu bạn cần trả lời “sáng ngày 10, người phụ trách đã nhìn thấy gì?”, hai cột trong bảng <code>reading</code> không đủ. Cần lưu cả thời điểm hệ thống tiếp nhận sự kiện và giới hạn bản ghi theo thời điểm lập báo cáo. Nếu dữ liệu còn có thể bị sửa hoặc xóa, hãy giữ phiên bản dữ liệu hoặc lưu lại báo cáo đã phát hành. Chỉ nhìn thời gian một người mở bài, mình không suy ra được lúc máy chủ nhận tin.</p>
+<p>Bạn có thể xem thêm cách <a href="/blog/2026-12-06-tach-phien-truy-cap-tu-log-den-muon-bang-sqlite/">tách phiên truy cập khi log đến muộn bằng SQLite</a> để thấy một lượt đến trễ còn có thể nối hai phiên tưởng như tách rời.</p>
+<p>Một kiểm tra hữu ích trước giờ gửi báo cáo là đối chiếu danh sách nguồn phải gửi dữ liệu với các nguồn đã hoàn tất. Nếu ứng dụng Android còn thiếu cả ngày 08/12, một dòng lúc 00:01 ngày 09/12 từ trình duyệt chẳng giúp xác nhận gì cho Android. Mình sẽ giữ mốc chốt ở ngày còn thiếu và ghi rõ lý do, rồi tính lại khi đã bổ sung xong.</p>
+<h2 id="khi-sổ-đọc-dài-hơn-sổ-đăng-ký">Khi sổ đọc dài hơn sổ đăng ký<a class="anchor ms-1" href="#khi-sổ-đọc-dài-hơn-sổ-đăng-ký"><i class="fas fa-link"></i></a></h2>
+<p>Bạn có thể thắc mắc tại sao mình tạo chỉ mục <code>by_day</code> cho có mười dòng. Đó là để thử xem SQLite đi tìm lượt đọc như thế nào. Bạn chạy tiếp đoạn này rồi đóng kết nối.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln">1</span><span class="cl"><span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;EXPLAIN QUERY PLAN &#34;</span> <span class="o">+</span> <span class="n">flags</span> <span class="o">+</span> <span class="n">summary</span><span class="p">,</span>
+</span></span><span class="line"><span class="ln">2</span><span class="cl">                      <span class="p">{</span><span class="s2">&#34;cut&#34;</span><span class="p">:</span> <span class="s2">&#34;2026-12-10&#34;</span><span class="p">}):</span>
+</span></span><span class="line"><span class="ln">3</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">4</span><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span></span></code></pre></div><p>Ở lần chạy của mình, SQLite quét bảng đăng ký bằng <code>SCAN signup</code>. Với lượt đọc, mình thấy dòng <code>SEARCH r USING COVERING INDEX by_day (uid=? AND &lt;expr&gt;=?)</code> xuất hiện ba lần trong kế hoạch. Hai chỗ trống tương ứng với mã tài khoản và ngày cần tra. Một lần viết <code>hit</code> trong phần định nghĩa không đảm bảo máy chỉ tra đúng một lần khi mình dùng cột ấy trong ba phép tổng hợp.</p>
+<p>Chỉ mục lưu cả kết quả của biểu thức lấy ngày. Mình cố ý viết biểu thức đó giống nhau lúc tạo chỉ mục và lúc tìm kiếm. Nếu bạn thay bằng một cách cắt chuỗi cho ra cùng ngày trên dữ liệu thử, hãy xem lại kế hoạch. SQLite có thể không nhận ra hai cách viết tương đương. Chỉ mục còn tốn chỗ và phải cập nhật khi ghi thêm lượt đọc. Mười dòng này cho mình biết máy chọn đường tra nào, chưa đủ để kết luận tiết kiệm được bao nhiêu thời gian.</p>
+<h2 id="ghi-gì-vào-sổ-tối-0912">Ghi gì vào sổ tối 09/12?<a class="anchor ms-1" href="#ghi-gì-vào-sổ-tối-0912"><i class="fas fa-link"></i></a></h2>
+<p>Mình sẽ gửi cho câu lạc bộ một dòng ngắn gọn. <strong>Đến hết 09/12 theo giờ Việt Nam, 2 trong 6 thành viên đã qua trọn D7 có mở bài đúng ngày hẹn, đạt 33,33%. Bốn người còn chờ.</strong> Nếu sau đó nhận lượt đọc muộn của D, mình ghi ngày cập nhật bên cạnh kết quả mới để người giữ bản cũ biết vì sao con số khác đi.</p>
+<p>Còn nếu bạn chỉ có một phút để kiểm tra bảng của mình, hãy tìm D trước. Người chẳng có lấy một dòng trong nhật ký lại giúp ta biết mình đã đếm đủ những người đáng lẽ có thể quay lại hay chưa.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li><a href="https://www.sqlite.org/lang_datefunc.html" target="_blank" rel="noopener noreferrer">SQLite giải thích cách đọc thời điểm và áp dụng các phép dịch ngày giờ</a></li>
+<li><a href="https://www.sqlite.org/lang_expr.html" target="_blank" rel="noopener noreferrer">Cách SQLite đánh giá CASE và EXISTS</a></li>
+<li><a href="https://www.sqlite.org/lang_aggfunc.html" target="_blank" rel="noopener noreferrer">Cách count, sum và avg xử lý giá trị NULL</a></li>
+<li><a href="https://www.sqlite.org/expridx.html" target="_blank" rel="noopener noreferrer">Điều kiện để SQLite dùng chỉ mục trên biểu thức</a></li>
+<li><a href="https://www.sqlite.org/eqp.html" target="_blank" rel="noopener noreferrer">Đọc kết quả EXPLAIN QUERY PLAN</a></li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-17-nghich-ly-simpson-so-sanh-do-chinh-xac-mo-hinh-bang-python/">Nghịch lý Simpson khi so sánh độ chính xác của hai mô hình bằng Python
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-17-nghich-ly-simpson-so-sanh-do-chinh-xac-mo-hinh-bang-python/">Nghịch lý Simpson khi so sánh độ chính xác của hai mô hình bằng Python
+</a>
+          <span class="float-end post-date">17/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/">Tính NDCG@K bằng Python khi kết quả tìm kiếm đồng điểm
+</a>
+          <span class="float-end post-date">16/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/">Chống ghi trùng sự kiện khi retry bằng SQLite và Python
+</a>
+          <span class="float-end post-date">15/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/">Split conformal prediction cho hồi quy bằng Python — vì sao cần thêm một đơn hàng?
+</a>
+          <span class="float-end post-date">14/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-13-lay-mau-theo-trace-hay-tung-span-kiem-chung-bang-python/">Lấy mẫu theo trace hay theo từng span? Đếm những đường đi còn nguyên bằng Python
+</a>
+          <span class="float-end post-date">13/12/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/">Tính D7 retention theo cohort bằng SQLite và Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-17-nghich-ly-simpson-so-sanh-do-chinh-xac-mo-hinh-bang-python/">Nghịch lý Simpson khi so sánh độ chính xác của hai mô hình bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/">Tính NDCG@K bằng Python khi kết quả tìm kiếm đồng điểm
+</a>
+      </li><li>
+        <a href="/blog/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/">Chống ghi trùng sự kiện khi retry bằng SQLite và Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-14-split-conformal-prediction-khoang-du-doan-hoi-quy-python/">Split conformal prediction cho hồi quy bằng Python — vì sao cần thêm một đơn hàng?
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">52</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge rounded post-taxonomy" title="Data Engineering">
+            Data Engineering<span class="badge badge-sm text-white bg-accent ms-1">26</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
+            Llm<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
