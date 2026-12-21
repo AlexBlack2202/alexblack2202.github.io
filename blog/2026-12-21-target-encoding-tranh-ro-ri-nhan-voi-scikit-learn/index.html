@@ -1,0 +1,727 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Target Encoding với scikit-learn làm rò rỉ nhãn thế nào? - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Dùng Target Encoding trong scikit-learn để mã hóa tuyến giao hàng. Tính tay trên tám đơn và so sánh fit_transform với fit rồi transform để tránh rò rỉ nhãn." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Target Encoding với scikit-learn làm rò rỉ nhãn thế nào?">
+<meta property="og:description" content="Dùng Target Encoding trong scikit-learn để mã hóa tuyến giao hàng. Tính tay trên tám đơn và so sánh fit_transform với fit rồi transform để tránh rò rỉ nhãn.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/cover-v1-1200_hu_5f03442b5cb38738.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Target Encoding với scikit-learn làm rò rỉ nhãn thế nào?">
+<meta name="twitter:description" content="Dùng Target Encoding trong scikit-learn để mã hóa tuyến giao hàng. Tính tay trên tám đơn và so sánh fit_transform với fit rồi transform để tránh rò rỉ nhãn.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/cover-v1-1200_hu_5f03442b5cb38738.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-21T09:27:00&#43;07:00"><meta property="article:modified_time" content="2026-12-21T09:27:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-21T09:27:00+07:00","datePublished":"2026-12-21T09:27:00+07:00","description":"Dùng Target Encoding trong scikit-learn để mã hóa tuyến giao hàng. Tính tay trên tám đơn và so sánh fit_transform với fit rồi transform để tránh rò rỉ nhãn.","headline":"Target Encoding với scikit-learn làm rò rỉ nhãn thế nào?","image":["https://www.phamduytung.com/site-images/posts/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/cover-v1-1200_hu_5f03442b5cb38738.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/","wordCount":3984},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/","name":"Target Encoding với scikit-learn làm rò rỉ nhãn thế nào?","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=Target%20Encoding%20v%e1%bb%9bi%20scikit-learn%20l%c3%a0m%20r%c3%b2%20r%e1%bb%89%20nh%c3%a3n%20th%e1%ba%bf%20n%c3%a0o%3f&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Target Encoding với scikit-learn làm rò rỉ nhãn thế nào?</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/cover-v1-1200_hu_5f03442b5cb38738.webp" alt="Target Encoding với scikit-learn làm rò rỉ nhãn thế nào?" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/cover-v1-1200_hu_9d5671aeeecf09bd.webp 480w, /site-images/posts/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/cover-v1-1200_hu_e7eab30e87b245bb.webp 768w, /site-images/posts/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/cover-v1-1200_hu_5f03442b5cb38738.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Target Encoding với scikit-learn làm rò rỉ nhãn thế nào?
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-21 09:27:00 &#43;0700 &#43;07.">
+    21/12/2026
+  </span><span class="post-reading-time">
+    19 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Bạn đưa mình một kiện hàng đã dán kín và hỏi liệu nó có đến trễ không. Mình chẳng buồn nhìn địa chỉ, chỉ liếc mã vận đơn rồi trả lời. Hai trăm kiện liên tiếp, mình đoán trúng cả hai trăm. Bạn có muốn thuê mình đứng ở cửa kho vào sáng mai không?</p>
+<p>Khoan ký hợp đồng nhé. Sang hai trăm kiện tiếp theo, mình chỉ đoán đúng một trăm.</p>
+<p>Đó là kết quả mình nhận được khi thử <strong>Target Encoding</strong> với một cột mã đơn giả lập. Trong lúc chuẩn bị dữ liệu học, mình đã dùng kết quả giao hàng của từng đơn để tính một con số gắn lên chính đơn ấy. Mình xóa cột “giao trễ” khỏi đầu vào, nhưng đáp án vẫn còn nguyên dưới dạng khác.</p>
+<p>Trong scikit-learn, một chi tiết dễ bỏ qua có thể thay đổi chuyện này. Với <code>TargetEncoder</code>, hãy dùng <code>fit_transform(X_train, y_train)</code> để tạo dữ liệu cho mô hình học. Khi gặp đơn mới, dùng <code>transform(X_new)</code> trên bộ mã hóa vừa học. Nếu bạn tách lệnh đầu thành <code>fit</code> rồi <code>transform</code> ngay trên tập học, hai cách có thể cho ra những con số rất khác nhau.</p>
+<p>Mình muốn bạn tự tìm ra chỗ khác ấy trước khi chạy Python. Ta chỉ cần tám mảnh giấy và một cuốn sổ giao hàng.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#viết-gì-vào-ô-tuyến-giao-hàng">Viết gì vào ô “tuyến giao hàng”?</a>
+          <ul>
+            <li><a href="#tuyến-r-được-tiếng-oan-từ-đâu">Tuyến R được tiếng oan từ đâu?</a></li>
+          </ul>
+        </li>
+        <li><a href="#che-đi-bốn-góc-giấy-rồi-tính-lại">Che đi bốn góc giấy rồi tính lại</a>
+          <ul>
+            <li><a href="#chốt-lại-phép-tính-trên-từng-xấp">Chốt lại phép tính trên từng xấp</a></li>
+            <li><a href="#đổi-vai-hai-xấp">Đổi vai hai xấp</a></li>
+          </ul>
+        </li>
+        <li><a href="#đặt-hai-cách-gọi-scikit-learn-cạnh-nhau">Đặt hai cách gọi scikit-learn cạnh nhau</a></li>
+        <li><a href="#đưa-vào-một-cột-mà-mình-biết-chắc-là-vô-dụng">Đưa vào một cột mà mình biết chắc là vô dụng</a>
+          <ul>
+            <li><a href="#dựng-hai-lô-hàng-có-thể-đếm-bằng-tay">Dựng hai lô hàng có thể đếm bằng tay</a></li>
+            <li><a href="#hai-mô-hình-cùng-đúng-160-đơn-thì-chọn-mô-hình-nào">Hai mô hình cùng đúng 160 đơn thì chọn mô hình nào?</a></li>
+            <li><a href="#thêm-một-trăm-mẩu-giấy-có-che-được-đáp-án">Thêm một trăm mẩu giấy có che được đáp án?</a></li>
+          </ul>
+        </li>
+        <li><a href="#sáng-mai-ở-cửa-kho-mình-được-mở-cuốn-sổ-nào">Sáng mai ở cửa kho, mình được mở cuốn sổ nào?</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="viết-gì-vào-ô-tuyến-giao-hàng">Viết gì vào ô “tuyến giao hàng”?<a class="anchor ms-1" href="#viết-gì-vào-ô-tuyến-giao-hàng"><i class="fas fa-link"></i></a></h2>
+<p>Trên mỗi mảnh giấy, bạn ghi số thứ tự đơn ở góc trái, tên tuyến ở giữa và kết quả giao hàng ở góc phải. Mình quy ước đơn đến trễ mang nhãn 1, đơn đúng hẹn mang nhãn 0. Tám đơn đều đã giao xong. Số thứ tự dùng để tìm lại thẻ trên bàn, không thể hiện thứ tự thời gian.</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: right">Đơn</th>
+					<th style="text-align: center">Tuyến</th>
+					<th style="text-align: right">Giao trễ</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: right">1</td>
+					<td style="text-align: center">A</td>
+					<td style="text-align: right">1</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">2</td>
+					<td style="text-align: center">A</td>
+					<td style="text-align: right">0</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">3</td>
+					<td style="text-align: center">R</td>
+					<td style="text-align: right">1</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">4</td>
+					<td style="text-align: center">B</td>
+					<td style="text-align: right">0</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">5</td>
+					<td style="text-align: center">A</td>
+					<td style="text-align: right">1</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">6</td>
+					<td style="text-align: center">C</td>
+					<td style="text-align: right">1</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">7</td>
+					<td style="text-align: center">B</td>
+					<td style="text-align: right">0</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">8</td>
+					<td style="text-align: center">B</td>
+					<td style="text-align: right">0</td>
+			</tr>
+	</tbody>
+</table>
+<p>Bạn chuẩn bị dạy một mô hình dự đoán chuyện giao trễ. Mô hình mình chọn ở phần sau cần những cột số. Bạn thử thay A bằng 1, B bằng 2, C bằng 3 và R bằng 4. Bảng lập tức gọn gàng. Nhưng nếu mô hình nhân cột này với một hệ số rồi cộng vào điểm dự đoán, bước từ tuyến A sang B sẽ làm điểm thay đổi đúng bằng bước từ B sang C. Bạn có biết điều gì về ba tuyến để tin vào quy luật đó không?</p>
+<p>Một cách khác là dành cho mỗi tuyến một cột riêng, đi tuyến nào thì đánh dấu vào cột ấy. Với bốn tuyến, mình rất thích cách này. Bạn giữ được sự khác biệt giữa các tuyến mà chẳng cần xếp chúng theo thứ tự. Bạn cũng có thể lấy cách mã hóa này làm mốc so sánh trước khi thử phương án phức tạp hơn.</p>
+<p>Bây giờ thử hỏi một người điều phối. Có lẽ bạn ấy sẽ mở sổ, tìm xem những chuyến trước đi tuyến này có hay trễ không. Trong ba đơn đi A, hai đơn trễ. Trong ba đơn đi B, cả ba đúng hẹn. Vậy mình thử viết tỷ lệ trễ lịch sử vào chỗ tên tuyến. A thành hai phần ba, B thành 0.</p>
+<p>Ý tưởng dùng thống kê của đại lượng cần dự đoán để biểu diễn một nhóm được gọi là <em>target encoding</em>. Trong bài này đại lượng ấy chỉ nhận 0 hoặc 1 nên cộng các nhãn là đếm số đơn trễ, còn lấy trung bình nhãn là tính tỷ lệ trễ. Mình thu được một cột số có cách diễn giải khá gần với lời người điều phối.</p>
+<h3 id="tuyến-r-được-tiếng-oan-từ-đâu">Tuyến R được tiếng oan từ đâu?<a class="anchor ms-1" href="#tuyến-r-được-tiếng-oan-từ-đâu"><i class="fas fa-link"></i></a></h3>
+<p>Bạn tìm tuyến R. Có đúng một đơn, lại trễ. Nếu cứ chia số đơn trễ cho tổng số đơn của từng tuyến, mình sẽ viết 100% bên cạnh R. Tỷ lệ ấy mô tả đúng cuốn sổ. Còn để dự đoán một đơn mới, mình muốn biết con số 100% đến từ một lần đi hay từ cả nghìn lần.</p>
+<p>Tạm lấy kinh nghiệm chung của kho làm điểm tựa. Bốn trong tám đơn đến trễ, tức tỷ lệ chung là 0,5. Bạn đặt cạnh thẻ R hai mẩu giấy phụ, mỗi mẩu ghi 0,5. Bây giờ trên bàn có ba số 1, 0,5 và 0,5. Cộng lại được 2, chia cho 3 được khoảng 0,667. Từ một lần giao trễ, mình đã dè dặt hơn khi đánh giá tuyến R.</p>
+<p>Bạn làm tương tự với tuyến A. Ba đơn thật có tổng nhãn bằng 2. Hai mẩu giấy phụ đóng góp thêm 1. Tổng cộng được 3 trên năm phần, tức 0,6. Cùng thêm hai mẩu giấy, nhưng chúng chiếm đến hai phần ba trọng lượng của tuyến R và chỉ hai phần năm ở tuyến A. Càng tích lũy nhiều chuyến thật, tuyến đó càng có tiếng nói riêng.</p>
+<p>Mình vừa dùng một kỹ thuật gọi là <em>smoothing</em>, hay làm trơn. Hai mẩu giấy là cách hình dung trọng số. Mình không thêm đơn giả vào dữ liệu để huấn luyện. Và dù đã làm trơn, còn một câu hỏi đáng ngại hơn nhiều.</p>
+<p><strong>Nếu mình đang tập đoán đơn số 3, vì sao mình được mở góc phải của thẻ số 3 để viết số 0,667 lên đó?</strong></p>
+<h2 id="che-đi-bốn-góc-giấy-rồi-tính-lại">Che đi bốn góc giấy rồi tính lại<a class="anchor ms-1" href="#che-đi-bốn-góc-giấy-rồi-tính-lại"><i class="fas fa-link"></i></a></h2>
+<p>Bạn chia tám thẻ thành hai xấp. Xấp thứ nhất gồm các đơn từ 1 đến 4, xấp thứ hai gồm các đơn từ 5 đến 8. Ta sẽ viết đặc trưng cho xấp thứ nhất, tức con số mà mô hình sẽ nhìn thấy khi học từng đơn trong xấp này.</p>
+<p>Úp phần nhãn của cả bốn thẻ đầu xuống. Bạn vẫn đọc được tên tuyến A, A, R và B. Để biết một tuyến từng giao hàng ra sao, bạn chỉ được giở bốn thẻ cuối. Trên đó có hai đơn trễ, một đi A và một đi C. Hai đơn B đều đúng hẹn.</p>
+<p>Bạn thử tự tính cho đơn số 1. Trong xấp đang mở có đúng một đơn A, mang nhãn 1. Tỷ lệ chung của xấp đang mở là hai phần tư. Thêm hai mẩu giấy ghi 0,5 như lúc nãy, ta được hai phần ba. Đơn số 2 cũng đi A nên nhận cùng con số, dù dưới hai góc giấy đang che là hai đáp án khác nhau.</p>
+<p><img src="/images/posts/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/che-nhan.svg" alt="Bốn đơn đầu bị che nhãn. Bốn đơn sau cho tỷ lệ chung 0,5. Đơn A duy nhất có nhãn 1, ghép với hai phần 0,5 cho kết quả hai phần ba." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Bạn nhìn ô xanh của đơn số 5. Đó là chuyến A duy nhất mình đã dùng để viết đặc trưng cho cả đơn 1 lẫn đơn 2. Bây giờ bạn thử tìm ô của một chuyến R trong bốn thẻ đang mở xem.</p>
+<h3 id="chốt-lại-phép-tính-trên-từng-xấp">Chốt lại phép tính trên từng xấp<a class="anchor ms-1" href="#chốt-lại-phép-tính-trên-từng-xấp"><i class="fas fa-link"></i></a></h3>
+<p>Gọi $c$ là tuyến cần tra. Trong phần sổ được phép mở, mình đếm được $n_c$ đơn đi tuyến ấy, trong đó $s_c$ đơn trễ. Gọi $\mu$ là tỷ lệ trễ của toàn bộ phần sổ được mở, tính trên mọi tuyến. Số phần trọng lượng mình dành cho tỷ lệ chung là $m$. Giá trị thay cho tên tuyến được tính bằng</p>
+$$
+z_c = \frac{s_c + m\mu}{n_c + m}.
+$$<p>Với đơn số 1, thay $s_A=1$, $n_A=1$, $m=2$ và $\mu=0{,}5$ vào, bạn nhận lại 2 chia 3. Với đơn số 4 đi tuyến B, ta có hai chuyến B và không chuyến nào trễ. Tử số còn 1, mẫu số là 4, kết quả 0,25.</p>
+<p>Tuyến R của đơn số 3 hoàn toàn vắng mặt trong xấp thứ hai. Số chuyến và số lần trễ đều bằng 0. Với trọng số 2 đang dùng, bạn có 1 chia 2, đúng bằng mức chung. Không tìm thấy tuyến R trong sổ khác hẳn tìm thấy hai chuyến R đều đúng hẹn. Trường hợp sau sẽ nhận 0,25 như tuyến B.</p>
+<p>Công thức trên dùng một giá trị <code>smooth</code> do mình chọn. Mặc định <code>smooth=&quot;auto&quot;</code> của scikit-learn dùng cách ước lượng theo dữ liệu. Để bạn có thể đặt từng mẩu giấy lên bàn và so với kết quả trên máy, mình đặt rõ <code>smooth=2</code>. Nếu bạn chủ động đặt 0 và gặp tuyến chưa từng thấy, đừng chia 0 cho 0 trên giấy. Bộ mã hóa dùng trung bình nhãn của dữ liệu đã học để xử lý nhóm mới.</p>
+<h3 id="đổi-vai-hai-xấp">Đổi vai hai xấp<a class="anchor ms-1" href="#đổi-vai-hai-xấp"><i class="fas fa-link"></i></a></h3>
+<p>Đến lượt bạn che các đơn từ 5 đến 8 và mở lại bốn đơn đầu. Hai chuyến A có một lần trễ và một lần đúng hẹn. Đơn số 5 nhận 0,5 sau khi làm trơn. Tuyến C chưa xuất hiện nên đơn số 6 cũng nhận 0,5. Hai đơn cuối đi B, mà xấp đầu chỉ có một chuyến B đúng hẹn. Mỗi đơn nhận một phần ba.</p>
+<p>Như vậy cả tám thẻ đều đã được viết thêm một con số. Không lần nào mình cần lật góc phải của chính thẻ đang viết. Cách chia thành nhiều phần rồi luân phiên dùng những phần còn lại để tính cho phần đang giữ riêng gọi là <em>cross-fitting</em>. Mỗi phần gọi là một <em>fold</em>. Cột kết quả ghép lại theo thứ tự ban đầu thường được gọi là đặc trưng <em>out-of-fold</em>, viết tắt là OOF.</p>
+<p>Có một chi tiết mà ví dụ này khéo giấu. Hai xấp đều có một nửa số đơn trễ. Nếu bạn lỡ tính tỷ lệ chung trên cả tám đơn, kết quả vẫn giống y như lúc tính trên từng xấp. Hãy thử tưởng tượng bốn thẻ đang mở có một đơn trễ và bốn thẻ đang che có ba đơn trễ. Tuyến chưa gặp phải nhận một phần tư. Nếu nó nhận một nửa, thông tin ở xấp đang che đã lọt vào qua hai mẩu giấy phụ.</p>
+<h2 id="đặt-hai-cách-gọi-scikit-learn-cạnh-nhau">Đặt hai cách gọi scikit-learn cạnh nhau<a class="anchor ms-1" href="#đặt-hai-cách-gọi-scikit-learn-cạnh-nhau"><i class="fas fa-link"></i></a></h2>
+<p>Mình chạy ví dụ bằng Python 3.12.13, NumPy 2.3.4 và scikit-learn 1.7.2. Bạn có thể cài hai thư viện bằng <code>python -m pip install numpy==2.3.4 scikit-learn==1.7.2</code> trong môi trường riêng.</p>
+<p>Mình khai báo nhãn nhị phân, chia hai phần và tắt xáo trộn. Trong phiên bản này, <code>TargetEncoder</code> dùng <code>StratifiedKFold</code> với nhãn phân loại. Mình in cả số thứ tự các đơn để bạn kiểm tra xấp nào đang mở. Việc hai xấp rơi đúng vào hai nửa liên tiếp là kết quả của thứ tự nhãn mình đã sắp cho ví dụ. Với cuốn sổ khác, bạn nên xem các chỉ số thực tế.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">sklearn.preprocessing</span> <span class="kn">import</span> <span class="n">TargetEncoder</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="kn">from</span> <span class="nn">sklearn.model_selection</span> <span class="kn">import</span> <span class="n">StratifiedKFold</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="s2">&#34;AARBACBB&#34;</span><span class="p">))</span><span class="o">.</span><span class="n">reshape</span><span class="p">(</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="n">enc</span> <span class="o">=</span> <span class="n">TargetEncoder</span><span class="p">(</span><span class="n">target_type</span><span class="o">=</span><span class="s2">&#34;binary&#34;</span><span class="p">,</span> <span class="n">smooth</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">cv</span><span class="o">=</span><span class="mi">2</span><span class="p">,</span> <span class="n">shuffle</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl"><span class="k">for</span> <span class="n">train</span><span class="p">,</span> <span class="n">held</span> <span class="ow">in</span> <span class="n">StratifiedKFold</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="s2">&#34;learn&#34;</span><span class="p">,</span> <span class="n">train</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&#34;encode&#34;</span><span class="p">,</span> <span class="n">held</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">
+</span></span><span class="line"><span class="ln">12</span><span class="cl"><span class="n">oof</span> <span class="o">=</span> <span class="n">enc</span><span class="o">.</span><span class="n">fit_transform</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl"><span class="n">full</span> <span class="o">=</span> <span class="n">enc</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">X</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;oof &#34;</span><span class="p">,</span> <span class="n">oof</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;full&#34;</span><span class="p">,</span> <span class="n">full</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;new &#34;</span><span class="p">,</span> <span class="n">enc</span><span class="o">.</span><span class="n">transform</span><span class="p">([[</span><span class="s2">&#34;R&#34;</span><span class="p">],</span> <span class="p">[</span><span class="s2">&#34;Z&#34;</span><span class="p">]])</span><span class="o">.</span><span class="n">ravel</span><span class="p">()</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">3</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl"><span class="n">np</span><span class="o">.</span><span class="n">testing</span><span class="o">.</span><span class="n">assert_allclose</span><span class="p">(</span><span class="n">oof</span><span class="p">[:,</span> <span class="mi">0</span><span class="p">],</span> <span class="p">[</span><span class="mi">2</span><span class="o">/</span><span class="mi">3</span><span class="p">,</span> <span class="mi">2</span><span class="o">/</span><span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="o">/</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="o">/</span><span class="mi">4</span><span class="p">,</span> <span class="mi">1</span><span class="o">/</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="o">/</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="o">/</span><span class="mi">3</span><span class="p">,</span> <span class="mi">1</span><span class="o">/</span><span class="mi">3</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl"><span class="n">np</span><span class="o">.</span><span class="n">testing</span><span class="o">.</span><span class="n">assert_allclose</span><span class="p">(</span><span class="n">full</span><span class="p">,</span> <span class="n">enc</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">X</span><span class="p">))</span>
+</span></span></code></pre></div><p>Đây là kết quả trên máy mình. Hai dòng cuối trong mã dùng <code>assert_allclose</code> để so các giá trị trước khi làm tròn.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">learn [5 6 7 8] encode [1 2 3 4]
+</span></span><span class="line"><span class="ln">2</span><span class="cl">learn [1 2 3 4] encode [5 6 7 8]
+</span></span><span class="line"><span class="ln">3</span><span class="cl">oof  [0.667 0.667 0.5   0.25  0.5   0.5   0.333 0.333]
+</span></span><span class="line"><span class="ln">4</span><span class="cl">full [0.6   0.6   0.667 0.2   0.6   0.667 0.2   0.2  ]
+</span></span><span class="line"><span class="ln">5</span><span class="cl">new  [0.667 0.5  ]
+</span></span></code></pre></div><p>Bạn nhìn cột thứ ba của hai dòng <code>oof</code> và <code>full</code>. Cùng đơn số 3 đi tuyến R, lần đầu nhận 0,5, lần sau nhận khoảng 0,667. Mình chỉ gọi thêm <code>transform</code>. Ai đã lật góc giấy lên vậy?</p>
+<p>Khi chạy <code>fit_transform</code>, bộ mã hóa thực hiện hai công việc. Nó trả về cho bạn cột OOF vừa tính bằng cách đổi vai các xấp. Đồng thời nó học và lưu một bảng tra từ toàn bộ tám đơn để dùng cho những lần gọi <code>transform</code> sau này. Bảng tra đầy đủ đã thấy đúng một chuyến R, và chuyến đó trễ. Bạn thử lấy nó tra lại đơn số 3 thì chính đơn số 3 đang kể cho bạn nghe kết quả của nó.</p>
+<p>Bây giờ giả sử đơn số 9 vừa đến quầy, cũng đi R. Lần này dùng 0,667 lại hợp lý. Đơn số 3 đã kết thúc, nó thực sự là lịch sử của đơn số 9. Nếu đơn tiếp theo đi Z, cả kho chưa từng thấy tuyến ấy, nên bộ mã hóa trả về 0,5. Bạn có thể kiểm tra cả hai con số ở dòng <code>new</code>.</p>
+<p>Chi tiết này cũng giải thích một lỗi khi lưu tệp. Bạn chạy <code>fit_transform</code>, thấy mọi thứ ổn, rồi vài hôm sau mở bộ mã hóa đã lưu và gọi <code>transform</code> trên tám đơn cũ để dựng lại dữ liệu huấn luyện. Bạn vừa tạo ra dòng <code>full</code>. Nếu cần tái hiện đúng đầu vào lúc học, hãy lưu ma trận OOF kèm mã dòng hoặc giữ đủ dữ liệu, cách chia và các tham số để tính lại nó.</p>
+<h2 id="đưa-vào-một-cột-mà-mình-biết-chắc-là-vô-dụng">Đưa vào một cột mà mình biết chắc là vô dụng<a class="anchor ms-1" href="#đưa-vào-một-cột-mà-mình-biết-chắc-là-vô-dụng"><i class="fas fa-link"></i></a></h2>
+<p>Đến đây mình muốn loại bỏ một cách giải thích khác. Biết đâu mô hình đoán đúng rất nhiều chỉ vì tuyến đường thật sự cho biết đơn nào sẽ trễ? Để thử, mình tạo mã vận đơn theo số thứ tự và không bao giờ dùng lại mã cũ. Với cách tra tỷ lệ theo từng mã nguyên vẹn, ta sẽ chẳng tìm thấy lịch sử của bất kỳ mã mới nào.</p>
+<p>Giả sử trong kho có đúng một nửa số đơn trễ. Với một mã chỉ xuất hiện một lần, nếu bạn tra lại trên chính sổ đã ghi kết quả, số chuyến luôn bằng 1. Hai mẩu giấy phụ cộng lại thành 1. Điều duy nhất còn thay đổi là góc phải của tấm thẻ.</p>
+<p><img src="/images/posts/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/ma-don.svg" alt="Mỗi mã duy nhất khi tự tra lại nhận một phần ba nếu đúng hẹn hoặc hai phần ba nếu giao trễ. Khi che chính đơn đang xét, cả hai mã đều nhận 0,5 trong ví dụ cân bằng." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Bạn đặt ngón tay vào giữa hai số ở hàng trên. Bên nhỏ hơn 0,5 là mọi đơn đúng hẹn. Bên lớn hơn 0,5 là mọi đơn giao trễ. Bây giờ bạn đã có thể thắng trò đoán hai trăm kiện hàng mà chẳng cần nhìn đến tên tuyến.</p>
+<p>Sang hàng dưới, mỗi mã đều vắng mặt trong phần sổ dùng để tra. Mình cố ý chia sao cho từng phần còn lại cũng có tỷ lệ trễ 0,5. Tất cả các đơn đều nhận cùng một con số. Một mô hình chỉ được nhìn cột đó hết cách phân biệt đơn nào với đơn nào.</p>
+<h3 id="dựng-hai-lô-hàng-có-thể-đếm-bằng-tay">Dựng hai lô hàng có thể đếm bằng tay<a class="anchor ms-1" href="#dựng-hai-lô-hàng-có-thể-đếm-bằng-tay"><i class="fas fa-link"></i></a></h3>
+<p>Mỗi lô gồm hai mươi cụm giống nhau. Trong mỗi cụm có năm đơn A, bốn đơn trễ. Năm đơn B tiếp theo chỉ có một đơn trễ. Như vậy mỗi lô có một trăm đơn A, một trăm đơn B và tổng cộng một trăm đơn trễ. Mã vận đơn của lô học bắt đầu bằng <code>train-</code>, mã của lô kiểm tra bắt đầu bằng <code>test-</code>.</p>
+<p>Bạn thử áp dụng một quy tắc đơn giản. Gặp A thì báo trễ, gặp B thì báo đúng hẹn. Bạn đoán trúng 80 đơn A và 80 đơn B, tổng cộng 160 trên 200. Mốc 80% này giúp mình nhận ra lúc nào mô hình đã khai thác được tuyến đường.</p>
+<p>Mình dùng hồi quy logistic, mô hình học cách kết hợp các cột số để đưa ra xác suất trễ. Lần lượt mình cho nó xem riêng tuyến, riêng mã đơn, rồi cả hai. Mỗi lần mình huấn luyện lại từ đầu. Dòng <code>cross=False</code> cho phép mô hình học từ bảng tra đầy đủ. Dòng <code>cross=True</code> cho nó học từ đặc trưng OOF. Cả hai cách đều giữ riêng lô kiểm tra ngay từ đầu.</p>
+<p>Bạn nối tiếp đoạn này vào cùng tệp. Mình lặp mẫu mười đơn để kiểm soát tỷ lệ từng tuyến, tắt xáo trộn và dùng bộ giải <code>lbfgs</code>. Bạn có thể dựng lại hai lô từ đoạn mã mà không cần tải dữ liệu hay đặt hạt giống ngẫu nhiên.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">sklearn.linear_model</span> <span class="kn">import</span> <span class="n">LogisticRegression</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">sklearn.metrics</span> <span class="kn">import</span> <span class="n">brier_score_loss</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="k">def</span> <span class="nf">orders</span><span class="p">(</span><span class="n">prefix</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">    <span class="n">route</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="s2">&#34;AAAAABBBBB&#34;</span><span class="p">)</span> <span class="o">*</span> <span class="mi">20</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="n">target</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">]</span> <span class="o">*</span> <span class="mi">20</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="n">rows</span> <span class="o">=</span> <span class="p">[[</span><span class="n">r</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="n">prefix</span><span class="si">}</span><span class="s2">-</span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">r</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">route</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">rows</span><span class="p">),</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">target</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="n">train</span><span class="p">,</span> <span class="n">yt</span> <span class="o">=</span> <span class="n">orders</span><span class="p">(</span><span class="s2">&#34;train&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="n">test</span><span class="p">,</span> <span class="n">ye</span> <span class="o">=</span> <span class="n">orders</span><span class="p">(</span><span class="s2">&#34;test&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">
+</span></span><span class="line"><span class="ln">13</span><span class="cl"><span class="k">def</span> <span class="nf">run</span><span class="p">(</span><span class="n">cols</span><span class="p">,</span> <span class="n">cross</span><span class="p">,</span> <span class="n">m</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">    <span class="n">e</span> <span class="o">=</span> <span class="n">TargetEncoder</span><span class="p">(</span><span class="n">target_type</span><span class="o">=</span><span class="s2">&#34;binary&#34;</span><span class="p">,</span> <span class="n">smooth</span><span class="o">=</span><span class="n">m</span><span class="p">,</span> <span class="n">cv</span><span class="o">=</span><span class="mi">5</span><span class="p">,</span> <span class="n">shuffle</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">    <span class="n">x</span> <span class="o">=</span> <span class="n">train</span><span class="p">[:,</span> <span class="n">cols</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">    <span class="n">z</span> <span class="o">=</span> <span class="n">e</span><span class="o">.</span><span class="n">fit_transform</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">yt</span><span class="p">)</span> <span class="k">if</span> <span class="n">cross</span> <span class="k">else</span> <span class="n">e</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">yt</span><span class="p">)</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">    <span class="n">w</span> <span class="o">=</span> <span class="n">e</span><span class="o">.</span><span class="n">transform</span><span class="p">(</span><span class="n">test</span><span class="p">[:,</span> <span class="n">cols</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">    <span class="n">model</span> <span class="o">=</span> <span class="n">LogisticRegression</span><span class="p">(</span><span class="n">C</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">solver</span><span class="o">=</span><span class="s2">&#34;lbfgs&#34;</span><span class="p">,</span> <span class="n">tol</span><span class="o">=</span><span class="mf">1e-10</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">    <span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">yt</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">    <span class="n">p</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">w</span><span class="p">)[:,</span> <span class="mi">1</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">cols</span><span class="p">,</span> <span class="n">cross</span><span class="p">,</span> <span class="n">m</span><span class="p">,</span> <span class="n">model</span><span class="o">.</span><span class="n">score</span><span class="p">(</span><span class="n">z</span><span class="p">,</span> <span class="n">yt</span><span class="p">),</span> <span class="n">model</span><span class="o">.</span><span class="n">score</span><span class="p">(</span><span class="n">w</span><span class="p">,</span> <span class="n">ye</span><span class="p">),</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">          <span class="nb">round</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">brier_score_loss</span><span class="p">(</span><span class="n">ye</span><span class="p">,</span> <span class="n">p</span><span class="p">)),</span> <span class="mi">4</span><span class="p">),</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">          <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">p</span><span class="p">[[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">5</span><span class="p">]],</span> <span class="mi">3</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">
+</span></span><span class="line"><span class="ln">25</span><span class="cl"><span class="k">for</span> <span class="n">cols</span> <span class="ow">in</span> <span class="p">([</span><span class="mi">0</span><span class="p">],</span> <span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">]):</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">    <span class="k">for</span> <span class="n">cross</span> <span class="ow">in</span> <span class="p">(</span><span class="kc">False</span><span class="p">,</span> <span class="kc">True</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">        <span class="n">run</span><span class="p">(</span><span class="n">cols</span><span class="p">,</span> <span class="n">cross</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl"><span class="k">for</span> <span class="n">m</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">10</span><span class="p">,</span> <span class="mi">100</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">    <span class="n">run</span><span class="p">([</span><span class="mi">1</span><span class="p">],</span> <span class="kc">False</span><span class="p">,</span> <span class="n">m</span><span class="p">)</span>
+</span></span></code></pre></div><p>Trong kết quả in ra, cột số 0 là tuyến và cột số 1 là mã vận đơn. Tiếp theo là lựa chọn có chia phần khi mã hóa hay không, mức làm trơn, độ chính xác lúc học, độ chính xác trên đơn mới, điểm Brier và hai xác suất trễ mẫu của tuyến A và B. Mình chuyển sáu dòng đầu sang bảng để bạn tiện so từng cặp.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Đầu vào</th>
+					<th>Cách tạo cột học</th>
+					<th style="text-align: right">Đúng trên tập học</th>
+					<th style="text-align: right">Đúng trên đơn mới</th>
+					<th style="text-align: right">Brier trên đơn mới</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Tuyến</td>
+					<td>Tra cả sổ</td>
+					<td style="text-align: right">80%</td>
+					<td style="text-align: right">80%</td>
+					<td style="text-align: right">0,1636</td>
+			</tr>
+			<tr>
+					<td>Tuyến</td>
+					<td>OOF</td>
+					<td style="text-align: right">80%</td>
+					<td style="text-align: right">80%</td>
+					<td style="text-align: right">0,1636</td>
+			</tr>
+			<tr>
+					<td>Mã đơn</td>
+					<td>Tra cả sổ</td>
+					<td style="text-align: right">100%</td>
+					<td style="text-align: right">50%</td>
+					<td style="text-align: right">0,2500</td>
+			</tr>
+			<tr>
+					<td>Mã đơn</td>
+					<td>OOF</td>
+					<td style="text-align: right">50%</td>
+					<td style="text-align: right">50%</td>
+					<td style="text-align: right">0,2500</td>
+			</tr>
+			<tr>
+					<td>Cả hai</td>
+					<td>Tra cả sổ</td>
+					<td style="text-align: right">100%</td>
+					<td style="text-align: right">80%</td>
+					<td style="text-align: right">0,1794</td>
+			</tr>
+			<tr>
+					<td>Cả hai</td>
+					<td>OOF</td>
+					<td style="text-align: right">80%</td>
+					<td style="text-align: right">80%</td>
+					<td style="text-align: right">0,1636</td>
+			</tr>
+	</tbody>
+</table>
+<p>Mình tính điểm tập học bằng <code>model.score(z, yt)</code>. Biến <code>z</code> chính là ma trận đã đưa vào <code>model.fit</code>. Dùng lại <code>e.transform(x)</code> ở đây sẽ đổi đề giữa chừng đối với mô hình học trên OOF. Dù đo trên đúng ma trận, điểm tập học vẫn chỉ dùng để tìm hiểu mô hình đã học được gì. Mình dành riêng hai trăm đơn còn lại để xem nó xử lý dữ liệu mới ra sao.</p>
+<h3 id="hai-mô-hình-cùng-đúng-160-đơn-thì-chọn-mô-hình-nào">Hai mô hình cùng đúng 160 đơn thì chọn mô hình nào?<a class="anchor ms-1" href="#hai-mô-hình-cùng-đúng-160-đơn-thì-chọn-mô-hình-nào"><i class="fas fa-link"></i></a></h3>
+<p>Bạn xem hai dòng cuối. Cả hai đều đúng 80% trên lô kiểm tra. Nếu bảng tổng kết chỉ hiện độ chính xác trên đơn mới, ta sẽ bỏ qua một thay đổi khá thú vị.</p>
+<p>Khi học từ cả hai cột tra trên toàn sổ, mô hình dự đoán xác suất trễ khoảng 0,661 cho A và 0,339 cho B. Khi dùng OOF, cặp số trở thành 0,740 và 0,260. Cả hai cặp đều đặt A và B ở hai phía của 0,5 nên quyết định phân loại giữ nguyên.</p>
+<p>Giả sử bạn phải ước lượng số cuộc gọi xin lỗi khách hàng trên một trăm đơn A mới. Với mô hình đầu, cộng các xác suất dự báo được khoảng 66 cuộc nếu mỗi đơn trễ cần một cuộc gọi. Mô hình sau dự kiến khoảng 74. Trong lô thử đã dựng, có 80 đơn A đến trễ. Khoảng cách giữa 66 và 74 cuộc có thể quan trọng với bạn trực điện thoại, dù cả hai mô hình đều bảo bạn rằng A dễ trễ hơn B.</p>
+<p><a href="/blog/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/">Điểm Brier để kiểm tra xác suất dự đoán</a> đo trung bình bình phương sai lệch giữa xác suất và nhãn thực. Điểm càng nhỏ càng tốt. Trong lô này, thêm cột mã đơn rồi dùng OOF cho kết quả bằng với chỉ dùng tuyến đến bốn chữ số thập phân. Nếu phải chọn cột cho đúng bài toán giả lập này, mình sẽ bỏ mã đơn khỏi mô hình và giữ nó để đối chiếu kết quả.</p>
+<h3 id="thêm-một-trăm-mẩu-giấy-có-che-được-đáp-án">Thêm một trăm mẩu giấy có che được đáp án?<a class="anchor ms-1" href="#thêm-một-trăm-mẩu-giấy-có-che-được-đáp-án"><i class="fas fa-link"></i></a></h3>
+<p>Ba lần chạy cuối giữ lại riêng mã đơn và cố ý tra cả sổ. Bạn có thể kiểm tra các con số dưới đây bằng cách thay lần lượt 0, 10 và 100 vào vị trí của $m$ trong công thức đầu bài.</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: right">Mức làm trơn</th>
+					<th style="text-align: right">Đúng hẹn nhận</th>
+					<th style="text-align: right">Trễ nhận</th>
+					<th style="text-align: right">Đúng trên tập học</th>
+					<th style="text-align: right">Đúng trên đơn mới</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">100%</td>
+					<td style="text-align: right">50%</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">10</td>
+					<td style="text-align: right">0,45455</td>
+					<td style="text-align: right">0,54545</td>
+					<td style="text-align: right">100%</td>
+					<td style="text-align: right">50%</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">100</td>
+					<td style="text-align: right">0,49505</td>
+					<td style="text-align: right">0,50495</td>
+					<td style="text-align: right">100%</td>
+					<td style="text-align: right">50%</td>
+			</tr>
+	</tbody>
+</table>
+<p>Ở dòng cuối, hai giá trị cách nhau chưa tới một phần trăm theo thang từ 0 đến 1. Vậy mà bạn vẫn phân biệt được hai nhãn chỉ bằng một lần so với 0,5. Làm trơn giúp giảm ảnh hưởng của một quan sát lên con số cuối cùng. Còn chuyện có được phép nhìn quan sát đó khi lập bảng tra hay không phải giải quyết từ lúc chia dữ liệu.</p>
+<h2 id="sáng-mai-ở-cửa-kho-mình-được-mở-cuốn-sổ-nào">Sáng mai ở cửa kho, mình được mở cuốn sổ nào?<a class="anchor ms-1" href="#sáng-mai-ở-cửa-kho-mình-được-mở-cuốn-sổ-nào"><i class="fas fa-link"></i></a></h2>
+<p>Trước lúc áp dụng, bạn thử ghi giờ dự đoán lên mặt sau mỗi tấm thẻ. Đây là bước mà ví dụ tám đơn ban đầu đã chủ động bỏ qua.</p>
+<p>Nếu bạn dự đoán ngay khi nhận đơn vào sáng thứ Hai, một đơn gửi từ thứ Bảy nhưng đến chiều thứ Hai mới giao xong vẫn chưa có nhãn lúc bạn cần. Xếp theo ngày gửi rồi lấy mọi dòng phía trước vẫn có thể đưa kết quả tương lai vào bảng tra. Bạn cần giới hạn theo thời điểm kết quả đã sẵn sàng, rồi mới tính tỷ lệ trễ từng tuyến và tỷ lệ chung.</p>
+<p>Nếu mục tiêu là dự đoán cho cửa hàng hoàn toàn mới, bạn lại cần để các đơn của cùng cửa hàng đi cùng phía khi chia. Bài <a href="/blog/2026-11-05-stratified-group-split-tranh-ro-ri-du-lieu/">phân biệt stratified split và group split</a> giải thích tại sao giữ tỷ lệ nhãn giữa các phần chưa giải quyết được yêu cầu tách đối tượng. Trong scikit-learn 1.7.2 dùng ở đây, tắt <code>shuffle</code> cho nhãn nhị phân vẫn dùng cách chia phân tầng. Muốn kiểm soát nhóm hoặc thời gian, bạn có thể tự dựng từng cặp chỉ số, gọi <code>fit</code> trên phần lịch sử hợp lệ rồi <code>transform</code> phần giữ riêng. Với những đơn đầu tiên chưa có lịch sử, cần quy định trước dùng dữ liệu nền nào hoặc bắt đầu đánh giá sau một khoảng tích lũy.</p>
+<p>Cuối cùng, nếu bạn so nhiều cấu hình bằng kiểm định chéo, hãy chia phần đánh giá bên ngoài trước. Trong mỗi lượt, bộ mã hóa chỉ được học từ phần huấn luyện của lượt đó. Tạo sẵn một cột OOF trên cả tệp rồi mới chia để chấm mô hình có thể khiến nhãn của phần đánh giá đã tham gia tính đặc trưng cho các dòng học.</p>
+<p>Quay lại hai trăm bưu kiện ở cửa kho. Nếu mình lại khoe đoán trúng cả hai trăm, bạn cứ lấy một kiện chưa giao, đưa mình mã vận đơn mới tinh và hỏi “Trong sổ của bạn, tấm phiếu nào đã giúp bạn đoán kiện này?”. Với một tuyến quen, mình có thể chỉ ra những chuyến đã đi. Với một mã chỉ xuất hiện đúng một lần, tấm phiếu duy nhất có thể giúp mình đoán chắc đến thế vẫn còn nằm trong tay bạn.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li><a href="https://scikit-learn.org/1.7/modules/generated/sklearn.preprocessing.TargetEncoder.html" target="_blank" rel="noopener noreferrer">TargetEncoder trong scikit-learn 1.7 và cách xử lý nhóm chưa gặp</a></li>
+<li><a href="https://scikit-learn.org/1.7/modules/preprocessing.html#target-encoder" target="_blank" rel="noopener noreferrer">Công thức làm trơn và cách tạo đặc trưng cho từng phần dữ liệu</a></li>
+<li><a href="https://scikit-learn.org/1.7/auto_examples/preprocessing/plot_target_encoder_cross_val.html" target="_blank" rel="noopener noreferrer">Thí nghiệm của scikit-learn về cross-fitting trong TargetEncoder</a></li>
+<li><a href="https://scikit-learn.org/1.7/modules/generated/sklearn.linear_model.LogisticRegression.html" target="_blank" rel="noopener noreferrer">Hồi quy logistic và các tham số của LogisticRegression</a></li>
+<li><a href="https://scikit-learn.org/1.7/modules/generated/sklearn.metrics.brier_score_loss.html" target="_blank" rel="noopener noreferrer">Cách scikit-learn tính brier_score_loss</a></li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-20-tinh-trung-binh-theo-thoi-gian-bang-python-khi-log-ghi-khong-deu/">Tính trung bình theo thời gian bằng Python khi log ghi không đều
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-20-tinh-trung-binh-theo-thoi-gian-bang-python-khi-log-ghi-khong-deu/">Tính trung bình theo thời gian bằng Python khi log ghi không đều
+</a>
+          <span class="float-end post-date">20/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-19-lay-mau-on-dinh-theo-nguoi-dung-bang-python/">Lấy mẫu ổn định theo người dùng bằng Python khi tăng từ 10% lên 25%
+</a>
+          <span class="float-end post-date">19/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/">Tính D7 retention theo cohort bằng SQLite và Python
+</a>
+          <span class="float-end post-date">18/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-17-nghich-ly-simpson-so-sanh-do-chinh-xac-mo-hinh-bang-python/">Nghịch lý Simpson khi so sánh độ chính xác của hai mô hình bằng Python
+</a>
+          <span class="float-end post-date">17/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-16-tinh-ndcg-k-khi-ket-qua-tim-kiem-dong-diem-bang-python/">Tính NDCG@K bằng Python khi kết quả tìm kiếm đồng điểm
+</a>
+          <span class="float-end post-date">16/12/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/">Target Encoding với scikit-learn làm rò rỉ nhãn thế nào?
+</a>
+      </li><li>
+        <a href="/blog/2026-12-20-tinh-trung-binh-theo-thoi-gian-bang-python-khi-log-ghi-khong-deu/">Tính trung bình theo thời gian bằng Python khi log ghi không đều
+</a>
+      </li><li>
+        <a href="/blog/2026-12-19-lay-mau-on-dinh-theo-nguoi-dung-bang-python/">Lấy mẫu ổn định theo người dùng bằng Python khi tăng từ 10% lên 25%
+</a>
+      </li><li>
+        <a href="/blog/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/">Tính D7 retention theo cohort bằng SQLite và Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-17-nghich-ly-simpson-so-sanh-do-chinh-xac-mo-hinh-bang-python/">Nghịch lý Simpson khi so sánh độ chính xác của hai mô hình bằng Python
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">55</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine-Learning">
+            Machine-Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge rounded post-taxonomy" title="Data Engineering">
+            Data Engineering<span class="badge badge-sm text-white bg-accent ms-1">29</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="LLM">
+            LLM<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
