@@ -1,0 +1,697 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Giảm padding bằng cách gom batch theo độ dài token trong Python - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Gom batch theo độ dài token để giảm padding khi huấn luyện mô hình ngôn ngữ. Dùng Python đếm ô đệm, kiểm tra batch lớn nhất và đặt giới hạn cho từng batch." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Giảm padding bằng cách gom batch theo độ dài token trong Python">
+<meta property="og:description" content="Gom batch theo độ dài token để giảm padding khi huấn luyện mô hình ngôn ngữ. Dùng Python đếm ô đệm, kiểm tra batch lớn nhất và đặt giới hạn cho từng batch.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/cover-v1-1200_hu_fa6b7391d103428b.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Giảm padding bằng cách gom batch theo độ dài token trong Python">
+<meta name="twitter:description" content="Gom batch theo độ dài token để giảm padding khi huấn luyện mô hình ngôn ngữ. Dùng Python đếm ô đệm, kiểm tra batch lớn nhất và đặt giới hạn cho từng batch.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/cover-v1-1200_hu_fa6b7391d103428b.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-22T08:01:00&#43;07:00"><meta property="article:modified_time" content="2026-12-22T08:01:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-22T08:01:00+07:00","datePublished":"2026-12-22T08:01:00+07:00","description":"Gom batch theo độ dài token để giảm padding khi huấn luyện mô hình ngôn ngữ. Dùng Python đếm ô đệm, kiểm tra batch lớn nhất và đặt giới hạn cho từng batch.","headline":"Giảm padding bằng cách gom batch theo độ dài token trong Python","image":["https://www.phamduytung.com/site-images/posts/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/cover-v1-1200_hu_fa6b7391d103428b.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/","wordCount":4426},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/","name":"Giảm padding bằng cách gom batch theo độ dài token trong Python","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=Gi%e1%ba%a3m%20padding%20b%e1%ba%b1ng%20c%c3%a1ch%20gom%20batch%20theo%20%c4%91%e1%bb%99%20d%c3%a0i%20token%20trong%20Python&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Giảm padding bằng cách gom batch theo độ dài token trong Python</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/cover-v1-1200_hu_fa6b7391d103428b.webp" alt="Giảm padding bằng cách gom batch theo độ dài token trong Python" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/cover-v1-1200_hu_9dce3dd3f9670b6.webp 480w, /site-images/posts/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/cover-v1-1200_hu_4dbec586fb453204.webp 768w, /site-images/posts/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/cover-v1-1200_hu_fa6b7391d103428b.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Giảm padding bằng cách gom batch theo độ dài token trong Python
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-22 08:01:00 &#43;0700 &#43;07.">
+    22/12/2026
+  </span><span class="post-reading-time">
+    21 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Bạn có bốn dải nhãn dán dài 2, 8, 3 và 7 ô. Mỗi lần máy in nhận hai dải, máy phải cắt cả hai bằng nhau theo chiều dài của dải dài hơn. Nếu cứ đưa từng cặp theo thứ tự trên, bạn phải trả tiền cho 30 ô giấy dù chỉ có 20 ô mang hình. Bạn có thể tiết kiệm bao nhiêu ô chỉ bằng cách đổi thứ tự?</p>
+<p>Mình đổi chỗ hai dải ở giữa. Máy in nhận cặp 2 và 3 trước, rồi đến cặp 8 và 7. Lần này chỉ còn <strong>hai ô trống</strong>, trong khi lúc đầu có tới mười. Cả bốn dải vẫn đủ hình, máy vẫn in hai dải mỗi lần.</p>
+<p>Khi chuẩn bị văn bản cho mô hình học, bạn có thể làm một việc tương tự. Hãy đo độ dài sau khi tách token, <strong>gom các câu gần độ dài vào cùng batch</strong>, rồi mới thêm phần đệm (<em>padding</em>) cho vừa câu dài nhất trong batch đó.</p>
+<p>Mình thử với 2.049 chuỗi giả lập, mỗi batch tối đa tám chuỗi. Chỉ cần sắp lại từng nhóm 128 chuỗi trước khi chia batch, tỷ lệ ô đệm giảm từ <strong>61,27% xuống 7,44%</strong>. Nhưng nếu bạn đang tìm cách xử lý một batch làm tràn bộ nhớ, có một tin hơi buồn. Trong cả hai lần chạy, batch lớn nhất vẫn có đúng 1.864 ô.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#bốn-câu-văn-bước-vào-máy-in">Bốn câu văn bước vào máy in</a>
+          <ul>
+            <li><a href="#tỷ-lệ-padding-lấy-gì-làm-mẫu-số">Tỷ lệ padding lấy gì làm mẫu số?</a></li>
+          </ul>
+        </li>
+        <li><a href="#đã-đệm-theo-câu-dài-nhất-rồi-sao-vẫn-còn-lãng-phí">Đã đệm theo câu dài nhất rồi, sao vẫn còn lãng phí?</a>
+          <ul>
+            <li><a href="#có-mặt-nạ-rồi-thì-sáu-ô-cam-còn-tốn-gì">Có mặt nạ rồi thì sáu ô cam còn tốn gì?</a></li>
+          </ul>
+        </li>
+        <li><a href="#đặt-giới-hạn-trước-khi-nhận-thêm-câu">Đặt giới hạn trước khi nhận thêm câu</a></li>
+        <li><a href="#để-python-đếm-lại-từng-ô">Để Python đếm lại từng ô</a>
+          <ul>
+            <li><a href="#sao-phải-kiểm-tra-cả-danh-sách-chỉ-số">Sao phải kiểm tra cả danh sách chỉ số?</a></li>
+          </ul>
+        </li>
+        <li><a href="#thử-cả-những-cách-ghép-mà-mình-không-thích">Thử cả những cách ghép mà mình không thích</a>
+          <ul>
+            <li><a href="#khi-batch-size-giữ-nguyên-ở-tám">Khi batch size giữ nguyên ở tám</a></li>
+            <li><a href="#khi-máy-muốn-chiều-rộng-chia-hết-cho-tám">Khi máy muốn chiều rộng chia hết cho tám</a></li>
+            <li><a href="#khi-mỗi-batch-chỉ-được-dùng-1024-ô">Khi mỗi batch chỉ được dùng 1.024 ô</a></li>
+          </ul>
+        </li>
+        <li><a href="#ngày-mai-đưa-dữ-liệu-thật-vào-thì-xếp-thế-nào">Ngày mai đưa dữ liệu thật vào thì xếp thế nào?</a></li>
+        <li><a href="#quay-lại-máy-in">Quay lại máy in</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="bốn-câu-văn-bước-vào-máy-in">Bốn câu văn bước vào máy in<a class="anchor ms-1" href="#bốn-câu-văn-bước-vào-máy-in"><i class="fas fa-link"></i></a></h2>
+<p>Một <em>token</em> là đơn vị mà bộ tách văn bản của mô hình tạo ra. Có khi một từ thành một token, có khi nó vỡ thành nhiều mảnh. Để tính số ô cần dùng, mình nhìn vào dãy mã số thực sự sắp đưa vào mô hình. Nếu đầu và cuối câu có thêm ký hiệu đặc biệt, chúng cũng chiếm chỗ.</p>
+<p>Bạn gọi bốn câu trên bàn là A, B, C và D. Sau khi xử lý, A có hai token, B có tám, C có ba và D có bảy. Mình tự đặt bốn độ dài ấy để bạn có thể đếm bằng tay. Trong bài này ta chỉ cần biết mỗi câu dài bao nhiêu, còn nội dung từng token có thể để trong phong bì.</p>
+<p>Giả sử ta muốn lưu hai câu đầu thành một bảng chữ nhật, mỗi câu nằm trên một hàng. Hàng B cần tám cột. Hàng A cũng phải có tám cột để hai hàng xếp vừa nhau. Ta điền một mã dành cho phần đệm vào sáu vị trí còn trống của A. Hai hàng bây giờ chiếm 16 ô.</p>
+<p>Bạn tự làm nốt cặp C và D nhé. Câu dài hơn cần bảy cột. Bảng có hai hàng nên chiếm 14 ô, trong đó bốn ô dành cho phần đệm của C. Cộng hai bảng, bạn có 30 ô, mười ô đệm.</p>
+<p><img src="/images/posts/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/bon-cau.svg" alt="Hai cách ghép bốn câu A dài 2, B dài 8, C dài 3 và D dài 7. Ghép A với B và C với D tạo mười ô đệm. Ghép A với C và D với B chỉ tạo hai ô đệm." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Bạn nhìn riêng các ô màu cam ở hai phía. Bên phải, câu A chỉ phải chờ câu C dài hơn mình một token. Sáu ô cam của A đã co lại còn một. Hàng của D cũng chỉ còn một ô cam bên cạnh bảy ô xanh.</p>
+<p>Nếu bạn vừa đọc bài <a href="/blog/2018-10-02-understanding-epoch-batchsize-iterations/">phân biệt epoch, batch size và iteration</a>, bạn có thể thử điền ba đại lượng ấy vào ví dụ này. Duyệt cả bốn câu một lần, mỗi lần lấy hai câu, ta vẫn có hai batch cho một lượt duyệt. Số câu trong mỗi batch cho biết chiều cao của bảng. Còn chiều rộng thì phụ thuộc vào chuyện bạn cho ai ngồi cạnh ai.</p>
+<h3 id="tỷ-lệ-padding-lấy-gì-làm-mẫu-số">Tỷ lệ padding lấy gì làm mẫu số?<a class="anchor ms-1" href="#tỷ-lệ-padding-lấy-gì-làm-mẫu-số"><i class="fas fa-link"></i></a></h3>
+<p>Mình muốn biết trong số ô đã cấp cho cả lượt duyệt, bao nhiêu phần được dùng để đệm. Bên trái có 10 trên 30, tức 33,33%. Bên phải có 2 trên 22, tức 9,09%.</p>
+<p>Có bạn lấy mười chia cho hai mươi, ra 50%. Con số ấy cũng hữu ích khi bạn muốn báo rằng cứ hai token thật lại phải cấp thêm một ô. Nếu hai người cùng nói “tỷ lệ padding” mà một người đọc 33,33%, người kia đọc 50%, hãy hỏi nhau xem số ô ở dưới dấu gạch ngang là bao nhiêu.</p>
+<p>Khi số câu tăng lên, mình đánh số các batch bằng chữ $j$. Gọi $B_j$ là số câu thực sự có trong batch đó, $W_j$ là số cột sau khi đệm. Gọi $T$ là tổng số token trước khi đệm. Với dữ liệu có ít nhất một ô, tỷ lệ ô đệm trên toàn bộ các bảng là</p>
+$$
+r = \frac{\sum_j B_j W_j - T}{\sum_j B_j W_j}.
+$$<p>Bạn thử thay các số ở nửa phải của hình vào. Bảng đầu có hai hàng ba cột, bảng sau có hai hàng tám cột. Tổng số ô là 6 cộng 16, được 22. Trừ 20 token ban đầu còn 2. Chia cho 22 rồi đổi sang phần trăm, ta gặp lại 9,09%.</p>
+<p>Nếu bạn tính riêng từng bảng rồi lấy trung bình, bảng nhỏ có một ô đệm trong sáu ô, bảng lớn có một ô đệm trong mười sáu ô. Trung bình hai tỷ lệ xấp xỉ 11,46%. Khi ấy một ô trong bảng nhỏ có tiếng nói lớn hơn một ô trong bảng lớn. Cách mình dùng trong chương trình là cộng số ô trước, cuối cùng mới chia một lần.</p>
+<h2 id="đã-đệm-theo-câu-dài-nhất-rồi-sao-vẫn-còn-lãng-phí">Đã đệm theo câu dài nhất rồi, sao vẫn còn lãng phí?<a class="anchor ms-1" href="#đã-đệm-theo-câu-dài-nhất-rồi-sao-vẫn-còn-lãng-phí"><i class="fas fa-link"></i></a></h2>
+<p>Bạn thử cho cả bốn câu cùng chiều dài tám, bất kể chúng đi với ai. Ta cấp 32 ô và đệm 12 ô. Đổi cặp thế nào thì cả bốn hàng vẫn dài tám. Bạn có thể xếp cả buổi mà chẳng tiết kiệm được ô nào.</p>
+<p>Bây giờ mình cho mỗi batch tự quyết định chiều rộng sau khi đã nhận đủ câu. Đây là <em>dynamic padding</em>, tức đệm động. Nếu ghép theo thứ tự ban đầu, hai bảng rộng tám và bảy cột, tiết kiệm được hai ô so với việc luôn đệm đến tám. Đổi người ngồi cạnh nhau mới giúp ta giảm thêm tám ô nữa.</p>
+<p>Trong <a href="https://huggingface.co/docs/transformers/main/en/pad_truncation" target="_blank" rel="noopener noreferrer">hướng dẫn padding và truncation của Hugging Face</a>, lựa chọn <code>padding=&quot;longest&quot;</code> dùng câu dài nhất trong nhóm đang được xử lý. Chỗ mình muốn bạn để ý là chữ “nhóm”. Nếu lúc chuẩn bị dữ liệu bạn đã đưa cả nghìn câu vào cùng một lần gọi và lưu nguyên phần đệm, lúc lấy tám câu ra để học thì tám hàng ấy có thể đã dài bằng nhau từ lâu.</p>
+<p>Mình thường tách hai việc. Lúc đọc dữ liệu, lưu từng dãy mã token cùng độ dài thực. Lúc biết các câu nào sẽ đi chung, mới ghép chúng thành bảng. <a href="https://huggingface.co/docs/transformers/en/main_classes/data_collator" target="_blank" rel="noopener noreferrer">DataCollatorWithPadding</a> là một công cụ có thể làm việc thứ hai. Quyết định đưa chỉ số câu nào tới bộ ghép dữ liệu vẫn là phần bạn cần kiểm soát.</p>
+<h3 id="có-mặt-nạ-rồi-thì-sáu-ô-cam-còn-tốn-gì">Có mặt nạ rồi thì sáu ô cam còn tốn gì?<a class="anchor ms-1" href="#có-mặt-nạ-rồi-thì-sáu-ô-cam-còn-tốn-gì"><i class="fas fa-link"></i></a></h3>
+<p>Bạn tưởng tượng dán lên mỗi hàng thêm một dải giấy, ghi 1 ở vị trí có token và 0 ở vị trí đệm. Với quy ước mặt nạ kiểu này, ta có thể chỉ cho mô hình biết những vị trí nào cần bỏ qua khi đọc ngữ cảnh. Nhưng khi in kích thước bảng mã đầu vào, bạn vẫn sẽ thấy đủ tám cột của A và B.</p>
+<p>Để đếm một thứ khác mà chiều rộng tác động mạnh hơn, bạn chọn một vị trí trong câu. Giả sử vị trí ấy được phép nhìn toàn bộ câu để tìm thông tin liên quan. Nó có tám vị trí để đối chiếu nếu bảng rộng tám. Đến lượt vị trí thứ hai, ta có thêm tám cặp. Lặp lại cho cả tám vị trí, bạn vẽ được một bảng vuông gồm 64 ô.</p>
+<p>Đó là cách hình dung ma trận điểm của một đầu <em>self-attention</em> đầy đủ. Mỗi hàng là một vị trí đang hỏi, mỗi cột là một vị trí để đối chiếu. Mình đang đếm cả các ô sau đó có thể bị che. Mỗi câu có bảng riêng nên bạn đừng nối cuối câu A với đầu câu B khi đếm.</p>
+<p><img src="/images/posts/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/cap-vi-tri.svg" alt="Bốn câu rộng bốn tạo bốn bảng vuông, mỗi bảng 16 cặp. Hai câu rộng tám tạo hai bảng vuông, mỗi bảng 64 cặp. Cả hai batch đều có 16 ô đầu vào." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Bạn đếm các hình vuông bên trái trước. Bốn câu, mỗi câu bốn vị trí, cho 64 cặp. Bên phải cũng có 16 ô đầu vào nhưng số cặp lên tới 128. Mỗi vị trí được nhìn một hàng dài gấp đôi.</p>
+<p>Với một batch có $B$ hàng và chiều rộng $W$, số cặp vị trí trong cách biểu diễn đầy đủ của một đầu attention là</p>
+$$
+P = B W^2.
+$$<p>Áp dụng lại cho cách ghép ban đầu, hai câu rộng tám tạo 128 cặp, hai câu rộng bảy tạo 98 cặp. Tổng là 226. Sau khi đổi cặp, bảng nhỏ chỉ còn hai câu rộng ba, tức 18 cặp. Bảng lớn vẫn có 128, cộng lại được 146.</p>
+<p>Bạn có thể đối chiếu với phép nhân giữa truy vấn và khóa chuyển vị trong <a href="https://docs.pytorch.org/docs/2.16/generated/torch.nn.functional.scaled_dot_product_attention.html" target="_blank" rel="noopener noreferrer">mô tả scaled dot product attention của PyTorch</a>. Con số vừa đếm mô tả hình dạng toán học. Một cách triển khai có thể xử lý từng khối mà không lưu nguyên bảng vuông vào bộ nhớ. Nếu dùng mặt nạ nhân quả, một vị trí còn bị giới hạn những vị trí tương lai mà nó được đọc. Từ 226 và 146, mình chưa thể suy ra GPU sẽ chạy nhanh hơn bao nhiêu.</p>
+<h2 id="đặt-giới-hạn-trước-khi-nhận-thêm-câu">Đặt giới hạn trước khi nhận thêm câu<a class="anchor ms-1" href="#đặt-giới-hạn-trước-khi-nhận-thêm-câu"><i class="fas fa-link"></i></a></h2>
+<p>Giờ mình có một yêu cầu mới. Mỗi lần in chỉ được dùng tối đa 16 ô giấy. Ba câu tiếp theo dài 3, 4 và 8 token. Bạn cộng lại được 15. Vừa khít, còn dư một ô để ký tên. Thật vậy không?</p>
+<p>Đặt hai câu đầu vào khay, bạn có hai hàng bốn cột, tổng cộng tám ô. Câu thứ ba đến, nó cần tám cột. Bạn vừa phải cấp tám ô cho hàng mới, vừa phải nới <strong>cả hai hàng cũ</strong> thêm bốn ô mỗi hàng. Từ tám ô ban đầu, chiếc khay nhảy một mạch lên 24 ô.</p>
+<p>Vì thế trước mỗi lần thêm câu, mình thử dựng kích thước bảng sau khi thêm. Nếu bảng vượt giới hạn, mình gửi nhóm hiện tại đi và dùng câu vừa đến để mở nhóm mới. Nếu chính câu đó đứng một mình đã vượt giới hạn, chương trình phải báo cho mình biết mã của nó. Tự cắt câu để vừa khay có thể làm mất đúng đoạn mà người đọc đang hỏi.</p>
+<p>Còn một chi tiết nhỏ. Có những cấu hình yêu cầu chiều rộng là bội của tám, chẳng hạn khi bạn đặt <code>pad_to_multiple_of=8</code>. Câu dài chín phải tính như một hàng rộng mười sáu. Mình làm tròn ngay lúc ước lượng khay mới. Nếu chờ tới sau khi đã xếp xong mới làm tròn, giới hạn mà chương trình vừa kiểm tra có thể bị phá vỡ.</p>
+<h2 id="để-python-đếm-lại-từng-ô">Để Python đếm lại từng ô<a class="anchor ms-1" href="#để-python-đếm-lại-từng-ô"><i class="fas fa-link"></i></a></h2>
+<p>Bạn có thể chạy toàn bộ ví dụ với thư viện chuẩn. Mình dùng Python 3.12.13. Hàm <code>chunks</code> nhận danh sách chỉ số và cắt thành từng nhóm liên tiếp. Mình giữ chỉ số gốc để lát nữa kiểm tra xem có câu nào biến mất hoặc xuất hiện hai lần không. Bạn cứ coi 0 là A, 1 là B, 2 là C và 3 là D.</p>
+<p>Hàm <code>width</code> làm tròn lên tới bội gần nhất. Truyền 1 khi không cần làm tròn. Hàm <code>stats</code> nhận một danh sách các nhóm đã tạo và tính sáu số, theo thứ tự là số batch, tổng ô đầu vào, số ô đệm, phần trăm ô đệm, tổng cặp vị trí và số ô của batch lớn nhất. Các ví dụ giả định danh sách có dữ liệu, mọi độ dài, kích thước nhóm và bội số đều là số nguyên dương.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="k">def</span> <span class="nf">chunks</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">size</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">    <span class="k">return</span> <span class="p">[</span><span class="n">ids</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span><span class="o">+</span><span class="n">size</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">ids</span><span class="p">),</span> <span class="n">size</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="k">def</span> <span class="nf">width</span><span class="p">(</span><span class="n">length</span><span class="p">,</span> <span class="n">multiple</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">    <span class="k">return</span> <span class="p">((</span><span class="n">length</span> <span class="o">+</span> <span class="n">multiple</span> <span class="o">-</span> <span class="mi">1</span><span class="p">)</span> <span class="o">//</span> <span class="n">multiple</span><span class="p">)</span> <span class="o">*</span> <span class="n">multiple</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="k">def</span> <span class="nf">stats</span><span class="p">(</span><span class="n">lengths</span><span class="p">,</span> <span class="n">batches</span><span class="p">,</span> <span class="n">multiple</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="k">assert</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">i</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">batches</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">group</span><span class="p">)</span> <span class="o">==</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">lengths</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">    <span class="n">cells</span> <span class="o">=</span> <span class="n">pairs</span> <span class="o">=</span> <span class="n">peak</span> <span class="o">=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">    <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">batches</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">        <span class="n">b</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">group</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">        <span class="n">w</span> <span class="o">=</span> <span class="n">width</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">lengths</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">group</span><span class="p">),</span> <span class="n">multiple</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">        <span class="n">cells</span> <span class="o">+=</span> <span class="n">b</span> <span class="o">*</span> <span class="n">w</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">        <span class="n">pairs</span> <span class="o">+=</span> <span class="n">b</span> <span class="o">*</span> <span class="n">w</span> <span class="o">*</span> <span class="n">w</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">        <span class="n">peak</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">peak</span><span class="p">,</span> <span class="n">b</span> <span class="o">*</span> <span class="n">w</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">    <span class="n">pad</span> <span class="o">=</span> <span class="n">cells</span> <span class="o">-</span> <span class="nb">sum</span><span class="p">(</span><span class="n">lengths</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">batches</span><span class="p">),</span> <span class="n">cells</span><span class="p">,</span> <span class="n">pad</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="mi">100</span> <span class="o">*</span> <span class="n">pad</span> <span class="o">/</span> <span class="n">cells</span><span class="p">,</span> <span class="mi">2</span><span class="p">),</span> <span class="n">pairs</span><span class="p">,</span> <span class="n">peak</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">
+</span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="n">L</span> <span class="o">=</span> <span class="p">[</span><span class="mi">2</span><span class="p">,</span> <span class="mi">8</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">7</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl"><span class="n">ids</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">L</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl"><span class="n">plain</span> <span class="o">=</span> <span class="n">chunks</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="mi">2</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl"><span class="n">near</span> <span class="o">=</span> <span class="n">chunks</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">ids</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">L</span><span class="o">.</span><span class="fm">__getitem__</span><span class="p">),</span> <span class="mi">2</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl"><span class="k">for</span> <span class="n">groups</span> <span class="ow">in</span> <span class="p">(</span><span class="n">plain</span><span class="p">,</span> <span class="n">near</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">groups</span><span class="p">,</span> <span class="n">stats</span><span class="p">(</span><span class="n">L</span><span class="p">,</span> <span class="n">groups</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">
+</span></span><span class="line"><span class="ln">26</span><span class="cl"><span class="k">def</span> <span class="nf">limited</span><span class="p">(</span><span class="n">lengths</span><span class="p">,</span> <span class="n">order</span><span class="p">,</span> <span class="n">budget</span><span class="p">,</span> <span class="n">multiple</span><span class="o">=</span><span class="mi">1</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">    <span class="n">group</span><span class="p">,</span> <span class="n">longest</span> <span class="o">=</span> <span class="p">[],</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">order</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">        <span class="n">w</span> <span class="o">=</span> <span class="n">width</span><span class="p">(</span><span class="n">lengths</span><span class="p">[</span><span class="n">i</span><span class="p">],</span> <span class="n">multiple</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl">        <span class="k">if</span> <span class="n">w</span> <span class="o">&gt;</span> <span class="n">budget</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl">            <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;sample </span><span class="si">{</span><span class="n">i</span><span class="si">}</span><span class="s2"> needs </span><span class="si">{</span><span class="n">w</span><span class="si">}</span><span class="s2"> cells&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl">        <span class="n">candidate</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">longest</span><span class="p">,</span> <span class="n">w</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">33</span><span class="cl">        <span class="k">if</span> <span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">group</span><span class="p">)</span> <span class="o">+</span> <span class="mi">1</span><span class="p">)</span> <span class="o">*</span> <span class="n">candidate</span> <span class="o">&gt;</span> <span class="n">budget</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">34</span><span class="cl">            <span class="k">yield</span> <span class="n">group</span>
+</span></span><span class="line"><span class="ln">35</span><span class="cl">            <span class="n">group</span><span class="p">,</span> <span class="n">longest</span> <span class="o">=</span> <span class="p">[],</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln">36</span><span class="cl">        <span class="n">group</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">i</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">37</span><span class="cl">        <span class="n">longest</span> <span class="o">=</span> <span class="nb">max</span><span class="p">(</span><span class="n">longest</span><span class="p">,</span> <span class="n">w</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">38</span><span class="cl">    <span class="k">if</span> <span class="n">group</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">39</span><span class="cl">        <span class="k">yield</span> <span class="n">group</span>
+</span></span><span class="line"><span class="ln">40</span><span class="cl">
+</span></span><span class="line"><span class="ln">41</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="nb">list</span><span class="p">(</span><span class="n">limited</span><span class="p">([</span><span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">8</span><span class="p">],</span> <span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">],</span> <span class="mi">16</span><span class="p">)))</span>
+</span></span></code></pre></div><p>Mình nhận được ba dòng này.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">[[0, 1], [2, 3]] (2, 30, 10, 33.33, 226, 16)
+</span></span><span class="line"><span class="ln">2</span><span class="cl">[[0, 2], [3, 1]] (2, 22, 2, 9.09, 146, 16)
+</span></span><span class="line"><span class="ln">3</span><span class="cl">[[0, 1], [2]]
+</span></span></code></pre></div><p>Ở dòng thứ hai, Python đặt D trước B do bảy nhỏ hơn tám. Chúng vẫn đi cùng một khay nên đổi thứ tự hai hàng ấy không ảnh hưởng tới số ô. Ở dòng cuối, câu dài tám trong ví dụ giới hạn được dành hẳn một khay riêng. Câu lệnh <code>if group</code> sau vòng lặp là chỗ đưa chiếc khay cuối ra ngoài. Nếu bỏ nó đi thì câu dài nhất trong ví dụ này cũng đi mất luôn.</p>
+<h3 id="sao-phải-kiểm-tra-cả-danh-sách-chỉ-số">Sao phải kiểm tra cả danh sách chỉ số?<a class="anchor ms-1" href="#sao-phải-kiểm-tra-cả-danh-sách-chỉ-số"><i class="fas fa-link"></i></a></h3>
+<p>Giả sử bạn chỉ lưu độ dài. Một khách gửi câu hỏi dài bảy token. Khách khác cũng gửi một câu có bảy token. Bạn vô tình lấy câu đầu hai lần và bỏ sót câu sau. Mọi con số về kích thước và tỷ lệ đệm vẫn đẹp như cũ.</p>
+<p>Mình lấy tất cả chỉ số từ các batch, sắp lại rồi đối chiếu với dãy liên tiếp từ 0 tới chỉ số cuối cùng của dữ liệu gốc. Đó là dòng <code>assert</code> đầu hàm <code>stats</code>. Cách kiểm tra này phù hợp với thí nghiệm mà mỗi mẫu phải được dùng đúng một lần. Nếu bạn chủ động lấy mẫu có hoàn lại, bạn cần so với danh sách lượt rút dự kiến.</p>
+<p>Bạn cũng có thể thử một lỗi khác. Đưa một câu dài 17 vào hàm <code>limited</code> với giới hạn 16. Vì hàm này có <code>yield</code>, phần thân chỉ chạy khi bạn bắt đầu lấy các nhóm ra. Bạn cần gọi <code>list(limited([17], [0], 16))</code> mới thấy thông báo lỗi. Trong một chương trình đọc tuần tự, nếu cần phát hiện mọi câu quá dài trước khi bắt đầu huấn luyện, hãy kiểm tra trước danh sách độ dài.</p>
+<h2 id="thử-cả-những-cách-ghép-mà-mình-không-thích">Thử cả những cách ghép mà mình không thích<a class="anchor ms-1" href="#thử-cả-những-cách-ghép-mà-mình-không-thích"><i class="fas fa-link"></i></a></h2>
+<p>Biết trước bốn độ dài, rất dễ chọn một thứ tự xấu làm ví dụ và rồi tự hào vì mình sửa được nó. Mình nhờ Python duyệt hết các thứ tự. Có bốn lựa chọn cho câu đầu, ba cho câu thứ hai, hai cho câu thứ ba. Câu cuối tự điền vào chỗ trống. Tổng cộng có 24 cách.</p>
+<p>Sau đó mình thử trên một tập lớn hơn. Mỗi chuỗi nhận một trong tám độ dài từ 9 đến 233 token. Mình chọn 2.049 chuỗi để khi chia cho tám sẽ dư đúng một. Nếu lúc viết bộ ghép bạn bỏ quên batch cuối, phép thử danh sách chỉ số sẽ lên tiếng.</p>
+<p>Có hai việc cùng mang tên “chia nhóm” trong đoạn dưới. Bạn hình dung mình bốc 128 tấm thẻ từ chồng thẻ ban đầu, xếp chúng từ ngắn đến dài rồi mới phát từng bộ tám thẻ. Mỗi bộ tám là một batch. Số 128 chỉ cho biết mình được nhìn trước bao nhiêu thẻ để chọn bạn đi cùng cho mỗi câu. Mình gọi phần được nhìn trước ấy là cửa sổ sắp xếp.</p>
+<p>Bạn nối đoạn này vào tệp vừa chạy và giữ các lệnh <code>assert</code> hoạt động. Để bạn tạo lại đúng chồng thẻ của mình, mình bắt đầu từ số 42. Sau mỗi phép nhân và cộng, mình giữ 32 bit thấp của kết quả rồi lấy ba bit cao nhất trong số đó để chọn một trong tám độ dài. Bạn có thể thay cả đoạn sinh dãy giả lập này bằng danh sách độ dài sau khi tách token trên dữ liệu của bạn. Mọi phương án đều xuất phát từ cùng một thứ tự.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">permutations</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="n">costs</span> <span class="o">=</span> <span class="p">[</span><span class="n">stats</span><span class="p">(</span><span class="n">L</span><span class="p">,</span> <span class="n">chunks</span><span class="p">(</span><span class="n">p</span><span class="p">,</span> <span class="mi">2</span><span class="p">))[</span><span class="mi">2</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">permutations</span><span class="p">(</span><span class="n">ids</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;small&#34;</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="n">costs</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">costs</span><span class="p">),</span> <span class="n">costs</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="mi">2</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="n">state</span> <span class="o">=</span> <span class="mi">42</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="n">lengths</span> <span class="o">=</span> <span class="p">[]</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="n">choices</span> <span class="o">=</span> <span class="p">[</span><span class="mi">9</span><span class="p">,</span> <span class="mi">13</span><span class="p">,</span> <span class="mi">21</span><span class="p">,</span> <span class="mi">34</span><span class="p">,</span> <span class="mi">55</span><span class="p">,</span> <span class="mi">89</span><span class="p">,</span> <span class="mi">144</span><span class="p">,</span> <span class="mi">233</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl"><span class="k">for</span> <span class="n">_</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">2049</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">    <span class="n">state</span> <span class="o">=</span> <span class="p">(</span><span class="mi">1664525</span> <span class="o">*</span> <span class="n">state</span> <span class="o">+</span> <span class="mi">1013904223</span><span class="p">)</span> <span class="o">%</span> <span class="p">(</span><span class="mi">1</span> <span class="o">&lt;&lt;</span> <span class="mi">32</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">    <span class="n">lengths</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">choices</span><span class="p">[</span><span class="n">state</span> <span class="o">&gt;&gt;</span> <span class="mi">29</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl"><span class="n">order</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">lengths</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="s2">&#34;tokens&#34;</span><span class="p">,</span> <span class="nb">sum</span><span class="p">(</span><span class="n">lengths</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">
+</span></span><span class="line"><span class="ln">15</span><span class="cl"><span class="k">def</span> <span class="nf">locally_sorted</span><span class="p">(</span><span class="n">size</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">    <span class="k">return</span> <span class="p">[</span><span class="n">i</span> <span class="k">for</span> <span class="n">block</span> <span class="ow">in</span> <span class="n">chunks</span><span class="p">(</span><span class="n">order</span><span class="p">,</span> <span class="n">size</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">            <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">block</span><span class="p">,</span> <span class="n">key</span><span class="o">=</span><span class="n">lengths</span><span class="o">.</span><span class="fm">__getitem__</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">
+</span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="k">for</span> <span class="n">size</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">32</span><span class="p">,</span> <span class="mi">128</span><span class="p">,</span> <span class="mi">2049</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">    <span class="n">groups</span> <span class="o">=</span> <span class="n">chunks</span><span class="p">(</span><span class="n">locally_sorted</span><span class="p">(</span><span class="n">size</span><span class="p">),</span> <span class="mi">8</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">stats</span><span class="p">(</span><span class="n">lengths</span><span class="p">,</span> <span class="n">groups</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="s2">&#34;x8&#34;</span><span class="p">,</span> <span class="n">stats</span><span class="p">(</span><span class="n">lengths</span><span class="p">,</span> <span class="n">groups</span><span class="p">,</span> <span class="mi">8</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">
+</span></span><span class="line"><span class="ln">24</span><span class="cl"><span class="k">for</span> <span class="n">size</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">128</span><span class="p">,</span> <span class="mi">2049</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">    <span class="n">groups</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">limited</span><span class="p">(</span><span class="n">lengths</span><span class="p">,</span> <span class="n">locally_sorted</span><span class="p">(</span><span class="n">size</span><span class="p">),</span> <span class="mi">1024</span><span class="p">,</span> <span class="mi">8</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">    <span class="k">assert</span> <span class="nb">all</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">g</span><span class="p">)</span> <span class="o">*</span> <span class="n">width</span><span class="p">(</span><span class="nb">max</span><span class="p">(</span><span class="n">lengths</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">g</span><span class="p">),</span> <span class="mi">8</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">               <span class="o">&lt;=</span> <span class="mi">1024</span> <span class="k">for</span> <span class="n">g</span> <span class="ow">in</span> <span class="n">groups</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">    <span class="n">count</span><span class="p">,</span> <span class="n">cells</span><span class="p">,</span> <span class="n">pad</span><span class="p">,</span> <span class="n">rate</span><span class="p">,</span> <span class="n">pairs</span><span class="p">,</span> <span class="n">peak</span> <span class="o">=</span> <span class="n">stats</span><span class="p">(</span><span class="n">lengths</span><span class="p">,</span> <span class="n">groups</span><span class="p">,</span> <span class="mi">8</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">    <span class="k">assert</span> <span class="n">cells</span> <span class="o">%</span> <span class="mi">8</span> <span class="o">==</span> <span class="mi">0</span> <span class="ow">and</span> <span class="n">peak</span> <span class="o">&gt;=</span> <span class="nb">max</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="n">groups</span><span class="p">))</span> <span class="o">*</span> <span class="mi">16</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="s2">&#34;limit&#34;</span><span class="p">,</span> <span class="n">size</span><span class="p">,</span> <span class="n">count</span><span class="p">,</span> <span class="nb">min</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="n">groups</span><span class="p">)),</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl">          <span class="nb">max</span><span class="p">(</span><span class="nb">map</span><span class="p">(</span><span class="nb">len</span><span class="p">,</span> <span class="n">groups</span><span class="p">)),</span> <span class="n">rate</span><span class="p">,</span> <span class="n">peak</span><span class="p">)</span>
+</span></span></code></pre></div><p>Dòng <code>small 2 10 8</code> cho biết số ô đệm ít nhất là 2, nhiều nhất là 10 và có tám thứ tự đạt mức 2. Bạn có thể giải thích con số tám mà không cần liệt kê. Hai câu ngắn đổi chỗ được hai cách. Hai câu dài cũng đổi chỗ được hai cách. Hai khay có thể đi trước hoặc sau nhau. Nhân ba số 2 lại, mình có tám cách xếp cho đúng cặp ngắn và cặp dài.</p>
+<h3 id="khi-batch-size-giữ-nguyên-ở-tám">Khi batch size giữ nguyên ở tám<a class="anchor ms-1" href="#khi-batch-size-giữ-nguyên-ở-tám"><i class="fas fa-link"></i></a></h3>
+<p>Tập giả lập có tổng cộng <strong>156.028 token thật</strong>. Mình chép lại các dòng kết quả chưa làm tròn chiều rộng. Mọi hàng đều dùng 257 batch, bao gồm batch cuối một câu.</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: right">Cửa sổ</th>
+					<th style="text-align: right">Tổng ô</th>
+					<th style="text-align: right">Ô đệm</th>
+					<th style="text-align: right">Tỷ lệ đệm</th>
+					<th style="text-align: right">Tổng cặp vị trí</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">402.905</td>
+					<td style="text-align: right">246.877</td>
+					<td style="text-align: right">61,27%</td>
+					<td style="text-align: right">85.421.137</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">32</td>
+					<td style="text-align: right">208.129</td>
+					<td style="text-align: right">52.101</td>
+					<td style="text-align: right">25,03%</td>
+					<td style="text-align: right">35.940.665</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">128</td>
+					<td style="text-align: right">168.561</td>
+					<td style="text-align: right">12.533</td>
+					<td style="text-align: right">7,44%</td>
+					<td style="text-align: right">26.200.745</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">2.049</td>
+					<td style="text-align: right">157.033</td>
+					<td style="text-align: right">1.005</td>
+					<td style="text-align: right">0,64%</td>
+					<td style="text-align: right">23.157.521</td>
+			</tr>
+	</tbody>
+</table>
+<p>Cửa sổ một nghĩa là mỗi lần chỉ được cầm một tấm thẻ để sắp xếp. Dĩ nhiên bạn chẳng đổi chỗ được với ai. Kết quả tương ứng với thứ tự ban đầu. Ở đầu kia, nếu được nhìn hết 2.049 thẻ, bạn có thể xếp gần như mọi câu cạnh những câu dài bằng nó. Dữ liệu của mình chỉ có tám độ dài khác nhau nên điều này đặc biệt dễ.</p>
+<p>Bạn lấy 168.561 trừ đi 12.533 thử xem. Kết quả đúng bằng 156.028. Lấy hai số tương ứng ở dòng đầu trừ nhau cũng vậy. Số ô tiết kiệm khi chuyển từ cửa sổ một lên 128 là 234.344, toàn bộ đều đến từ phần đệm.</p>
+<p>Có một cột mình để riêng vì nó giống hệt nhau ở cả bốn hàng. Batch lớn nhất luôn có 1.864 ô. Một batch đủ tám câu, chỉ cần trong đó có một câu dài 233, cả bảng đã rộng 233. Gom tám câu dài 233 lại với nhau sẽ giúp bảng đó không còn ô đệm nào, nhưng bảng vẫn to y như trước.</p>
+<h3 id="khi-máy-muốn-chiều-rộng-chia-hết-cho-tám">Khi máy muốn chiều rộng chia hết cho tám<a class="anchor ms-1" href="#khi-máy-muốn-chiều-rộng-chia-hết-cho-tám"><i class="fas fa-link"></i></a></h3>
+<p>Trong những dòng có ký hiệu <code>x8</code>, mình giữ nguyên từng nhóm chỉ số và làm tròn chiều rộng. Với cửa sổ 128, tổng số ô tăng từ 168.561 lên 177.312. Phần đệm bây giờ chiếm 12,00%. Câu dài 233 buộc bảng phải rộng 240, nên batch lớn nhất có 1.920 ô.</p>
+<p>Có một giới hạn mà đổi cách xếp cũng không vượt qua được. Dù cho tám câu dài chín đứng cạnh nhau, mỗi câu vẫn phải đệm thêm bảy ô để đạt chiều rộng mười sáu. Nếu dữ liệu của bạn có nhiều câu rất ngắn, hãy chạy thử cả lúc bật và tắt làm tròn. Lợi ích về tốc độ, nếu có trên phần cứng bạn dùng, cần được đo riêng.</p>
+<h3 id="khi-mỗi-batch-chỉ-được-dùng-1024-ô">Khi mỗi batch chỉ được dùng 1.024 ô<a class="anchor ms-1" href="#khi-mỗi-batch-chỉ-được-dùng-1024-ô"><i class="fas fa-link"></i></a></h3>
+<p>Ba dòng cuối có chữ <code>limit</code>. Lần này mình giữ quy tắc làm tròn lên bội tám, cho phép thay đổi số câu và kiểm tra kích thước từng batch sau khi ghép.</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: right">Cửa sổ</th>
+					<th style="text-align: right">Số batch</th>
+					<th style="text-align: right">Số câu ít nhất đến nhiều nhất</th>
+					<th style="text-align: right">Tỷ lệ đệm</th>
+					<th style="text-align: right">Batch lớn nhất</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">388</td>
+					<td style="text-align: right">3 đến 13</td>
+					<td style="text-align: right">54,96%</td>
+					<td style="text-align: right">1.008 ô</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">128</td>
+					<td style="text-align: right">189</td>
+					<td style="text-align: right">2 đến 42</td>
+					<td style="text-align: right">12,93%</td>
+					<td style="text-align: right">1.008 ô</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">2.049</td>
+					<td style="text-align: right">169</td>
+					<td style="text-align: right">4 đến 64</td>
+					<td style="text-align: right">5,68%</td>
+					<td style="text-align: right">1.024 ô</td>
+			</tr>
+	</tbody>
+</table>
+<p>Ở hàng cuối, những câu ngắn nhất được làm tròn thành 16 ô. Về lý thuyết khay có thể chứa 64 câu như thế. Bạn nhìn lại số ô lớn nhất chương trình in ra. Nếu đã có 64 câu và mỗi câu rộng ít nhất 16 ô, khay ấy phải có ít nhất 1.024 ô.</p>
+<p>Đó cũng là một phép thử để bắt lỗi trong chương trình. Bạn thử bỏ đối số 8 cuối cùng trong lời gọi <code>stats(lengths, groups, 8)</code>. Các câu vẫn đi với nhau như cũ, nhưng người đếm bây giờ tưởng rằng máy in có thể cắt giấy theo từng ô lẻ. Hai bên đang tính tiền theo hai khổ giấy khác nhau. Mình thêm dòng kiểm tra ngay sau lời gọi để bắt lỗi này trên bộ dữ liệu đang dùng.</p>
+<h2 id="ngày-mai-đưa-dữ-liệu-thật-vào-thì-xếp-thế-nào">Ngày mai đưa dữ liệu thật vào thì xếp thế nào?<a class="anchor ms-1" href="#ngày-mai-đưa-dữ-liệu-thật-vào-thì-xếp-thế-nào"><i class="fas fa-link"></i></a></h2>
+<p>Hãy tưởng tượng bạn huấn luyện mô hình phân loại yêu cầu hỗ trợ. Những câu ngắn phần lớn là “quên mật khẩu”, những câu dài chứa mô tả lỗi kèm nhiều dòng nhật ký. Nếu xếp từ ngắn đến dài trên toàn bộ tập rồi học lần lượt, bạn đã vô tình xếp cả chủ đề theo thời gian. Đến cuối mỗi lượt học, mô hình liên tục gặp đúng một kiểu yêu cầu.</p>
+<p>Bạn có thể xáo danh sách chỉ số ở đầu mỗi lượt học, sắp theo độ dài trong từng cửa sổ, chia thành batch rồi xáo thứ tự các batch vừa tạo. Bước cuối giữ nguyên tiền giấy mà phá được trật tự từ ngắn đến dài. Các câu trong cùng batch vẫn gần nhau về độ dài. Nếu độ dài gắn chặt với nhãn, hãy nhìn cả số mẫu mỗi nhãn trong từng batch và so kết quả trên cùng tập đánh giá.</p>
+<p>Một thay đổi khác dễ lọt qua mắt mình là trọng số của từng câu. Lấy hai batch có hai và 42 câu ở hàng giữa của bảng cuối. Giả sử bài toán cho một giá trị mất mát trên mỗi câu. Nếu bạn lấy trung bình từng batch rồi cộng hai trung bình với trọng số bằng nhau, một câu trong nhóm hai có tiếng nói gấp 21 lần một câu trong nhóm 42. Khi bạn muốn tính trung bình trên cả 44 câu cho cùng một lần cập nhật, hãy cộng các mất mát rồi chia cho 44. Với bài toán tính theo token, hãy đếm số vị trí thực sự có nhãn tham gia. Mình đã tính từng bước trong bài <a href="/blog/2026-11-18-gradient-accumulation-pytorch-microbatch-cuoi-thieu-mau/">cách tính loss khi tích lũy gradient với microbatch cuối thiếu mẫu</a>.</p>
+<p>Khi dự đoán cho một tệp có sẵn, bạn có thể thử xếp toàn bộ theo độ dài. Nhớ giữ mã từng dòng. Trong ví dụ bốn câu, mô hình trả lời theo thứ tự A, C, D, B. Ghi kết quả lần lượt vào bốn dòng gốc là bạn vừa gửi nhầm ba câu trả lời dù mô hình có thể trả lời đúng cả bốn. Hãy ghi từng kết quả về vị trí mang chỉ số gốc rồi mới xuất tệp.</p>
+<p>Nếu bạn dùng mô hình chỉ có bộ giải mã để sinh tiếp văn bản theo batch, còn một chuyện nữa ngoài số ô đệm. Hai dãy được đệm bên trái và bên phải có thể tốn đúng bằng nhau nhưng vị trí cuối cùng lại chứa hai thứ khác nhau. Hãy xem <a href="https://huggingface.co/docs/transformers/en/llm_tutorial" target="_blank" rel="noopener noreferrer">ví dụ đệm bên trái khi gọi generate trong Transformers</a> và thử so đầu ra của cùng một câu khi chạy riêng và khi ghép với câu dài hơn, với chế độ sinh xác định.</p>
+<h2 id="quay-lại-máy-in">Quay lại máy in<a class="anchor ms-1" href="#quay-lại-máy-in"><i class="fas fa-link"></i></a></h2>
+<p>Bạn đã cứu được tám ô giấy bằng cách đổi chỗ hai dải nhãn. Nếu chiếc máy chỉ nhận tối đa mười lăm ô một lần thì sao? Khay có dải dài tám vẫn cần mười sáu ô khi đi thành đôi. Bạn phải cho nó đi một mình hoặc đổi giới hạn của máy.</p>
+<p>Vì vậy khi thử trên dữ liệu của bạn, hãy ghi cả tổng số ô lẫn kích thước khay lớn nhất. Nếu mục tiêu là rút ngắn thời gian học, hãy đo thêm số token thật xử lý trong một giây và bộ nhớ cao nhất trên thiết bị đang chạy. Thí nghiệm Python ở đây chỉ đếm ô và cặp vị trí. Nó giúp mình chọn vài phương án đáng đo trước khi bật GPU.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li><a href="https://huggingface.co/docs/transformers/main/en/pad_truncation" target="_blank" rel="noopener noreferrer">Hugging Face Transformers — Padding and truncation</a></li>
+<li><a href="https://huggingface.co/docs/transformers/en/main_classes/data_collator" target="_blank" rel="noopener noreferrer">Hugging Face Transformers — Data collator</a></li>
+<li><a href="https://docs.pytorch.org/docs/2.16/generated/torch.nn.functional.scaled_dot_product_attention.html" target="_blank" rel="noopener noreferrer">PyTorch — Scaled dot product attention</a></li>
+<li><a href="https://huggingface.co/docs/transformers/en/llm_tutorial" target="_blank" rel="noopener noreferrer">Hugging Face Transformers — Generation with LLMs</a></li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/">Target Encoding với scikit-learn làm rò rỉ nhãn thế nào?
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/">Target Encoding với scikit-learn làm rò rỉ nhãn thế nào?
+</a>
+          <span class="float-end post-date">21/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-20-tinh-trung-binh-theo-thoi-gian-bang-python-khi-log-ghi-khong-deu/">Tính trung bình theo thời gian bằng Python khi log ghi không đều
+</a>
+          <span class="float-end post-date">20/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-19-lay-mau-on-dinh-theo-nguoi-dung-bang-python/">Lấy mẫu ổn định theo người dùng bằng Python khi tăng từ 10% lên 25%
+</a>
+          <span class="float-end post-date">19/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/">Tính D7 retention theo cohort bằng SQLite và Python
+</a>
+          <span class="float-end post-date">18/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-17-nghich-ly-simpson-so-sanh-do-chinh-xac-mo-hinh-bang-python/">Nghịch lý Simpson khi so sánh độ chính xác của hai mô hình bằng Python
+</a>
+          <span class="float-end post-date">17/12/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/">Giảm padding bằng cách gom batch theo độ dài token trong Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/">Target Encoding với scikit-learn làm rò rỉ nhãn thế nào?
+</a>
+      </li><li>
+        <a href="/blog/2026-12-20-tinh-trung-binh-theo-thoi-gian-bang-python-khi-log-ghi-khong-deu/">Tính trung bình theo thời gian bằng Python khi log ghi không đều
+</a>
+      </li><li>
+        <a href="/blog/2026-12-19-lay-mau-on-dinh-theo-nguoi-dung-bang-python/">Lấy mẫu ổn định theo người dùng bằng Python khi tăng từ 10% lên 25%
+</a>
+      </li><li>
+        <a href="/blog/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/">Tính D7 retention theo cohort bằng SQLite và Python
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">56</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge rounded post-taxonomy" title="Data Engineering">
+            Data Engineering<span class="badge badge-sm text-white bg-accent ms-1">30</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="LLM">
+            LLM<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
