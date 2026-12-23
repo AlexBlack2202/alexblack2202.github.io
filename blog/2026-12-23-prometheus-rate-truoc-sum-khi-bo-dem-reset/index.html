@@ -1,0 +1,670 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vì sao Prometheus cần tính rate trước sum khi bộ đếm reset? - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Trong Prometheus, hãy tính rate cho từng bộ đếm rồi mới dùng sum. Dùng Python và promtool kiểm tra hai trường hợp cộng trước gây đếm thừa hoặc thiếu." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Vì sao Prometheus cần tính rate trước sum khi bộ đếm reset?">
+<meta property="og:description" content="Trong Prometheus, hãy tính rate cho từng bộ đếm rồi mới dùng sum. Dùng Python và promtool kiểm tra hai trường hợp cộng trước gây đếm thừa hoặc thiếu.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/cover-v1-1200_hu_c53ace4247c2807f.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Vì sao Prometheus cần tính rate trước sum khi bộ đếm reset?">
+<meta name="twitter:description" content="Trong Prometheus, hãy tính rate cho từng bộ đếm rồi mới dùng sum. Dùng Python và promtool kiểm tra hai trường hợp cộng trước gây đếm thừa hoặc thiếu.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/cover-v1-1200_hu_c53ace4247c2807f.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-23T08:32:00&#43;07:00"><meta property="article:modified_time" content="2026-12-23T08:32:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-23T08:32:00+07:00","datePublished":"2026-12-23T08:32:00+07:00","description":"Trong Prometheus, hãy tính rate cho từng bộ đếm rồi mới dùng sum. Dùng Python và promtool kiểm tra hai trường hợp cộng trước gây đếm thừa hoặc thiếu.","headline":"Vì sao Prometheus cần tính rate trước sum khi bộ đếm reset?","image":["https://www.phamduytung.com/site-images/posts/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/cover-v1-1200_hu_c53ace4247c2807f.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/","wordCount":4337},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/","name":"Vì sao Prometheus cần tính rate trước sum khi bộ đếm reset?","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=V%c3%ac%20sao%20Prometheus%20c%e1%ba%a7n%20t%c3%adnh%20rate%20tr%c6%b0%e1%bb%9bc%20sum%20khi%20b%e1%bb%99%20%c4%91%e1%ba%bfm%20reset%3f&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Vì sao Prometheus cần tính rate trước sum khi bộ đếm reset?</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/cover-v1-1200_hu_c53ace4247c2807f.webp" alt="Vì sao Prometheus cần tính rate trước sum khi bộ đếm reset?" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/cover-v1-1200_hu_613ce342793e05f.webp 480w, /site-images/posts/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/cover-v1-1200_hu_33d09130aace726.webp 768w, /site-images/posts/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/cover-v1-1200_hu_c53ace4247c2807f.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Vì sao Prometheus cần tính rate trước sum khi bộ đếm reset?
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-23 08:32:00 &#43;0700 &#43;07.">
+    23/12/2026
+  </span><span class="post-reading-time">
+    21 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data-engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Rạp phim có hai cổng soát vé. Mỗi phút bạn chụp một tấm ảnh hai màn hình đếm lượt. Hết ba phút, bạn đếm được 54 lượt khách đi qua. Bạn mình cũng cầm đúng bốn tấm ảnh ấy, mở bảng tính ra, gõ vài cái rồi bảo có tới <strong>264 lượt</strong>. Rạp này chắc phải kê thêm ghế ngoài hành lang.</p>
+<p>Cả hai cùng biết cổng A vừa khởi động lại. Cả hai cùng nhớ phải tính từ số 0 khi bộ đếm quay về đầu. Chỉ khác mỗi chuyện bạn mình cộng hai số trên từng tấm ảnh trước, còn mình xem hết bốn tấm của từng cổng rồi mới cộng.</p>
+<p>Trong Prometheus, nếu bạn cần tổng số yêu cầu mỗi giây của một dịch vụ, hãy <strong>tính <code>rate</code> trên từng chuỗi bộ đếm gốc rồi dùng <code>sum</code> để cộng các tốc độ</strong>. Sau phép cộng, bạn có thể mất dấu máy vừa khởi động lại. Tệ hơn, đôi khi bạn vẫn thấy một lần sụt giảm, nhưng lại tưởng mọi máy đều khởi động lại cùng lúc.</p>
+<p>Mình mời bạn tìm 210 lượt khách dư ra trong bảng tính. Sau đó mình sẽ cho thêm đúng một người qua cổng để bạn thấy phép tính sai có thể đổi từ đếm thừa sang đếm thiếu nhanh đến mức nào.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#bốn-tấm-ảnh-và-một-lần-mất-điện">Bốn tấm ảnh và một lần mất điện</a>
+          <ul>
+            <li><a href="#từ-hai-tấm-ảnh-đến-một-quy-tắc-tính">Từ hai tấm ảnh đến một quy tắc tính</a></li>
+          </ul>
+        </li>
+        <li><a href="#thêm-một-người-sao-kết-quả-lại-giảm-hơn-ba-trăm">Thêm một người, sao kết quả lại giảm hơn ba trăm?</a>
+          <ul>
+            <li><a href="#biết-trước-sai-bao-nhiêu-mà-chưa-cần-chạy-máy">Biết trước sai bao nhiêu mà chưa cần chạy máy</a></li>
+          </ul>
+        </li>
+        <li><a href="#để-python-đứng-ở-cửa-rạp">Để Python đứng ở cửa rạp</a>
+          <ul>
+            <li><a href="#thử-hết-một-hàng-người-và-cất-bớt-một-tấm-ảnh">Thử hết một hàng người và cất bớt một tấm ảnh</a></li>
+          </ul>
+        </li>
+        <li><a href="#đưa-bốn-tấm-ảnh-vào-prometheus">Đưa bốn tấm ảnh vào Prometheus</a>
+          <ul>
+            <li><a href="#tại-sao-mình-cứ-dùng-bốn-phút-trong-khi-khách-đi-qua-có-ba-phút">Tại sao mình cứ dùng bốn phút trong khi khách đi qua có ba phút?</a></li>
+          </ul>
+        </li>
+        <li><a href="#một-tệp-thử-chạy-ngay-cả-khi-bạn-chưa-có-máy-chủ">Một tệp thử chạy ngay cả khi bạn chưa có máy chủ</a></li>
+        <li><a href="#lần-theo-một-đỉnh-nhọn-trên-biểu-đồ-thật">Lần theo một đỉnh nhọn trên biểu đồ thật</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="bốn-tấm-ảnh-và-một-lần-mất-điện">Bốn tấm ảnh và một lần mất điện<a class="anchor ms-1" href="#bốn-tấm-ảnh-và-một-lần-mất-điện"><i class="fas fa-link"></i></a></h2>
+<p>Đầu tiên mình cần nói rõ người đứng ở cổng đang đếm gì. Mỗi khi có người quét vé thành công, màn hình nhích lên một đơn vị. Khách đi ra bằng cửa khác. Hôm nay một bạn có thể vào xem hai suất, mỗi lần quét một vé. Khi ấy mình đếm hai lượt. Muốn biết có bao nhiêu người khác nhau trong rạp, chỉ hai màn hình này là chưa đủ.</p>
+<p>Mình đặt hai cổng cạnh nhau để một máy ảnh chụp được cả hai cùng lúc. Lần đầu mình chụp khi đồng hồ chỉ phút thứ nhất. Trước đó rạp đã mở cửa khá lâu, nên số trên màn hình lúc mình đến đã khá lớn.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Thời điểm chụp</th>
+					<th style="text-align: right">Cổng A</th>
+					<th style="text-align: right">Cổng B</th>
+					<th style="text-align: right">Tổng hai màn hình</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Phút 1</td>
+					<td style="text-align: right">90</td>
+					<td style="text-align: right">200</td>
+					<td style="text-align: right">290</td>
+			</tr>
+			<tr>
+					<td>Phút 2</td>
+					<td style="text-align: right">100</td>
+					<td style="text-align: right">210</td>
+					<td style="text-align: right">310</td>
+			</tr>
+			<tr>
+					<td>Phút 3</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">225</td>
+					<td style="text-align: right">229</td>
+			</tr>
+			<tr>
+					<td>Phút 4</td>
+					<td style="text-align: right">10</td>
+					<td style="text-align: right">234</td>
+					<td style="text-align: right">244</td>
+			</tr>
+	</tbody>
+</table>
+<p>Bạn lấy bút che cột cuối đi đã. Từ phút 1 đến phút 2, A nhận thêm mười lượt. Vừa chụp xong tấm thứ hai thì cổng A mất điện. Trong ví dụ mình dựng, không ai kịp quét thêm vé ở A sau khi mình chụp mà trước khi máy tắt. Máy bật lại, hiện số 0, rồi nhận bốn lượt trước khi mình chụp tấm thứ ba. Từ tấm thứ ba đến tấm cuối cùng, A nhận thêm sáu lượt.</p>
+<p>Tính cả ba khoảng, A có mười, bốn rồi sáu, tổng cộng <strong>20 lượt</strong>. Cổng B chạy suốt buổi. Ta có thể lấy ngay số cuối 234 trừ số đầu 200, được <strong>34 lượt</strong>. Cộng lại là 54.</p>
+<p>Nếu nhìn cột tổng, ta thấy hai màn hình từ 290 lên 310, sau đó tụt xuống 229 rồi nhích lên 244. Cũng theo cách tính vừa rồi, khoảng đầu có 20 lượt, khoảng giữa bắt đầu lại từ 0 nên có 229 lượt, khoảng cuối có 15 lượt. Thế là ra con số 264.</p>
+<p><img src="/images/posts/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/hai-cong.svg" alt="Từ phút 2 tới phút 3, A từ 100 về 4, B từ 210 lên 225. Cộng trước khiến cả 229 lượt trên hai màn hình bị tính là lượt mới." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Bạn nhìn số <strong>210 ở hàng B ngay trước lúc A mất điện</strong>. Cả 210 lượt ấy vẫn nằm trong 225 ở tấm kế tiếp. Đáng lẽ chỉ lấy thêm 15 của B, bạn mình lấy cả 225. Phần đếm thừa khớp từng lượt với số cũ của cổng vẫn còn điện.</p>
+<h3 id="từ-hai-tấm-ảnh-đến-một-quy-tắc-tính">Từ hai tấm ảnh đến một quy tắc tính<a class="anchor ms-1" href="#từ-hai-tấm-ảnh-đến-một-quy-tắc-tính"><i class="fas fa-link"></i></a></h3>
+<p>Thuật ngữ của Prometheus dành cho kiểu số tích lũy này là <a href="https://prometheus.io/docs/concepts/metric_types/" target="_blank" rel="noopener noreferrer">counter</a>. Nó có thể đứng yên, tăng lên hoặc trở về 0 khi khởi động lại. Thao tác trở về đầu ấy thường được gọi là <em>reset</em>. Với hai ảnh chụp liên tiếp, mình ký hiệu số trên ảnh trước là $u$, số trên ảnh sau là $v$. Cả hai đều có đơn vị lượt.</p>
+<p>Nếu số sau lớn hơn hoặc bằng số trước, mình lấy phần chênh lệch. Nếu số sau nhỏ hơn, mình coi đó là dấu hiệu máy đã quay về 0 và lấy số sau. Gọi số lượt tính được từ cặp ảnh là $d$, ta có</p>
+$$
+d(u,v)=\begin{cases}v-u & \text{khi } v\ge u,\\ v & \text{khi } v\lt u.\end{cases}
+$$<p>Bạn đối chiếu hai mũi tên giữa hình. Với A, cặp 100 và 4 rơi vào dòng dưới, mình lấy 4. Với B, cặp 210 và 225 rơi vào dòng trên, mình lấy 15. Vậy khoảng giữa có 19 lượt. Còn cặp 310 và 229 của hàng tổng rơi vào dòng dưới, khiến tất cả 229 lượt đều được nhận vào.</p>
+<p>Cách tính này cũng giải thích tại sao một chuỗi tăng suốt có thể chỉ cần số đầu và số cuối. Lấy 210 trừ 200, cộng 225 trừ 210, cộng 234 trừ 225. Số 210 vừa được cộng vào lại bị trừ đi. Số 225 cũng vậy. Chỉ còn 234 trừ 200. Ở hàng A, chỗ phải lấy riêng số 4 đã ngắt chuỗi triệt tiêu. Bỏ hai ảnh ở giữa đi, bạn sẽ đánh mất mười lượt trước khi máy tắt.</p>
+<p>Nếu màn hình lại ghi <strong>số người đang xếp hàng</strong>, bạn đừng áp dụng công thức trên. Hàng từ 100 người xuống còn bốn có thể vì nhân viên vừa mở thêm cửa. Một đại lượng có thể tăng giảm tự nhiên như vậy thường được biểu diễn bằng <em>gauge</em>. Khi câu hỏi là trung bình có bao nhiêu người chờ, <a href="/blog/2026-12-20-tinh-trung-binh-theo-thoi-gian-bang-python-khi-log-ghi-khong-deu/">cách tính trung bình theo thời gian khi log ghi không đều</a> sẽ hữu ích hơn.</p>
+<h2 id="thêm-một-người-sao-kết-quả-lại-giảm-hơn-ba-trăm">Thêm một người, sao kết quả lại giảm hơn ba trăm?<a class="anchor ms-1" href="#thêm-một-người-sao-kết-quả-lại-giảm-hơn-ba-trăm"><i class="fas fa-link"></i></a></h2>
+<p>Lần này mình cho một đoàn học sinh đến đúng lúc cổng A mất điện. Các bạn đi hết qua B. Mình giữ nguyên toàn bộ hàng A, giữ nguyên mười lượt đầu và chín lượt cuối của B. Chỉ số lượt qua B trong khoảng giữa được phép thay đổi.</p>
+<p>Thử cho 95 bạn đi qua B. Từ 210, màn hình B lên 305. Ghép với số 4 của A, tổng hai màn hình là 309. Tấm ảnh trước ghi 310. Tổng vẫn tụt, dù chỉ tụt một đơn vị. Chiếu theo dòng dưới của công thức, riêng khoảng giữa đã bị tính thành 309 lượt.</p>
+<p>Bây giờ một bạn học sinh hớt hải chạy đến kịp đoàn. Màn hình B lên 306. Cộng với bốn của A, tổng vừa đúng 310. Lần này hai tấm ảnh liên tiếp đều ghi 310. Bạn mình nhìn chênh lệch rồi kết luận trong phút ồn ào nhất buổi sáng, chẳng có ai qua cổng cả.</p>
+<p><img src="/images/posts/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/mot-luot.svg" alt="Khi B nhận 95 lượt, tổng từ 310 xuống 309. Khi B nhận 96 lượt, tổng đứng ở 310. Kết quả gộp trước rơi từ 344 xuống 35." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Hãy nhìn hai dòng bên dưới mỗi ô. Đổi từ 95 sang 96, tính riêng từng cổng cho 134 rồi 135 lượt trong cả ba phút. Cộng trước cho 344 rồi 35. Một bạn đến muộn đã làm biến mất 309 lượt trên báo cáo.</p>
+<h3 id="biết-trước-sai-bao-nhiêu-mà-chưa-cần-chạy-máy">Biết trước sai bao nhiêu mà chưa cần chạy máy<a class="anchor ms-1" href="#biết-trước-sai-bao-nhiêu-mà-chưa-cần-chạy-máy"><i class="fas fa-link"></i></a></h3>
+<p>Bạn đã biết con số 96 đến từ đâu rồi đấy. Khi A đi từ 100 về 4, màn hình hụt 96 đơn vị. B tăng ít hơn mức ấy thì tổng giảm. B tăng đúng bằng hoặc nhiều hơn mức ấy thì tổng đứng yên hoặc tăng lên.</p>
+<p>Gọi số lượt mới qua B trong phút giữa là $x$. Mình lấy kết quả gộp trước trừ kết quả tính riêng, gọi chênh lệch có dấu này là $E$. Hai cách đều đếm đúng hai khoảng ngoài nên chỉ cần xét khoảng giữa.</p>
+<p>Khi tổng còn giảm, ta đếm lại toàn bộ 210 lượt cũ của B. Khi tổng hết giảm, phép trừ hai tổng lại trừ luôn 100 lượt trên màn hình cũ của A. Chúng đã biến mất cùng lần mất điện rồi, đâu còn nằm trong màn hình mới để mình trừ đi nữa. Vậy sai số theo lượt là</p>
+$$
+E(x)=\begin{cases}210 & \text{khi } x\lt 96,\\ -100 & \text{khi } x\ge 96.\end{cases}
+$$<p>Thử lấy 344 trừ 134 ở nửa trái hình, bạn được 210. Lấy 35 trừ 135 ở nửa phải, bạn được âm 100. Dấu bằng ở dòng dưới rất quan trọng. Chỉ cần tổng đứng yên là ta đã mất dấu lần khởi động của A.</p>
+<p>Với hai cổng khác, bạn có thể tự dựng lại hai con số này. Giữ giả định chỉ một cổng khởi động lại và nhìn thấy bước giảm trên chính cổng ấy. Nếu tổng giảm, phần thừa chính là số cũ của cổng vẫn chạy. Nếu tổng không giảm, phần thiếu chính là số cũ của cổng vừa khởi động. Thay số đầu ca của B bằng một triệu, thử hình dung biểu đồ lưu lượng sẽ dựng lên cao đến đâu khi A chớp điện.</p>
+<h2 id="để-python-đứng-ở-cửa-rạp">Để Python đứng ở cửa rạp<a class="anchor ms-1" href="#để-python-đứng-ở-cửa-rạp"><i class="fas fa-link"></i></a></h2>
+<p>Mình dùng Python 3.12.13 với thư viện chuẩn. Bạn có thể dùng từ Python 3.10 để có <code>pairwise</code>. Hàm này đưa ra lần lượt các cặp hàng xóm. Đưa bốn tấm ảnh vào, bạn nhận về cặp thứ nhất và thứ hai, cặp thứ hai và thứ ba, cuối cùng là cặp thứ ba và thứ tư. Như vậy mình sẽ đi qua đúng ba khoảng.</p>
+<p>Ở đoạn này mình giả định ảnh đã xếp đúng thời gian, không có số âm, hai cổng luôn có mặt trong cùng khung hình. Dòng <code>zip</code> chỉ ghép các phần tử cùng vị trí. Tham số <code>strict=True</code> bắt lỗi nếu số ảnh hai bên khác nhau. Nó không phát hiện được chuyện hai bên có cùng số ảnh mà lệch giờ.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">pairwise</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="k">def</span> <span class="nf">observed</span><span class="p">(</span><span class="n">values</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">values</span><span class="p">)</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&#34;need at least two samples&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">v</span> <span class="o">-</span> <span class="n">u</span> <span class="k">if</span> <span class="n">v</span> <span class="o">&gt;=</span> <span class="n">u</span> <span class="k">else</span> <span class="n">v</span> <span class="k">for</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">pairwise</span><span class="p">(</span><span class="n">values</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="k">def</span> <span class="nf">compare</span><span class="p">(</span><span class="n">x</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">    <span class="n">a</span> <span class="o">=</span> <span class="p">[</span><span class="mi">90</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">10</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">    <span class="n">b</span> <span class="o">=</span> <span class="p">[</span><span class="mi">200</span><span class="p">,</span> <span class="mi">210</span><span class="p">,</span> <span class="mi">210</span> <span class="o">+</span> <span class="n">x</span><span class="p">,</span> <span class="mi">219</span> <span class="o">+</span> <span class="n">x</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">    <span class="n">merged</span> <span class="o">=</span> <span class="p">[</span><span class="n">u</span> <span class="o">+</span> <span class="n">v</span> <span class="k">for</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">    <span class="n">separate</span> <span class="o">=</span> <span class="n">observed</span><span class="p">(</span><span class="n">a</span><span class="p">)</span> <span class="o">+</span> <span class="n">observed</span><span class="p">(</span><span class="n">b</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">    <span class="k">return</span> <span class="n">merged</span><span class="p">,</span> <span class="n">separate</span><span class="p">,</span> <span class="n">observed</span><span class="p">(</span><span class="n">merged</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">
+</span></span><span class="line"><span class="ln">15</span><span class="cl"><span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">15</span><span class="p">,</span> <span class="mi">95</span><span class="p">,</span> <span class="mi">96</span><span class="p">,</span> <span class="mi">105</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="o">*</span><span class="n">compare</span><span class="p">(</span><span class="n">x</span><span class="p">))</span>
+</span></span></code></pre></div><p>Mình nhận được bốn dòng sau. Mỗi dòng in số lượt đến B trong khoảng giữa, bốn tổng trên ảnh, số lượt tính riêng và số lượt tính sau khi gộp.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">15 [290, 310, 229, 244] 54 264
+</span></span><span class="line"><span class="ln">2</span><span class="cl">95 [290, 310, 309, 324] 134 344
+</span></span><span class="line"><span class="ln">3</span><span class="cl">96 [290, 310, 310, 325] 135 35
+</span></span><span class="line"><span class="ln">4</span><span class="cl">105 [290, 310, 319, 334] 144 44
+</span></span></code></pre></div><p>Dòng cuối khá giống một buổi chiếu bình thường nếu bạn chỉ theo dõi tổng. Các số đi lên đều đặn, 290 rồi 310, 319 và 334. Một hệ thống cảnh báo mỗi khi tổng giảm sẽ im lặng. Nếu giá vé được tính theo lượt quét thì hụt 100 lượt là chuyện rất đáng để ý.</p>
+<h3 id="thử-hết-một-hàng-người-và-cất-bớt-một-tấm-ảnh">Thử hết một hàng người và cất bớt một tấm ảnh<a class="anchor ms-1" href="#thử-hết-một-hàng-người-và-cất-bớt-một-tấm-ảnh"><i class="fas fa-link"></i></a></h3>
+<p>Mình tăng số người ở B từng đơn vị từ 0 tới 180. Để có một phép đối chiếu độc lập, mình dùng lịch qua cửa đã biết. A xử lý 20 lượt. B có mười lượt đầu, chín lượt cuối và cả đoàn ở giữa. Như vậy hai cổng có sẵn 39 lượt ngoài đoàn. Mình yêu cầu chương trình dừng nếu đếm riêng mà không ra đúng con số ấy cộng với số người trong đoàn.</p>
+<p>Bạn nối phần sau vào cuối tệp vừa chạy.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">Counter</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="n">errors</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">181</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">    <span class="n">merged</span><span class="p">,</span> <span class="n">separate</span><span class="p">,</span> <span class="n">together</span> <span class="o">=</span> <span class="n">compare</span><span class="p">(</span><span class="n">x</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="k">assert</span> <span class="n">separate</span> <span class="o">==</span> <span class="mi">39</span> <span class="o">+</span> <span class="n">x</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="n">errors</span><span class="p">[</span><span class="n">together</span> <span class="o">-</span> <span class="n">separate</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">errors</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="n">a</span> <span class="o">=</span> <span class="p">[</span><span class="mi">90</span><span class="p">,</span> <span class="mi">100</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">10</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="n">b</span> <span class="o">=</span> <span class="p">[</span><span class="mi">200</span><span class="p">,</span> <span class="mi">210</span><span class="p">,</span> <span class="mi">225</span><span class="p">,</span> <span class="mi">234</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">observed</span><span class="p">(</span><span class="n">a</span><span class="p">),</span> <span class="n">observed</span><span class="p">(</span><span class="n">b</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">observed</span><span class="p">(</span><span class="n">a</span><span class="p">[:</span><span class="mi">2</span><span class="p">]</span> <span class="o">+</span> <span class="n">a</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">:]),</span> <span class="n">observed</span><span class="p">(</span><span class="n">a</span><span class="p">[::</span><span class="mi">2</span><span class="p">]</span> <span class="o">+</span> <span class="n">a</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">:]))</span>
+</span></span></code></pre></div><div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">Counter({210: 96, -100: 85})
+</span></span><span class="line"><span class="ln">2</span><span class="cl">20 34
+</span></span><span class="line"><span class="ln">3</span><span class="cl">20 10
+</span></span></code></pre></div><p>Ở đây <code>Counter</code> của Python là một cuốn sổ đếm số lần từng sai số xuất hiện. Có 96 trường hợp đếm thừa 210, tương ứng các đoàn từ 0 đến 95 người. Còn 85 trường hợp từ 96 đến 180 đều đếm thiếu 100. Đó là do mình chọn thử mỗi cỡ đoàn đúng một lần. Bạn chưa thể dựa vào hai số 96 và 85 để dự báo tần suất sai ở một rạp thật.</p>
+<p>Dòng cuối là thí nghiệm mình thích hơn. Quay về đoàn 15 người. Bạn thử cất tấm ảnh phút 3, chỉ để lại dãy 90, 100, 10 của cổng A. Mình vẫn đếm được 20 lượt. Mười lượt từ 90 lên 100, rồi mười lượt sau khi máy bật lại. Việc bỏ qua số 4 lần này không làm mất lượt nào.</p>
+<p>Bây giờ trả tấm ảnh đó về và cất tấm ảnh phút 2 đi. Ta còn 90, 4, 10. Chương trình vẫn nhìn ra một lần sụt giảm, nhưng chỉ đếm được bốn rồi sáu, tổng cộng mười. Mất cùng một tấm ảnh trong bốn tấm, hậu quả tùy thuộc vào việc tấm ảnh ấy có giữ số cao nhất ngay trước lúc tắt máy hay không.</p>
+<p>Còn một giới hạn ngay cả khi bạn có đủ bốn ảnh. Giả sử sau tấm thứ hai, A nhận thêm bảy lượt rồi mới mất điện. Khi điện trở lại, cổng vẫn nhận bốn lượt trước tấm thứ ba. Bốn ảnh không hề thay đổi. Số lượt qua A bây giờ là 27, chương trình vẫn trả 20. Bạn không thể viết một hàm chỉ nhận bốn số giống hệt nhau mà lúc thì trả 20, lúc lại trả 27 đúng theo ý mình.</p>
+<h2 id="đưa-bốn-tấm-ảnh-vào-prometheus">Đưa bốn tấm ảnh vào Prometheus<a class="anchor ms-1" href="#đưa-bốn-tấm-ảnh-vào-prometheus"><i class="fas fa-link"></i></a></h2>
+<p>Trong ứng dụng, mỗi cổng có thể là một tiến trình phục vụ yêu cầu. Mình đặt tên bộ đếm là <code>tickets_total</code>, gắn nhãn <code>instance</code> để phân biệt A và B. Khi máy chủ giám sát tới đọc các giá trị, nó làm công việc tương tự người cầm máy ảnh. Mỗi lần đọc là một <em>scrape</em>. Ở ví dụ này hai chuỗi đều được lấy mẫu đúng phút, còn trong thực tế chúng có thể lệch nhau.</p>
+<p>Nếu chỉ có hai chuỗi ấy, câu hỏi “trung bình mỗi giây cả rạp nhận bao nhiêu lượt” có thể viết bằng ngôn ngữ truy vấn PromQL như sau.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-promql" data-lang="promql"><span class="line"><span class="ln">1</span><span class="cl"><span class="k">sum</span><span class="o">(</span><span class="kr">rate</span><span class="o">(</span><span class="nv">tickets_total</span><span class="p">[</span><span class="s">4m</span><span class="p">]</span><span class="o">))</span><span class="w">
+</span></span></span></code></pre></div><p>Đọc từ trong ra ngoài, <code>tickets_total[4m]</code> lấy các mẫu của từng chuỗi trong cửa sổ bốn phút. Hàm <code>rate</code> tính tốc độ tăng trung bình mỗi giây, có xử lý những lần bộ đếm giảm. Lúc này ta có một tốc độ của A và một tốc độ của B. Phép <code>sum</code> mới cộng chúng lại. Đây là thứ tự được chỉ dẫn trong <a href="https://prometheus.io/docs/prometheus/latest/querying/functions/" target="_blank" rel="noopener noreferrer">tài liệu về các hàm truy vấn của Prometheus</a>.</p>
+<p>Khi thử viết câu ngược lại, bạn có thể gặp lỗi cú pháp ngay ở phần ngoặc vuông. Sau một phép cộng, muốn lấy lại lịch sử của kết quả biểu thức thì cần một truy vấn con, hay <em>subquery</em>. Mình viết hẳn một câu hợp lệ để xem lỗi về ý nghĩa có qua được trình kiểm tra cú pháp không.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-promql" data-lang="promql"><span class="line"><span class="ln">1</span><span class="cl"><span class="kr">rate</span><span class="o">((</span><span class="k">sum</span><span class="o">(</span><span class="nv">tickets_total</span><span class="o">))</span><span class="p">[</span><span class="s">4m</span><span class="err">:</span><span class="s">1m</span><span class="p">]</span><span class="o">)</span><span class="w">
+</span></span></span></code></pre></div><p>Dấu hai chấm chia phần thời lượng bốn phút và bước tính một phút. Ở mỗi mốc, truy vấn con tính một tổng. Hàm ngoài chỉ thấy dãy tổng. Bạn gặp tình huống tương tự nếu có một tác vụ chạy mỗi phút, cộng sẵn bộ đếm của cả cụm rồi lưu đúng một chuỗi để tiết kiệm chỗ. Khi ấy mở biểu đồ chi tiết cũng chẳng còn hai hàng A và B để xem.</p>
+<h3 id="tại-sao-mình-cứ-dùng-bốn-phút-trong-khi-khách-đi-qua-có-ba-phút">Tại sao mình cứ dùng bốn phút trong khi khách đi qua có ba phút?<a class="anchor ms-1" href="#tại-sao-mình-cứ-dùng-bốn-phút-trong-khi-khách-đi-qua-có-ba-phút"><i class="fas fa-link"></i></a></h3>
+<p>Bạn thử đánh dấu năm vạch trên thước, từ phút 0 đến phút 4. Đặt bốn ảnh lên các vạch 1, 2, 3 và 4. Theo <a href="https://prometheus.io/docs/prometheus/latest/querying/basics/" target="_blank" rel="noopener noreferrer">quy ước chọn khoảng thời gian của PromQL</a>, ở phút 4, cửa sổ bốn phút loại đầu trái và lấy đầu phải. Cả bốn ảnh đều được chọn. Nếu dùng ba phút thì ảnh đúng phút 1 bị loại. Bạn sẽ mất cả khoảng từ phút 1 đến phút 2.</p>
+<p>Bốn ảnh cách đều nhau một phút, trải trên ba khoảng, tức 180 giây. Trong thời gian nhìn thấy đó, hai cổng nhận 54 lượt. Chia 54 cho 180 được 0,3 lượt mỗi giây, hay 18 lượt mỗi phút. Nếu áp tốc độ này cho bốn phút, bạn ước tính 72 lượt.</p>
+<p>Có một phút ở mép trái mà mình chưa chụp ảnh nào cả. Từ đâu ra 18 lượt của phút ấy? Prometheus đã <strong>ngoại suy</strong>. Bạn tưởng tượng kéo dài nhịp đi qua đo được sang phần còn trống. Hệ thống không tìm thấy thêm 18 tấm vé trong một ngăn kéo bí mật nào.</p>
+<p>Mình kiểm tra <a href="https://github.com/prometheus/prometheus/blob/v3.5.0/promql/functions.go" target="_blank" rel="noopener noreferrer">hàm extrapolatedRate trong mã nguồn Prometheus 3.5.0</a> để biết khi nào phép nhẩm này dùng được. Trong ví dụ, khoảng từ biên trái đến mẫu đầu là 60 giây, bằng khoảng cách trung bình giữa hai mẫu. Nó ngắn hơn ngưỡng 66 giây mà phiên bản này dùng để nhận ra một khoảng cách lớn. Mẫu cuối đúng ngay biên phải. Cả hai cổng cũng đã tích lũy đủ lượt ở mẫu đầu để kéo lùi một phút mà không xuống dưới 0.</p>
+<p>Nếu mẫu đầu cách biên rất xa, hoặc nếu kéo lùi theo tốc độ đó làm bộ đếm âm, phần thời gian được dùng để ngoại suy có thể ngắn lại. Bởi thế hàm <code>observed</code> ở trên chỉ giúp mình bóc tách thao tác xử lý bước giảm. Muốn biết truy vấn thực trả về bao nhiêu, mình sẽ đưa các số vào chính công cụ của Prometheus.</p>
+<h2 id="một-tệp-thử-chạy-ngay-cả-khi-bạn-chưa-có-máy-chủ">Một tệp thử chạy ngay cả khi bạn chưa có máy chủ<a class="anchor ms-1" href="#một-tệp-thử-chạy-ngay-cả-khi-bạn-chưa-có-máy-chủ"><i class="fas fa-link"></i></a></h2>
+<p>Mình dùng <code>promtool</code> trong <a href="https://github.com/prometheus/prometheus/releases/tag/v3.5.0" target="_blank" rel="noopener noreferrer">bản phân phối Prometheus 3.5.0</a>. Sau khi giải nén bản phù hợp với máy của bạn, đặt tệp <code>test.yml</code> dưới đây cạnh chương trình. Dấu gạch dưới đầu mỗi dãy dành chỗ cho phút 0 chưa có dữ liệu. Mọi phép kiểm đều chạy ở phút 4.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-yaml" data-lang="yaml"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="nt">evaluation_interval</span><span class="p">:</span><span class="w"> </span><span class="l">1m</span><span class="w">
+</span></span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="nt">tests</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="w">  </span>- <span class="nt">interval</span><span class="p">:</span><span class="w"> </span><span class="l">1m</span><span class="w">
+</span></span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="w">    </span><span class="nt">input_series</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="w">      </span>- <span class="nt">series</span><span class="p">:</span><span class="w"> </span><span class="s1">&#39;tickets_total{instance=&#34;A&#34;}&#39;</span><span class="w">
+</span></span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="w">        </span><span class="nt">values</span><span class="p">:</span><span class="w"> </span><span class="s1">&#39;_ 90 100 4 10&#39;</span><span class="w">
+</span></span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="w">      </span>- <span class="nt">series</span><span class="p">:</span><span class="w"> </span><span class="s1">&#39;tickets_total{instance=&#34;B&#34;}&#39;</span><span class="w">
+</span></span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="w">        </span><span class="nt">values</span><span class="p">:</span><span class="w"> </span><span class="s1">&#39;_ 200 210 225 234&#39;</span><span class="w">
+</span></span></span><span class="line"><span class="ln"> 9</span><span class="cl"><span class="w">    </span><span class="nt">promql_expr_test</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="w">      </span>- <span class="nt">expr</span><span class="p">:</span><span class="w"> </span><span class="l">round(180 * sum(rate(tickets_total[4m])))</span><span class="w">
+</span></span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="w">        </span><span class="nt">eval_time</span><span class="p">:</span><span class="w"> </span><span class="l">4m</span><span class="w">
+</span></span></span><span class="line"><span class="ln">12</span><span class="cl"><span class="w">        </span><span class="nt">exp_samples</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="ln">13</span><span class="cl"><span class="w">          </span>- <span class="nt">labels</span><span class="p">:</span><span class="w"> </span><span class="s1">&#39;{}&#39;</span><span class="w">
+</span></span></span><span class="line"><span class="ln">14</span><span class="cl"><span class="w">            </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="m">54</span><span class="w">
+</span></span></span><span class="line"><span class="ln">15</span><span class="cl"><span class="w">      </span>- <span class="nt">expr</span><span class="p">:</span><span class="w"> </span><span class="l">round(180 * rate((sum(tickets_total))[4m:1m]))</span><span class="w">
+</span></span></span><span class="line"><span class="ln">16</span><span class="cl"><span class="w">        </span><span class="nt">eval_time</span><span class="p">:</span><span class="w"> </span><span class="l">4m</span><span class="w">
+</span></span></span><span class="line"><span class="ln">17</span><span class="cl"><span class="w">        </span><span class="nt">exp_samples</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="ln">18</span><span class="cl"><span class="w">          </span>- <span class="nt">labels</span><span class="p">:</span><span class="w"> </span><span class="s1">&#39;{}&#39;</span><span class="w">
+</span></span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="w">            </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="m">264</span><span class="w">
+</span></span></span><span class="line"><span class="ln">20</span><span class="cl"><span class="w">      </span>- <span class="nt">expr</span><span class="p">:</span><span class="w"> </span><span class="l">round(sum(increase(tickets_total[4m])))</span><span class="w">
+</span></span></span><span class="line"><span class="ln">21</span><span class="cl"><span class="w">        </span><span class="nt">eval_time</span><span class="p">:</span><span class="w"> </span><span class="l">4m</span><span class="w">
+</span></span></span><span class="line"><span class="ln">22</span><span class="cl"><span class="w">        </span><span class="nt">exp_samples</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="ln">23</span><span class="cl"><span class="w">          </span>- <span class="nt">labels</span><span class="p">:</span><span class="w"> </span><span class="s1">&#39;{}&#39;</span><span class="w">
+</span></span></span><span class="line"><span class="ln">24</span><span class="cl"><span class="w">            </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="m">72</span><span class="w">
+</span></span></span><span class="line"><span class="ln">25</span><span class="cl"><span class="w">      </span>- <span class="nt">expr</span><span class="p">:</span><span class="w"> </span><span class="l">sum(resets(tickets_total[4m]))</span><span class="w">
+</span></span></span><span class="line"><span class="ln">26</span><span class="cl"><span class="w">        </span><span class="nt">eval_time</span><span class="p">:</span><span class="w"> </span><span class="l">4m</span><span class="w">
+</span></span></span><span class="line"><span class="ln">27</span><span class="cl"><span class="w">        </span><span class="nt">exp_samples</span><span class="p">:</span><span class="w">
+</span></span></span><span class="line"><span class="ln">28</span><span class="cl"><span class="w">          </span>- <span class="nt">labels</span><span class="p">:</span><span class="w"> </span><span class="s1">&#39;{}&#39;</span><span class="w">
+</span></span></span><span class="line"><span class="ln">29</span><span class="cl"><span class="w">            </span><span class="nt">value</span><span class="p">:</span><span class="w"> </span><span class="m">1</span><span class="w">
+</span></span></span></code></pre></div><p>Trên macOS hoặc Linux, từ thư mục chứa hai tệp, bạn chạy</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="ln">1</span><span class="cl">./promtool <span class="nb">test</span> rules test.yml
+</span></span></code></pre></div><p>Mình nhận được <code>SUCCESS</code>. Để đọc tệp dễ hơn, bạn hãy nhìn bốn dòng <code>value</code> trước rồi mới đọc các biểu thức tương ứng.</p>
+<ul>
+<li><strong>54</strong> là tốc độ tính riêng rồi cộng, nhân với 180 giây giữa ảnh đầu và ảnh cuối.</li>
+<li><strong>264</strong> cũng dùng 180 giây nhưng lại cộng trước khi tính tốc độ.</li>
+<li><strong>72</strong> là tổng mức tăng do <code>increase</code> ước tính trên toàn bộ cửa sổ 240 giây.</li>
+<li><strong>1</strong> là tổng số lần giảm nhìn thấy trên từng chuỗi gốc bằng <code>resets</code>.</li>
+</ul>
+<p>Ở ba phép đầu mình dùng <code>round</code> để so với số nguyên trong tệp thử. Một phép thử như vậy có thể bỏ qua chênh lệch nhỏ hơn nửa lượt. Khi đặt cảnh báo theo tốc độ, bạn nên giữ số lẻ. Chẳng hạn làm tròn 0,3 lượt mỗi giây thành 0 trước khi nhân với thời gian sẽ làm một rạp đang đón khách trở thành rạp đóng cửa.</p>
+<p>Mình cũng chạy lại bốn phép kiểm trên đủ 181 cỡ đoàn, tổng cộng 724 phép kiểm đều đạt. Bạn có thể tự đổi một trường hợp để xem chương trình có thật sự bắt lỗi không. Hãy thay hai số cuối của B bằng 306 và 315. Giữ nguyên phần kỳ vọng rồi chạy, bạn sẽ thấy những dòng không khớp. Để kiểm tra trường hợp mới, đổi lần lượt ba giá trị đầu thành 135, 35 và 180. Số lần giảm trên hai chuỗi gốc cộng lại vẫn bằng một.</p>
+<p>Nếu muốn lặp lại cả loạt, bạn lưu đoạn Python này cùng thư mục với bản <code>test.yml</code> ban đầu. Mình tạo một nhóm thử độc lập cho mỗi cỡ đoàn. Ba giá trị đầu được tính từ lịch qua cổng và hai mức sai số vừa tìm bằng tay. Giá trị cuối giữ nguyên. Mỗi lần chạy lại đoạn này sẽ ghi lại tệp <code>batch.yml</code>, nên bạn hãy dùng một thư mục thử riêng.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">import</span> <span class="nn">re</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">import</span> <span class="nn">subprocess</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="kn">from</span> <span class="nn">pathlib</span> <span class="kn">import</span> <span class="n">Path</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="n">template</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">&#34;test.yml&#34;</span><span class="p">)</span><span class="o">.</span><span class="n">read_text</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="n">head</span><span class="p">,</span> <span class="k">case</span> <span class="o">=</span> <span class="n">template</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&#34;  - interval:&#34;</span><span class="p">,</span> <span class="mi">1</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="n">cases</span> <span class="o">=</span> <span class="p">[]</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">181</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">    <span class="n">actual</span> <span class="o">=</span> <span class="mi">39</span> <span class="o">+</span> <span class="n">x</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">    <span class="n">wrong</span> <span class="o">=</span> <span class="n">actual</span> <span class="o">+</span> <span class="p">(</span><span class="mi">210</span> <span class="k">if</span> <span class="n">x</span> <span class="o">&lt;</span> <span class="mi">96</span> <span class="k">else</span> <span class="o">-</span><span class="mi">100</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">    <span class="n">expected</span> <span class="o">=</span> <span class="nb">iter</span><span class="p">([</span><span class="n">actual</span><span class="p">,</span> <span class="n">wrong</span><span class="p">,</span> <span class="nb">round</span><span class="p">(</span><span class="mi">4</span> <span class="o">*</span> <span class="n">actual</span> <span class="o">/</span> <span class="mi">3</span><span class="p">),</span> <span class="mi">1</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">    <span class="n">body</span> <span class="o">=</span> <span class="k">case</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">&#34;225 234&#34;</span><span class="p">,</span> <span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="mi">210</span> <span class="o">+</span> <span class="n">x</span><span class="si">}</span><span class="s2"> </span><span class="si">{</span><span class="mi">219</span> <span class="o">+</span> <span class="n">x</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">    <span class="n">body</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">&#34;value: [0-9]+&#34;</span><span class="p">,</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">                  <span class="k">lambda</span> <span class="n">_</span><span class="p">:</span> <span class="s2">&#34;value: &#34;</span> <span class="o">+</span> <span class="nb">str</span><span class="p">(</span><span class="nb">next</span><span class="p">(</span><span class="n">expected</span><span class="p">)),</span> <span class="n">body</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">    <span class="n">cases</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="s2">&#34;  - interval:&#34;</span> <span class="o">+</span> <span class="n">body</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl"><span class="n">Path</span><span class="p">(</span><span class="s2">&#34;batch.yml&#34;</span><span class="p">)</span><span class="o">.</span><span class="n">write_text</span><span class="p">(</span><span class="n">head</span> <span class="o">+</span> <span class="s2">&#34;&#34;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">cases</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl"><span class="n">subprocess</span><span class="o">.</span><span class="n">run</span><span class="p">([</span><span class="s2">&#34;./promtool&#34;</span><span class="p">,</span> <span class="s2">&#34;test&#34;</span><span class="p">,</span> <span class="s2">&#34;rules&#34;</span><span class="p">,</span> <span class="s2">&#34;batch.yml&#34;</span><span class="p">],</span> <span class="n">check</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</span></span></code></pre></div><p>Đoạn thay chữ dựa đúng vào bố cục tệp trên. Nếu bạn sửa số khoảng trắng hoặc thêm một phép thử, hãy xem lại tệp sinh ra. Mình cố tình thay từng ô kỳ vọng một lần theo thứ tự. Chẳng hạn khi kết quả mới cần điền là 72, nếu tiếp tục tìm mọi chỗ có số 72 để thay cho phép thử tiếp theo, ta có thể sửa luôn đáp án vừa ghi.</p>
+<h2 id="lần-theo-một-đỉnh-nhọn-trên-biểu-đồ-thật">Lần theo một đỉnh nhọn trên biểu đồ thật<a class="anchor ms-1" href="#lần-theo-một-đỉnh-nhọn-trên-biểu-đồ-thật"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử biểu đồ tốc độ yêu cầu bỗng vọt lên ngay lúc bạn phát hành phiên bản mới. Mình sẽ giữ nguyên thời điểm kết thúc truy vấn và độ dài cửa sổ trong lúc kiểm tra. Nếu cứ để chế độ “bốn phút gần nhất” rồi lần lượt mở từng biểu đồ, tới lúc bạn xem xong cổng B, tấm ảnh quan trọng nhất có thể đã trôi ra khỏi cửa sổ.</p>
+<p>Đầu tiên, mở chuỗi <code>tickets_total</code> của từng máy. Chọn một khoảng có cả vài lần lấy mẫu trước và sau khi triển khai. Nếu A sụt đột ngột, hãy nhìn giá trị của các máy còn lại ngay trước lúc sụt. Đó là những số có thể bị đếm lại khi một quy tắc cộng sẵn các bộ đếm. So thêm với thời điểm tiến trình khởi động nếu bạn có ghi nhận. Chỉ một bước giảm chưa đủ để khẳng định nguyên nhân là mất điện.</p>
+<p>Sau đó, xem riêng <code>resets(tickets_total[4m])</code> theo từng bộ nhãn. Lần thử ở rạp giữ tên A sau khi bật lại. Nếu hệ thống cấp cho tiến trình mới một nhãn <code>instance</code> khác, bạn có thể thấy một đường cũ kết thúc và một đường mới bắt đầu. Lúc ấy không hề có cặp mẫu kề nhau đi từ 100 xuống 4 trong cùng một chuỗi. Kết quả đếm số lần giảm có thể bằng 0 dù bạn vừa thay toàn bộ máy.</p>
+<p>Một tình huống khác cũng đáng thử là cho máy mới nhận thật nhiều khách ngay sau khi bật. Giả sử tấm trước ghi 100 và tấm kế ghi 103. Chỉ nhìn hai số đó, bạn không thể phân biệt ba lượt đi qua với một lần về 0 rồi có 103 lượt mới. Ngay cả khi tính tốc độ trước, dữ liệu đầu vào vẫn có thể thiếu bằng chứng về lần khởi động.</p>
+<p>Cuối cùng, mở quy tắc tạo đường tổng. Với nhiều rạp, bạn có thể giữ nhãn rạp bằng <code>sum by (cinema) (rate(tickets_total[4m]))</code> nếu mỗi chuỗi đều có nhãn <code>cinema</code>. Hãy kiểm tra xem một lượt quét có bị ghi ở cả máy quét lẫn máy chủ xác nhận vé hay không. Nếu cả hai cùng ghi một sự kiện rồi truy vấn gom cả hai nguồn, phép cộng vẫn đếm hai lần dù bạn đặt <code>rate</code> đúng chỗ.</p>
+<p>Nguyên tắc này còn theo bạn sang <a href="/blog/2026-12-02-gop-p95-do-tre-nhieu-may-bang-histogram/">cách gộp p95 độ trễ của nhiều máy bằng histogram</a>. Mỗi bộ đếm theo biên của classic histogram cũng có lịch sử riêng. Khi gộp bạn cần giữ nhãn biên <code>le</code> để biết mỗi số đang đếm các yêu cầu nhanh đến đâu. Cộng mất nhãn ấy thì chẳng còn cách đọc lại từng hàng theo biên từ một con số tổng.</p>
+<p>Quay về rạp phim, 210 lượt khách bí ẩn vẫn ở nguyên trên màn hình B từ trước lúc A tắt. Trong ba phút giữa bốn ảnh, mình đếm được <strong>54 lượt</strong> theo lịch đã dựng. Với câu hỏi về tốc độ trung bình, mình báo <strong>0,3 lượt mỗi giây</strong>. Còn nếu quản lý rạp cần chốt tiền vé, mình sẽ mở sổ giao dịch có mã từng lượt quét. Bảy người có thể đi qua giữa lần chụp cuối trước khi mất điện và lúc máy tắt là lý do đủ để mình giữ cuốn sổ ấy.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li><a href="https://prometheus.io/docs/concepts/metric_types/" target="_blank" rel="noopener noreferrer">Prometheus — Metric types</a></li>
+<li><a href="https://prometheus.io/docs/prometheus/latest/querying/functions/" target="_blank" rel="noopener noreferrer">Prometheus — Query functions</a></li>
+<li><a href="https://prometheus.io/docs/prometheus/latest/querying/basics/" target="_blank" rel="noopener noreferrer">Prometheus — Querying basics</a></li>
+<li><a href="https://prometheus.io/docs/prometheus/latest/configuration/unit_testing_rules/" target="_blank" rel="noopener noreferrer">Prometheus — Unit testing for rules</a></li>
+<li><a href="https://github.com/prometheus/prometheus/blob/v3.5.0/promql/functions.go" target="_blank" rel="noopener noreferrer">Prometheus 3.5.0 — Mã nguồn các hàm PromQL</a></li>
+<li><a href="https://github.com/prometheus/prometheus/releases/tag/v3.5.0" target="_blank" rel="noopener noreferrer">Prometheus 3.5.0 — Bản phát hành kèm promtool</a></li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/">Giảm padding bằng cách gom batch theo độ dài token trong Python
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/">Giảm padding bằng cách gom batch theo độ dài token trong Python
+</a>
+          <span class="float-end post-date">22/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/">Target Encoding với scikit-learn làm rò rỉ nhãn thế nào?
+</a>
+          <span class="float-end post-date">21/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-20-tinh-trung-binh-theo-thoi-gian-bang-python-khi-log-ghi-khong-deu/">Tính trung bình theo thời gian bằng Python khi log ghi không đều
+</a>
+          <span class="float-end post-date">20/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-19-lay-mau-on-dinh-theo-nguoi-dung-bang-python/">Lấy mẫu ổn định theo người dùng bằng Python khi tăng từ 10% lên 25%
+</a>
+          <span class="float-end post-date">19/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-18-tinh-d7-retention-theo-cohort-bang-sqlite-va-python/">Tính D7 retention theo cohort bằng SQLite và Python
+</a>
+          <span class="float-end post-date">18/12/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/">Vì sao Prometheus cần tính rate trước sum khi bộ đếm reset?
+</a>
+      </li><li>
+        <a href="/blog/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/">Giảm padding bằng cách gom batch theo độ dài token trong Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/">Target Encoding với scikit-learn làm rò rỉ nhãn thế nào?
+</a>
+      </li><li>
+        <a href="/blog/2026-12-20-tinh-trung-binh-theo-thoi-gian-bang-python-khi-log-ghi-khong-deu/">Tính trung bình theo thời gian bằng Python khi log ghi không đều
+</a>
+      </li><li>
+        <a href="/blog/2026-12-19-lay-mau-on-dinh-theo-nguoi-dung-bang-python/">Lấy mẫu ổn định theo người dùng bằng Python khi tăng từ 10% lên 25%
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">57</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine-Learning">
+            Machine-Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge rounded post-taxonomy" title="Data-Engineering">
+            Data-Engineering<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="LLM">
+            LLM<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
