@@ -1,0 +1,624 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Cohen’s kappa âm dù trùng 90% nhãn? Đo độ đồng thuận bằng Python - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Dù 90% số ảnh được hai người gắn cùng nhãn, Cohen’s kappa vẫn có thể âm. Dùng bảng bốn ô, Python và scikit-learn để kiểm tra ảnh hưởng của nhãn hiếm." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Cohen’s kappa âm dù trùng 90% nhãn? Đo độ đồng thuận bằng Python">
+<meta property="og:description" content="Dù 90% số ảnh được hai người gắn cùng nhãn, Cohen’s kappa vẫn có thể âm. Dùng bảng bốn ô, Python và scikit-learn để kiểm tra ảnh hưởng của nhãn hiếm.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/cover-v1-1200_hu_5e811acf9455afbf.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Cohen’s kappa âm dù trùng 90% nhãn? Đo độ đồng thuận bằng Python">
+<meta name="twitter:description" content="Dù 90% số ảnh được hai người gắn cùng nhãn, Cohen’s kappa vẫn có thể âm. Dùng bảng bốn ô, Python và scikit-learn để kiểm tra ảnh hưởng của nhãn hiếm.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/cover-v1-1200_hu_5e811acf9455afbf.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-25T08:01:00&#43;07:00"><meta property="article:modified_time" content="2026-12-25T08:01:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-25T08:01:00+07:00","datePublished":"2026-12-25T08:01:00+07:00","description":"Dù 90% số ảnh được hai người gắn cùng nhãn, Cohen’s kappa vẫn có thể âm. Dùng bảng bốn ô, Python và scikit-learn để kiểm tra ảnh hưởng của nhãn hiếm.","headline":"Cohen’s kappa âm dù trùng 90% nhãn? Đo độ đồng thuận bằng Python","image":["https://www.phamduytung.com/site-images/posts/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/cover-v1-1200_hu_5e811acf9455afbf.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/","wordCount":4225},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/","name":"Cohen’s kappa âm dù trùng 90% nhãn? Đo độ đồng thuận bằng Python","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=Cohen%e2%80%99s%20kappa%20%c3%a2m%20d%c3%b9%20tr%c3%b9ng%2090%25%20nh%c3%a3n%3f%20%c4%90o%20%c4%91%e1%bb%99%20%c4%91%e1%bb%93ng%20thu%e1%ba%adn%20b%e1%ba%b1ng%20Python&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Cohen’s kappa âm dù trùng 90% nhãn? Đo độ đồng thuận bằng Python</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/cover-v1-1200_hu_5e811acf9455afbf.webp" alt="Cohen’s kappa âm dù trùng 90% nhãn? Đo độ đồng thuận bằng Python" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/cover-v1-1200_hu_43d8766411c2525f.webp 480w, /site-images/posts/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/cover-v1-1200_hu_bf92f86b1cd159ff.webp 768w, /site-images/posts/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/cover-v1-1200_hu_5e811acf9455afbf.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Cohen’s kappa âm dù trùng 90% nhãn? Đo độ đồng thuận bằng Python
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-25 08:01:00 &#43;0700 &#43;07.">
+    25/12/2026
+  </span><span class="post-reading-time">
+    20 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data-engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Bạn nhờ An và Bình chọn ảnh để in lịch cho câu lạc bộ nuôi mèo. Hai bạn ấy ngồi riêng, mỗi người xem 20 tấm, đánh dấu những tấm mờ đến mức phải loại. Cả hai đều chỉ loại đúng một tấm. Bạn mừng quá, vậy là đỡ phải họp rồi. Mở hai danh sách ra, An loại ảnh số 7, Bình loại ảnh số 13.</p>
+<p>Họ đồng ý với nhau trên <strong>18 trong 20 ảnh</strong>, tức 90%. Nhưng nếu bạn hỏi tấm nào cả hai cùng muốn loại, câu trả lời là con số không tròn trĩnh.</p>
+<p>Cho hai danh sách vào Python, bạn còn gặp một con số lạ hơn. <strong>Cohen’s kappa xấp xỉ −0,053</strong>. Lý do là nếu giữ nguyên số lần mỗi người dùng từng nhãn rồi ghép các phiếu một cách ngẫu nhiên, tỷ lệ trùng kỳ vọng đã là 90,5%. Ghép đúng theo mã ảnh lại trùng ít hơn mức đó một chút.</p>
+<p>Mình sẽ cùng bạn tìm nửa điểm phần trăm chênh lệch ấy. Bạn chỉ cần hai chồng giấy và một cây bút. Đến lúc có quá nhiều cách ghép để đếm bằng tay, ta mới nhờ Python.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#giữ-nguyên-hai-tấm-ảnh-gây-tranh-cãi">Giữ nguyên hai tấm ảnh gây tranh cãi</a>
+          <ul>
+            <li><a href="#hai-kiểu-đồng-ý-có-đáng-giá-như-nhau">Hai kiểu đồng ý có đáng giá như nhau?</a></li>
+          </ul>
+        </li>
+        <li><a href="#đếm-400-cách-ghép-mà-không-cần-in-thêm-ảnh">Đếm 400 cách ghép mà không cần in thêm ảnh</a>
+          <ul>
+            <li><a href="#nửa-điểm-phần-trăm-biến-thành-số-âm-như-thế-nào">Nửa điểm phần trăm biến thành số âm như thế nào?</a></li>
+            <li><a href="#nếu-mỗi-thẻ-chỉ-dùng-một-lần-thì-sao">Nếu mỗi thẻ chỉ dùng một lần thì sao?</a></li>
+          </ul>
+        </li>
+        <li><a href="#cho-python-chấm-lại-hai-chồng-thẻ">Cho Python chấm lại hai chồng thẻ</a>
+          <ul>
+            <li><a href="#xáo-thẻ-nhưng-giữ-đúng-số-lần-loại">Xáo thẻ nhưng giữ đúng số lần loại</a></li>
+          </ul>
+        </li>
+        <li><a href="#có-bao-nhiêu-bảng-cùng-cho-90">Có bao nhiêu bảng cùng cho 90%?</a>
+          <ul>
+            <li><a href="#hai-bảng-bị-bỏ-qua-có-gì-đặc-biệt">Hai bảng bị bỏ qua có gì đặc biệt?</a></li>
+          </ul>
+        </li>
+        <li><a href="#trước-khi-sửa-hướng-dẫn-hãy-xem-lại-cách-ghép-tệp">Trước khi sửa hướng dẫn, hãy xem lại cách ghép tệp</a></li>
+        <li><a href="#mở-lại-ảnh-7-và-13">Mở lại ảnh 7 và 13</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="giữ-nguyên-hai-tấm-ảnh-gây-tranh-cãi">Giữ nguyên hai tấm ảnh gây tranh cãi<a class="anchor ms-1" href="#giữ-nguyên-hai-tấm-ảnh-gây-tranh-cãi"><i class="fas fa-link"></i></a></h2>
+<p>Ở <a href="/blog/2026-12-24-tinh-co-mau-phat-hien-loi-hiem-bang-python/">bài tính cỡ mẫu để phát hiện lỗi gắn nhãn hiếm</a>, mình đã giả sử người kiểm nhìn thấy một nhãn sai thì nhận ra ngay. Lần này mình muốn xem hai người được giao cùng một hướng dẫn có đưa ra cùng quyết định hay không. Câu hỏi này xuất hiện cả khi bạn chuẩn bị dữ liệu cho mô hình tự động lọc ảnh mờ.</p>
+<p>Hướng dẫn đầu tiên của câu lạc bộ ngắn gọn đến mức viết vừa một mẩu giấy nhớ. Ảnh đủ nét để in thì giữ, ảnh quá mờ thì loại. Mình mã hóa giữ bằng 0, loại bằng 1. Hai người chưa xem phiếu của nhau và chưa ngồi lại thống nhất. Mỗi ảnh có đúng một quyết định của mỗi người.</p>
+<p>Mình gọi hai mươi tấm ở đầu bài là lô R, chữ R để nhớ rằng quyết định loại rất hiếm ở lô này. Bạn thử kẻ một bảng có hai hàng dành cho An, hai cột dành cho Bình. Cứ mở một ảnh, bạn nhìn quyết định của An để chọn hàng, nhìn quyết định của Bình để chọn cột, rồi gạch thêm một nét vào ô giao nhau.</p>
+<p>Ảnh số 7 đi vào hàng loại, cột giữ. Ảnh số 13 đi vào hàng giữ, cột loại. Mười tám tấm kia chen chúc trong ô cùng giữ. Ô cùng loại vẫn trắng tinh.</p>
+<p>Bây giờ mình dựng lô C cũng có hai mươi tấm, nhưng quyết định giữ và loại cân bằng hơn. Mình cố tình để hai bạn bất đồng đúng ở ảnh số 7 và 13 của lô mới, theo đúng chiều cũ. Chỉ thay đổi những ảnh mà cả hai đã đồng ý. Bạn có thể tự làm thử bằng cách chuyển chín nét từ ô cùng giữ sang ô cùng loại.</p>
+<p><img src="/images/posts/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/hai-lo.svg" alt="Bảng của lô R có 18 ảnh cùng giữ, 0 ảnh cùng loại. Lô C có 9 ảnh cùng giữ và 9 ảnh cùng loại. Hai ô ngoài đường chéo mỗi ô có một ảnh ở cả hai lô." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Bạn nhìn hai ô màu cam trước. Dù mình chuyển chín nét, chúng vẫn đứng yên. Cộng hai ô trên đường chéo từ trái trên xuống phải dưới, lô nào cũng có 18 ảnh trùng nhãn.</p>
+<p>Nếu việc của bạn là xếp lịch cho người thứ ba xem lại từng ảnh bất đồng, thông tin này rất có ích. Mỗi lô đều có hai ảnh phải đưa ra bàn. Nếu việc của bạn là viết hướng dẫn để hai người có thể độc lập chọn ra cùng những bức ảnh cần loại, hãy mở ô dưới cùng bên phải. Lô C có chín lần hai người cùng nhận ra một tấm cần loại. Ở lô R, mình còn chưa có lấy một lần như thế.</p>
+<h3 id="hai-kiểu-đồng-ý-có-đáng-giá-như-nhau">Hai kiểu đồng ý có đáng giá như nhau?<a class="anchor ms-1" href="#hai-kiểu-đồng-ý-có-đáng-giá-như-nhau"><i class="fas fa-link"></i></a></h3>
+<p>Mình mời bạn làm một việc hơi nghịch. Cất toàn bộ ảnh đi. Trước mặt mỗi người chỉ còn một chồng hai mươi tấm thẻ ghi quyết định của chính họ. Mặt sau ghi mã ảnh, tạm thời cứ úp mã xuống.</p>
+<p>Nếu An rút đại một thẻ và Bình cũng rút đại một thẻ từ chồng của mình, bạn đoán hai thẻ có dễ trùng chữ không?</p>
+<p>Ở lô R, An có tới mười chín thẻ giữ. Bình cũng vậy. Bạn cứ mạnh dạn đoán cả hai sẽ rút được chữ giữ, cơ hội trúng khá cao. Sang lô C, mỗi bên có mười thẻ mỗi loại. Bạn biết An vừa rút được chữ giữ cũng chẳng giúp đoán Bình sắp rút gì, vì bên Bình vẫn còn nguyên mười thẻ giữ và mười thẻ loại.</p>
+<p>Chính sự khác biệt giữa hai chồng thẻ này tạo ra hai mốc so sánh. Cohen’s kappa dùng tần suất nhãn của <strong>từng người riêng biệt</strong> để dựng mốc. Mình sẽ giữ nguyên số thẻ của An và số thẻ của Bình, kể cả khi một người khó tính hơn hẳn người kia.</p>
+<h2 id="đếm-400-cách-ghép-mà-không-cần-in-thêm-ảnh">Đếm 400 cách ghép mà không cần in thêm ảnh<a class="anchor ms-1" href="#đếm-400-cách-ghép-mà-không-cần-in-thêm-ảnh"><i class="fas fa-link"></i></a></h2>
+<p>Bạn trải hai mươi thẻ của Bình thành một hàng ngang. Đặt hai mươi thẻ của An dọc theo cạnh trái. Để dễ đếm, xếp thẻ giữ trước, thẻ loại sau. Mỗi hàng gặp mỗi cột đúng một lần. Trên bàn bây giờ có hai mươi hàng, mỗi hàng hai mươi ô, tất cả là 400 ô.</p>
+<p>Lấy một thẻ giữ của An. Đi ngang hàng của nó, bạn gặp mười chín thẻ giữ của Bình. Có mười chín hàng như vậy nên góc trên bên trái chiếm 361 ô. Thẻ loại duy nhất của An gặp đúng một thẻ loại bên Bình, thêm một ô nữa.</p>
+<p><img src="/images/posts/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/ghep-the.svg" alt="Lưới 20 hàng và 20 cột của lô R. Có 361 ô cùng giữ, một ô tím cùng loại ở góc dưới bên phải và 38 ô cam khác nhãn." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Bạn tìm chấm tím nhỏ ở góc dưới bên phải. Chấm ấy ghép quyết định loại ảnh 7 của An với quyết định loại ảnh 13 của Bình. <strong>Hai thẻ trùng chữ nhưng khác ảnh.</strong> Lúc nãy ta không được cộng cặp này vào bảng kết quả thực. Bây giờ mình đang hỏi nếu bỏ thông tin mã ảnh đi thì hai chữ có dễ trùng nhau không, nên cặp này được tính.</p>
+<p>Có 362 ô trùng trong 400 ô, tức 90,5%. Còn khi ghép theo đúng mã ảnh, ta có 18 lần trùng trong 20 lần, tức 90%. Mình đặt tên ngắn cho hai số này là $p_e$ và $p_o$. Chữ e đến từ <em>expected</em>, mức trùng kỳ vọng theo cách ghép độc lập vừa mô tả. Chữ o đến từ <em>observed</em>, mức trùng quan sát được trên cùng ảnh.</p>
+<h3 id="nửa-điểm-phần-trăm-biến-thành-số-âm-như-thế-nào">Nửa điểm phần trăm biến thành số âm như thế nào?<a class="anchor ms-1" href="#nửa-điểm-phần-trăm-biến-thành-số-âm-như-thế-nào"><i class="fas fa-link"></i></a></h3>
+<p>Giả sử bạn bắt đầu ở mức trùng 90,5%. Muốn đi tới mức trùng tuyệt đối 100%, bạn còn một đoạn dài 9,5 điểm phần trăm. Kết quả thực tế của hai bạn ở mức 90%, tức là từ điểm xuất phát bạn đã đi lùi nửa điểm phần trăm. Lấy âm 0,5 chia cho 9,5, mình được âm một phần mười chín.</p>
+<p>Cohen’s kappa đo phần chênh giữa kết quả thực và mốc ghép độc lập theo cách đó. Mình gom cả ba bước vào cùng một công thức để bạn thấy từng số được lấy từ đâu.</p>
+$$
+\begin{aligned}
+p_o &= \frac{a+d}{N},\\
+p_e &= \frac{(a+b)(a+c)+(c+d)(b+d)}{N^2},\\
+\kappa &= \frac{p_o-p_e}{1-p_e}.
+\end{aligned}
+$$<p>Đọc bảng bốn ô đầu bài theo từng hàng. Mình gọi $a$ là số ảnh cùng giữ, $b$ là số ảnh An giữ nhưng Bình loại, $c$ là số ảnh An loại nhưng Bình giữ, $d$ là số ảnh cùng loại. Tổng bốn ô là $N$, số ảnh có đủ cặp quyết định. Mỗi ô đếm bằng ảnh. Hai tỷ lệ và kappa đều không có đơn vị.</p>
+<p>Bạn lấy hai số ở hàng trên cộng lại, ra số lần An giữ. Lấy hai số ở cột trái cộng lại, ra số lần Bình giữ. Nhân hai tổng đó với nhau, bạn có diện tích khối xanh trong hình. Làm tương tự với hàng dưới và cột phải, bạn có diện tích khối tím. Cộng hai diện tích rồi chia cho số ô toàn lưới là dòng thứ hai trong công thức.</p>
+<p>Thay bốn số 18, 1, 1, 0 của lô R vào, hai tích là 19 nhân 19 và 1 nhân 1. Bạn gặp lại đúng 362 ô trùng. Khi tính ở dạng tỷ lệ, tử số dòng cuối là âm 0,005 và mẫu số là 0,095. Chia ra ta được khoảng âm 0,0526.</p>
+<p>Bạn thử tự tính lô C trước khi đọc tiếp. Cả hai đều có mười thẻ giữ và mười thẻ loại, nên có một trăm cách cùng giữ và một trăm cách cùng loại. Hai trăm trên bốn trăm là 50%. Từ mốc 50% lên 90%, ta đi được 40 trong số 50 điểm phần trăm còn thiếu. Kappa của lô C là <strong>0,8</strong>.</p>
+<p>Nói kappa bằng 0,8 nghĩa là đã đi được tám phần mười quãng từ mốc kỳ vọng đến đồng thuận hoàn toàn. Nếu bạn viết vào báo cáo rằng hai người trùng nhãn trên 80% số ảnh thì đã thay mất câu hỏi ban đầu. Hai người vẫn trùng trên 90% số ảnh.</p>
+<h3 id="nếu-mỗi-thẻ-chỉ-dùng-một-lần-thì-sao">Nếu mỗi thẻ chỉ dùng một lần thì sao?<a class="anchor ms-1" href="#nếu-mỗi-thẻ-chỉ-dùng-một-lần-thì-sao"><i class="fas fa-link"></i></a></h3>
+<p>Có thể bạn đang nhìn 400 ô và thấy mình hơi ăn gian. Chẳng hạn, thẻ giữ ảnh số 1 của Bình đã xuất hiện trong hai mươi cách ghép. Khi xáo một chồng thẻ rồi đặt cạnh chồng kia, thẻ ấy chỉ được dùng đúng một lần.</p>
+<p>Ta thử xáo đúng cách bạn đề nghị. Đặt các phiếu của An trở về thứ tự ảnh từ 1 đến 20. Giữ nguyên dấu loại ở vị trí 7. Với Bình, chỉ cần biết thẻ loại duy nhất rơi vào đâu. Mười chín thẻ còn lại cùng chữ giữ, đổi chỗ cho nhau không tác động đến số lần trùng.</p>
+<p>Nếu thẻ loại của Bình rơi vào vị trí 7, hai người trùng cả hai mươi lần. Nó rơi vào bất kỳ vị trí nào khác thì có hai chỗ lệch và mười tám chỗ trùng. Mỗi vị trí có cơ hội như nhau. Duyệt qua hai mươi vị trí, ta có một lần trùng 20 và mười chín lần trùng 18. Cộng lại vẫn là 362 lần trùng trong 400 cặp được xem.</p>
+<p>Điều thú vị là <strong>19 trong 20 cách đặt đều cho kết quả giống lô R</strong>. Dù điểm đang âm, kết quả ấy rất dễ xảy ra trong phép xáo thẻ này. Chỉ nhìn dấu âm để kết luận An và Bình cố tình làm ngược nhau thì oan cho cả hai.</p>
+<h2 id="cho-python-chấm-lại-hai-chồng-thẻ">Cho Python chấm lại hai chồng thẻ<a class="anchor ms-1" href="#cho-python-chấm-lại-hai-chồng-thẻ"><i class="fas fa-link"></i></a></h2>
+<p>Mình chạy ví dụ bằng Python 3.12.13, NumPy 2.3.4 và scikit-learn 1.7.2. Hai lô đều là dữ liệu giả lập. Trong một môi trường Python riêng, bạn có thể cài hai thư viện bằng lệnh sau.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sh" data-lang="sh"><span class="line"><span class="ln">1</span><span class="cl">python3 -m pip install <span class="nv">numpy</span><span class="o">==</span>2.3.4 scikit-learn<span class="o">==</span>1.7.2
+</span></span></code></pre></div><p>Mình viết hàm <code>score</code> nhận bốn số đếm theo đúng thứ tự đọc bảng. Kiểu <a href="https://docs.python.org/3.12/library/fractions.html" target="_blank" rel="noopener noreferrer">Fraction của Python</a> giữ nguyên phân số để mình còn nhìn ra âm một phần mười chín. Kế đó mình đưa hai danh sách nhãn ban đầu cho <a href="https://scikit-learn.org/1.7/modules/generated/sklearn.metrics.cohen_kappa_score.html" target="_blank" rel="noopener noreferrer">cohen_kappa_score của scikit-learn</a> tính riêng.</p>
+<p>Hàm <code>marks</code> nhận tập mã ảnh bị loại rồi tạo một danh sách số 0 và 1 theo thứ tự mã. Ở lô C, hai người cùng loại các ảnh từ số 11 đến số 20, trừ số 13. An loại thêm ảnh 7 và Bình loại thêm ảnh 13.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">fractions</span> <span class="kn">import</span> <span class="n">Fraction</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">math</span> <span class="kn">import</span> <span class="n">isclose</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="kn">from</span> <span class="nn">sklearn.metrics</span> <span class="kn">import</span> <span class="n">cohen_kappa_score</span><span class="p">,</span> <span class="n">confusion_matrix</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="k">def</span> <span class="nf">score</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">d</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="n">n</span> <span class="o">=</span> <span class="n">a</span> <span class="o">+</span> <span class="n">b</span> <span class="o">+</span> <span class="n">c</span> <span class="o">+</span> <span class="n">d</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="k">if</span> <span class="n">n</span> <span class="o">==</span> <span class="mi">0</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&#34;empty table&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">    <span class="n">po</span> <span class="o">=</span> <span class="n">Fraction</span><span class="p">(</span><span class="n">a</span> <span class="o">+</span> <span class="n">d</span><span class="p">,</span> <span class="n">n</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">    <span class="n">matches</span> <span class="o">=</span> <span class="p">(</span><span class="n">a</span><span class="o">+</span><span class="n">b</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="n">a</span><span class="o">+</span><span class="n">c</span><span class="p">)</span> <span class="o">+</span> <span class="p">(</span><span class="n">c</span><span class="o">+</span><span class="n">d</span><span class="p">)</span><span class="o">*</span><span class="p">(</span><span class="n">b</span><span class="o">+</span><span class="n">d</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">    <span class="n">pe</span> <span class="o">=</span> <span class="n">Fraction</span><span class="p">(</span><span class="n">matches</span><span class="p">,</span> <span class="n">n</span><span class="o">*</span><span class="n">n</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">    <span class="n">k</span> <span class="o">=</span> <span class="kc">None</span> <span class="k">if</span> <span class="n">pe</span> <span class="o">==</span> <span class="mi">1</span> <span class="k">else</span> <span class="p">(</span><span class="n">po</span> <span class="o">-</span> <span class="n">pe</span><span class="p">)</span> <span class="o">/</span> <span class="p">(</span><span class="mi">1</span> <span class="o">-</span> <span class="n">pe</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">    <span class="k">return</span> <span class="n">po</span><span class="p">,</span> <span class="n">pe</span><span class="p">,</span> <span class="n">k</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">
+</span></span><span class="line"><span class="ln">15</span><span class="cl"><span class="k">def</span> <span class="nf">marks</span><span class="p">(</span><span class="n">flagged</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">20</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">    <span class="k">return</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">i</span> <span class="ow">in</span> <span class="n">flagged</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">n</span><span class="o">+</span><span class="mi">1</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">
+</span></span><span class="line"><span class="ln">18</span><span class="cl"><span class="n">rare</span> <span class="o">=</span> <span class="p">(</span><span class="n">marks</span><span class="p">({</span><span class="mi">7</span><span class="p">}),</span> <span class="n">marks</span><span class="p">({</span><span class="mi">13</span><span class="p">}))</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="n">common</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">11</span><span class="p">,</span> <span class="mi">21</span><span class="p">))</span> <span class="o">-</span> <span class="p">{</span><span class="mi">13</span><span class="p">}</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl"><span class="n">balanced</span> <span class="o">=</span> <span class="p">(</span><span class="n">marks</span><span class="p">(</span><span class="n">common</span> <span class="o">|</span> <span class="p">{</span><span class="mi">7</span><span class="p">}),</span> <span class="n">marks</span><span class="p">(</span><span class="n">common</span> <span class="o">|</span> <span class="p">{</span><span class="mi">13</span><span class="p">}))</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl"><span class="k">for</span> <span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="ow">in</span> <span class="p">(</span><span class="n">rare</span><span class="p">,</span> <span class="n">balanced</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">    <span class="n">table</span> <span class="o">=</span> <span class="n">confusion_matrix</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">labels</span><span class="o">=</span><span class="p">[</span><span class="mi">0</span><span class="p">,</span> <span class="mi">1</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">    <span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">d</span> <span class="o">=</span> <span class="nb">map</span><span class="p">(</span><span class="nb">int</span><span class="p">,</span> <span class="n">table</span><span class="o">.</span><span class="n">ravel</span><span class="p">())</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">    <span class="n">po</span><span class="p">,</span> <span class="n">pe</span><span class="p">,</span> <span class="n">k</span> <span class="o">=</span> <span class="n">score</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">d</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">    <span class="n">check</span> <span class="o">=</span> <span class="n">cohen_kappa_score</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">table</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span> <span class="nb">str</span><span class="p">(</span><span class="n">po</span><span class="p">),</span> <span class="nb">str</span><span class="p">(</span><span class="n">pe</span><span class="p">),</span> <span class="nb">str</span><span class="p">(</span><span class="n">k</span><span class="p">),</span> <span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="n">check</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">    <span class="k">assert</span> <span class="n">isclose</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">k</span><span class="p">),</span> <span class="n">check</span><span class="p">,</span> <span class="n">abs_tol</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">)</span>
+</span></span></code></pre></div><p>Đây là hai dòng mình nhận được. Mỗi dòng lần lượt cho bảng, tỷ lệ trùng thực, tỷ lệ trùng kỳ vọng, kappa dạng phân số và kết quả thư viện làm tròn đến sáu chữ số sau dấu phẩy.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">[[18, 1], [1, 0]] 9/10 181/200 -1/19 -0.052632
+</span></span><span class="line"><span class="ln">2</span><span class="cl">[[9, 1], [1, 9]] 9/10 1/2 4/5 0.800000
+</span></span></code></pre></div><p>Bạn có thể thấy hơi lạ khi mình gọi <a href="https://scikit-learn.org/1.7/modules/generated/sklearn.metrics.confusion_matrix.html" target="_blank" rel="noopener noreferrer">confusion_matrix</a>. Trong bài đánh giá mô hình, người ta thường đặt nhãn chuẩn trên hàng và dự đoán trên cột. Ở đây mình chỉ mượn hàm ấy để lập bảng đếm cặp nhãn. An ngồi ở hàng vì mình truyền danh sách của An trước. Đổi chỗ hai bạn, hai ô ngoài đường chéo đổi vai, kappa vẫn như cũ.</p>
+<p>Mình ghi rõ <code>labels=[0, 1]</code> để hàng và cột giữ luôn đứng trước. Điều này còn giúp bảng có đủ bốn ô khi hôm ấy không ai dùng một trong hai nhãn. Với dữ liệu nhập từ tệp, bạn nên kiểm tra mọi giá trị đều thuộc tập nhãn dự kiến trước khi gọi hàm. Nếu có mã 2 nghĩa là chưa xem, chỉ yêu cầu hai nhãn 0 và 1 có thể làm một số cặp biến khỏi bảng mà bạn không để ý.</p>
+<h3 id="xáo-thẻ-nhưng-giữ-đúng-số-lần-loại">Xáo thẻ nhưng giữ đúng số lần loại<a class="anchor ms-1" href="#xáo-thẻ-nhưng-giữ-đúng-số-lần-loại"><i class="fas fa-link"></i></a></h3>
+<p>Để thử phép đếm 362 trên giấy, bạn nối đoạn này vào cuối tệp vừa chạy. Mỗi lần mình đặt thẻ loại của Bình ở một vị trí khác. Không cần chọn hạt giống ngẫu nhiên vì ta thử hết các vị trí.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">Counter</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="n">x</span><span class="p">,</span> <span class="n">y</span> <span class="o">=</span> <span class="n">rare</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="n">counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">21</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="n">shuffled</span> <span class="o">=</span> <span class="n">marks</span><span class="p">({</span><span class="n">j</span><span class="p">})</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="n">matches</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">u</span> <span class="o">==</span> <span class="n">v</span> <span class="k">for</span> <span class="n">u</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">shuffled</span><span class="p">,</span> <span class="n">strict</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="n">counts</span><span class="p">[</span><span class="n">matches</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">counts</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">m</span> <span class="o">*</span> <span class="n">times</span> <span class="k">for</span> <span class="n">m</span><span class="p">,</span> <span class="n">times</span> <span class="ow">in</span> <span class="n">counts</span><span class="o">.</span><span class="n">items</span><span class="p">())</span> <span class="o">/</span> <span class="mi">400</span><span class="p">)</span>
+</span></span></code></pre></div><p>Kết quả là <code>[(18, 19), (20, 1)]</code> và <code>0.905</code>. Số đầu trong mỗi cặp là số ảnh trùng nhãn, số sau là số cách đặt thẻ cho ra kết quả ấy. Cách thử này đặc biệt gọn vì Bình chỉ loại một tấm. Với lô C, nếu bạn chỉ di chuyển một thẻ thì chín thẻ loại còn lại vẫn nằm yên. Khi ấy bạn đang đặt thêm điều kiện cho phép xáo.</p>
+<h2 id="có-bao-nhiêu-bảng-cùng-cho-90">Có bao nhiêu bảng cùng cho 90%?<a class="anchor ms-1" href="#có-bao-nhiêu-bảng-cùng-cho-90"><i class="fas fa-link"></i></a></h2>
+<p>Đến đây mình có một thắc mắc. Lô R và C được dựng để dễ tính nhẩm. Nếu cho An và Bình tự chấm thì ngoài hai kết quả vừa gặp, kappa còn có thể nhận những giá trị nào khi họ vẫn trùng đúng mười tám ảnh?</p>
+<p>Bạn có mười tám nét để chia cho hai ô trên đường chéo. Ô cùng giữ có thể nhận từ 0 đến 18 nét, tức mười chín lựa chọn. Mỗi lần bạn chọn xong, số còn lại phải vào ô cùng loại. Hai nét bất đồng cũng có ba cách chia. Hoặc cả hai vào ô trên, hoặc mỗi ô một nét, hoặc cả hai vào ô dưới. Nhân mười chín với ba, ta chờ đợi <strong>57 bảng</strong>.</p>
+<p>Mình cho chương trình đi xa hơn một chút, thử mọi bảng có tổng hai mươi, kể cả những bảng không đạt 90%. Khi đã điền ba ô đầu thì ô cuối chỉ còn một lựa chọn. Sau khi tính bằng phân số, mình dựng hai dãy quyết định khớp với từng bảng, cho scikit-learn tính lại và so kết quả với sai số tuyệt đối cho phép là một phần nghìn tỷ.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="n">checked</span> <span class="o">=</span> <span class="n">skipped</span> <span class="o">=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="n">same</span> <span class="o">=</span> <span class="p">[]</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="k">for</span> <span class="n">a</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">21</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">    <span class="k">for</span> <span class="n">b</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">21</span> <span class="o">-</span> <span class="n">a</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">        <span class="k">for</span> <span class="n">c</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">21</span> <span class="o">-</span> <span class="n">a</span> <span class="o">-</span> <span class="n">b</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">            <span class="n">d</span> <span class="o">=</span> <span class="mi">20</span> <span class="o">-</span> <span class="n">a</span> <span class="o">-</span> <span class="n">b</span> <span class="o">-</span> <span class="n">c</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">            <span class="n">po</span><span class="p">,</span> <span class="n">pe</span><span class="p">,</span> <span class="n">k</span> <span class="o">=</span> <span class="n">score</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">,</span> <span class="n">c</span><span class="p">,</span> <span class="n">d</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">            <span class="k">if</span> <span class="n">k</span> <span class="ow">is</span> <span class="kc">None</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">                <span class="n">skipped</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">                <span class="k">continue</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">            <span class="n">x</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">*</span><span class="p">(</span><span class="n">a</span><span class="o">+</span><span class="n">b</span><span class="p">)</span> <span class="o">+</span> <span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">*</span><span class="p">(</span><span class="n">c</span><span class="o">+</span><span class="n">d</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">            <span class="n">y</span> <span class="o">=</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">*</span><span class="n">a</span> <span class="o">+</span> <span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">*</span><span class="n">b</span> <span class="o">+</span> <span class="p">[</span><span class="mi">0</span><span class="p">]</span><span class="o">*</span><span class="n">c</span> <span class="o">+</span> <span class="p">[</span><span class="mi">1</span><span class="p">]</span><span class="o">*</span><span class="n">d</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">            <span class="n">ref</span> <span class="o">=</span> <span class="n">cohen_kappa_score</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">            <span class="k">assert</span> <span class="n">isclose</span><span class="p">(</span><span class="nb">float</span><span class="p">(</span><span class="n">k</span><span class="p">),</span> <span class="n">ref</span><span class="p">,</span> <span class="n">abs_tol</span><span class="o">=</span><span class="mf">1e-12</span><span class="p">,</span> <span class="n">rel_tol</span><span class="o">=</span><span class="mi">0</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">            <span class="n">checked</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">            <span class="k">if</span> <span class="n">po</span> <span class="o">==</span> <span class="n">Fraction</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">10</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">                <span class="n">same</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">k</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">
+</span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">checked</span><span class="p">,</span> <span class="n">skipped</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">same</span><span class="p">),</span> <span class="nb">min</span><span class="p">(</span><span class="n">same</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">same</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="nb">sum</span><span class="p">(</span><span class="n">v</span> <span class="o">&lt;</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">same</span><span class="p">),</span> <span class="n">same</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="mi">0</span><span class="p">),</span> <span class="nb">sum</span><span class="p">(</span><span class="n">v</span> <span class="o">&gt;</span> <span class="mi">0</span> <span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">same</span><span class="p">))</span>
+</span></span></code></pre></div><p>Ba dòng kết quả là</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">1769 2
+</span></span><span class="line"><span class="ln">2</span><span class="cl">57 -1/19 81/101
+</span></span><span class="line"><span class="ln">3</span><span class="cl">2 4 51
+</span></span></code></pre></div><p>Mình đã đối chiếu <strong>1.769 bảng</strong> có kappa xác định. Hai bảng còn lại cần xử lý riêng. Trong 57 bảng trùng đúng 90%, có hai bảng âm, bốn bảng bằng 0 và 51 bảng dương. Mức thấp nhất là âm một phần mười chín, trùng với lô R. Mức cao nhất xấp xỉ 0,802, nhỉnh hơn lô C một chút.</p>
+<p>Bạn hãy thử dựng bảng đạt mức cao nhất. Hai người cùng giữ chín tấm và cùng loại chín tấm. Cả hai tấm còn lại đều do An giữ và Bình loại. An có mười một thẻ giữ, Bình có chín. Ghép chéo được 99 cặp cùng giữ và 99 cặp cùng loại, tổng 198 cặp. Mốc kỳ vọng chỉ còn 49,5%. Lấy 90 trừ 49,5 rồi chia cho phần đường còn lại là 50,5, ta được 81 phần 101.</p>
+<p>Thế là hai người vừa bất đồng theo đúng một chiều, kappa lại cao hơn lô C. Nếu bạn định tìm xem An có xu hướng dễ dãi hơn Bình không, hãy so hai ô cam. Trong một ô có hai ảnh, ô kia trống. Riêng điểm kappa không nói cho bạn biết ai là người muốn giữ hai ảnh đó. Với hai trường hợp ít ỏi, mình cũng chưa vội gắn cho An danh hiệu người dễ tính nhất câu lạc bộ.</p>
+<p>Một lưu ý về con số 57. Mình đếm mỗi bảng đúng một lần. Có rất nhiều cách chọn ra chín tấm cùng giữ từ hai mươi tấm, trong khi chỉ có một cách để cả hai cùng giữ hết. Tần suất của các bảng trong một quy trình gắn nhãn cụ thể còn phụ thuộc vào ảnh và cách người ta quyết định. Bạn không thể lấy hai chia cho 57 rồi báo rằng các nhóm trùng 90% nhãn có từng ấy xác suất nhận kappa âm.</p>
+<h3 id="hai-bảng-bị-bỏ-qua-có-gì-đặc-biệt">Hai bảng bị bỏ qua có gì đặc biệt?<a class="anchor ms-1" href="#hai-bảng-bị-bỏ-qua-có-gì-đặc-biệt"><i class="fas fa-link"></i></a></h3>
+<p>Bạn đưa cho cả hai người hai mươi ảnh sắc nét đến từng sợi râu mèo. Không ai loại tấm nào. Khi ghép đúng mã, tỷ lệ trùng là 100%. Khi xáo thẻ, tỷ lệ trùng cũng là 100% vì trên bàn chỉ có chữ giữ.</p>
+<p>Bạn quay lại mẫu số của công thức. Từ mốc ghép thẻ đến mức đồng thuận tuyệt đối không còn khoảng nào để đo. Cả tử và mẫu đều bằng 0. Bảng thứ hai giống hệt, chỉ khác mọi ảnh đều bị loại. Mình để hàm trả về <code>None</code> và ghi vào báo cáo rằng hai người đồng ý toàn bộ, chỉ xuất hiện một nhãn nên kappa không xác định.</p>
+<p>Nếu chỉ có An giữ toàn bộ còn Bình loại hai ảnh thì sao? Ghép thế nào hai thẻ loại của Bình cũng gặp hai thẻ giữ của An. Mức trùng thực là 90%, mức kỳ vọng cũng là 90%. Lúc này phép chia có nghĩa và kappa bằng 0. Đây là một trong bốn bảng bằng 0 của thí nghiệm.</p>
+<h2 id="trước-khi-sửa-hướng-dẫn-hãy-xem-lại-cách-ghép-tệp">Trước khi sửa hướng dẫn, hãy xem lại cách ghép tệp<a class="anchor ms-1" href="#trước-khi-sửa-hướng-dẫn-hãy-xem-lại-cách-ghép-tệp"><i class="fas fa-link"></i></a></h2>
+<p>Có một cách làm hai người ở lô R đạt đồng thuận tuyệt đối trong vài giây mà không cần mở lại bất kỳ bức ảnh nào. Bạn chỉ việc sắp xếp cột nhãn của từng người theo thứ tự tăng dần rồi so từng dòng.</p>
+<p>Mỗi danh sách bây giờ đều gồm mười chín số 0 theo sau bởi một số 1. Hai phiếu loại đã bị đẩy xuống cuối, đứng cạnh nhau rất đẹp. Có điều ảnh số 7 vẫn là ảnh số 7 và ảnh số 13 vẫn là ảnh số 13.</p>
+<p>Bạn thử đảo thứ tự ghi tệp của Bình trong đoạn sau. Mình dùng từ điển để đại diện cho các bản ghi sau khi đã xác nhận mỗi mã chỉ xuất hiện một lần.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="n">an</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">enumerate</span><span class="p">(</span><span class="n">rare</span><span class="p">[</span><span class="mi">0</span><span class="p">],</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="n">binh</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">enumerate</span><span class="p">(</span><span class="n">rare</span><span class="p">[</span><span class="mi">1</span><span class="p">],</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="n">binh</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="nb">sorted</span><span class="p">(</span><span class="n">binh</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">reverse</span><span class="o">=</span><span class="kc">True</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="k">def</span> <span class="nf">paired</span><span class="p">(</span><span class="n">left</span><span class="p">,</span> <span class="n">right</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="k">if</span> <span class="n">left</span><span class="o">.</span><span class="n">keys</span><span class="p">()</span> <span class="o">!=</span> <span class="n">right</span><span class="o">.</span><span class="n">keys</span><span class="p">():</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&#34;different image IDs&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="n">ids</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">left</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">    <span class="k">return</span> <span class="p">[</span><span class="n">left</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">ids</span><span class="p">],</span> <span class="p">[</span><span class="n">right</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">ids</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">
+</span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;</span><span class="si">{</span><span class="n">cohen_kappa_score</span><span class="p">(</span><span class="o">*</span><span class="n">paired</span><span class="p">(</span><span class="n">an</span><span class="p">,</span> <span class="n">binh</span><span class="p">))</span><span class="si">:</span><span class="s2">.6f</span><span class="si">}</span><span class="s2">&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl"><span class="nb">print</span><span class="p">([</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">an</span> <span class="k">if</span> <span class="n">an</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">!=</span> <span class="n">binh</span><span class="p">[</span><span class="n">i</span><span class="p">]])</span>
+</span></span></code></pre></div><p>Kết quả vẫn là <code>-0.052632</code> và <code>[7, 13]</code>. Mình thích giữ dòng thứ hai trong báo cáo nội bộ. Nó nói cho người điều phối biết mở ngay tệp nào để bắt đầu thảo luận.</p>
+<p>Với tệp thật, nên kiểm tra mã trùng trước khi chuyển thành từ điển. Nếu một ảnh được chấm hai lần, lệnh tạo từ điển có thể giữ lần cuối và làm mất lần trước. Một mã cũng cần trỏ đến cùng phiên bản ảnh. Bình có thể đã tải bản thu nhỏ trong khi An đang xem ảnh gốc. Khi đó, ghép đúng mã vẫn chưa bảo đảm hai người nhìn cùng một thứ.</p>
+<p>Nếu Bình bỏ qua ba tấm khó nhất, mình muốn biết ba tấm đó là tấm nào trước khi tính. Bạn có thể báo riêng điểm trên những ảnh có đủ phiếu cùng số ảnh thiếu. Đừng tự điền chữ giữ vào phiếu trống. Ba lần ngần ngại có thể là dữ liệu hữu ích nhất để sửa hướng dẫn cho buổi sau.</p>
+<h2 id="mở-lại-ảnh-7-và-13">Mở lại ảnh 7 và 13<a class="anchor ms-1" href="#mở-lại-ảnh-7-và-13"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử ảnh 7 chụp một chú mèo đang vẫy đuôi. Mắt rất rõ nhưng chót đuôi nhòe thành một vệt. Ảnh 13 thì ngược lại, từng sợi lông trên đuôi đều nét, còn mắt mèo hơi mờ. An chú ý đến vệt chuyển động ở đuôi nên loại ảnh 7, nhưng không nhận thấy phần mắt mờ ở ảnh 13. Bình chỉ nhìn thật kỹ đôi mắt nên loại ảnh 13. Câu “đủ nét để in” trên mẩu giấy nhớ để trống đúng chỗ hai bạn cần nhất.</p>
+<p>Mình sẽ nhờ mỗi người ghi lý do trước khi nghe bạn kia giải thích. Nếu câu lạc bộ chọn tiêu chí mắt mèo phải rõ ở kích thước in cuối cùng và cho phép đuôi nhòe khi chuyển động, người phụ trách có thể bổ sung hai ảnh này làm ví dụ. Nhớ giữ lại hai danh sách gốc. Bản đã thảo luận và thống nhất dùng để làm dữ liệu tham chiếu cho lần sau.</p>
+<p>Muốn biết hướng dẫn mới có dễ dùng hơn không, bạn hãy lấy thêm một lô chưa thảo luận, cho hai người chấm độc lập ở cùng kích thước hiển thị. Nếu bạn cố tình gom toàn ảnh mờ ở sát ranh giới để thử quy tắc, hãy ghi rõ cách chọn ấy. Lô thử khó giúp tìm chỗ cần sửa, còn một lô rút từ luồng ảnh thực giúp ước lượng khối lượng phải xem lại. Hai lô có thể có tỷ lệ loại rất khác nhau. Mình sẽ đặt cả hai bảng bốn ô cạnh nhau trước khi so kappa.</p>
+<p>Cuối cùng, nếu đã có bộ nhãn chuẩn độc lập và muốn biết mô hình lọc ảnh bỏ sót bao nhiêu tấm mờ, giờ bạn mới có cơ sở gọi một ô là bỏ sót, một ô là báo nhầm. <a href="/blog/2026-12-07-tinh-f1-score-tren-nhieu-batch-bang-python/">Bài tính F1-score từ số đếm của nhiều batch</a> đi tiếp theo hướng đó. Chỉ cần hai người cùng hiểu sai tiêu chí thì họ vẫn có thể rất đồng thuận mà cùng sai.</p>
+<p>Quay lại buổi chọn lịch, mình sẽ ghi vào biên bản rằng An và Bình cùng giữ 18 ảnh, cùng loại 0 ảnh, mỗi người muốn loại riêng một ảnh. Mức trùng thực là 90%, mốc ghép độc lập là 90,5%, kappa khoảng −0,053. Câu lạc bộ vẫn phải họp, nhưng lần này chỉ cần mang theo <strong>ảnh 7, ảnh 13 và một bản in đúng kích thước</strong>.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li><a href="https://aclanthology.org/J08-4004/" target="_blank" rel="noopener noreferrer">Ron Artstein và Massimo Poesio, Inter-Coder Agreement for Computational Linguistics, mục 2.4.3</a></li>
+<li><a href="https://scikit-learn.org/1.7/modules/generated/sklearn.metrics.cohen_kappa_score.html" target="_blank" rel="noopener noreferrer">scikit-learn 1.7 — Cohen’s kappa</a></li>
+<li><a href="https://scikit-learn.org/1.7/modules/generated/sklearn.metrics.confusion_matrix.html" target="_blank" rel="noopener noreferrer">scikit-learn 1.7 — Cách sắp hàng và cột của confusion matrix</a></li>
+<li><a href="https://scikit-learn.org/1.7/modules/model_evaluation.html" target="_blank" rel="noopener noreferrer">scikit-learn 1.7 — Các chỉ số đánh giá mô hình phân loại</a></li>
+<li><a href="https://docs.python.org/3.12/library/fractions.html" target="_blank" rel="noopener noreferrer">Python 3.12 — Tính toán với phân số</a></li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-24-tinh-co-mau-phat-hien-loi-hiem-bang-python/">Cần kiểm bao nhiêu ảnh để phát hiện lỗi gắn nhãn hiếm? Tính cỡ mẫu bằng Python
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-24-tinh-co-mau-phat-hien-loi-hiem-bang-python/">Cần kiểm bao nhiêu ảnh để phát hiện lỗi gắn nhãn hiếm? Tính cỡ mẫu bằng Python
+</a>
+          <span class="float-end post-date">24/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/">Vì sao Prometheus cần tính rate trước sum khi bộ đếm reset?
+</a>
+          <span class="float-end post-date">23/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/">Giảm padding bằng cách gom batch theo độ dài token trong Python
+</a>
+          <span class="float-end post-date">22/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/">Target Encoding với scikit-learn làm rò rỉ nhãn thế nào?
+</a>
+          <span class="float-end post-date">21/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-20-tinh-trung-binh-theo-thoi-gian-bang-python-khi-log-ghi-khong-deu/">Tính trung bình theo thời gian bằng Python khi log ghi không đều
+</a>
+          <span class="float-end post-date">20/12/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/">Cohen’s kappa âm dù trùng 90% nhãn? Đo độ đồng thuận bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-24-tinh-co-mau-phat-hien-loi-hiem-bang-python/">Cần kiểm bao nhiêu ảnh để phát hiện lỗi gắn nhãn hiếm? Tính cỡ mẫu bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/">Vì sao Prometheus cần tính rate trước sum khi bộ đếm reset?
+</a>
+      </li><li>
+        <a href="/blog/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/">Giảm padding bằng cách gom batch theo độ dài token trong Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/">Target Encoding với scikit-learn làm rò rỉ nhãn thế nào?
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">59</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge rounded post-taxonomy" title="Data-Engineering">
+            Data-Engineering<span class="badge badge-sm text-white bg-accent ms-1">33</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
+            Llm<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
