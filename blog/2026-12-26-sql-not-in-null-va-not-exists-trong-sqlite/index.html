@@ -1,0 +1,729 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vì sao NOT IN trả về rỗng khi có NULL? Thử NOT EXISTS trong SQLite - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Một mã NULL trong truy vấn con có thể khiến NOT IN bỏ sót mọi đơn cần tra. Dùng NOT EXISTS trong SQLite và kiểm tra bằng 22.621 bộ dữ liệu Python." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Vì sao NOT IN trả về rỗng khi có NULL? Thử NOT EXISTS trong SQLite">
+<meta property="og:description" content="Một mã NULL trong truy vấn con có thể khiến NOT IN bỏ sót mọi đơn cần tra. Dùng NOT EXISTS trong SQLite và kiểm tra bằng 22.621 bộ dữ liệu Python.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/cover-v1-1200_hu_f697c0e4e5e78666.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Vì sao NOT IN trả về rỗng khi có NULL? Thử NOT EXISTS trong SQLite">
+<meta name="twitter:description" content="Một mã NULL trong truy vấn con có thể khiến NOT IN bỏ sót mọi đơn cần tra. Dùng NOT EXISTS trong SQLite và kiểm tra bằng 22.621 bộ dữ liệu Python.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/cover-v1-1200_hu_f697c0e4e5e78666.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-26T08:04:00&#43;07:00"><meta property="article:modified_time" content="2026-12-26T08:04:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-26T08:04:00+07:00","datePublished":"2026-12-26T08:04:00+07:00","description":"Một mã NULL trong truy vấn con có thể khiến NOT IN bỏ sót mọi đơn cần tra. Dùng NOT EXISTS trong SQLite và kiểm tra bằng 22.621 bộ dữ liệu Python.","headline":"Vì sao NOT IN trả về rỗng khi có NULL? Thử NOT EXISTS trong SQLite","image":["https://www.phamduytung.com/site-images/posts/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/cover-v1-1200_hu_f697c0e4e5e78666.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/","wordCount":4382},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/","name":"Vì sao NOT IN trả về rỗng khi có NULL? Thử NOT EXISTS trong SQLite","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=V%c3%ac%20sao%20NOT%20IN%20tr%e1%ba%a3%20v%e1%bb%81%20r%e1%bb%97ng%20khi%20c%c3%b3%20NULL%3f%20Th%e1%bb%ad%20NOT%20EXISTS%20trong%20SQLite&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Vì sao NOT IN trả về rỗng khi có NULL? Thử NOT EXISTS trong SQLite</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/cover-v1-1200_hu_f697c0e4e5e78666.webp" alt="Vì sao NOT IN trả về rỗng khi có NULL? Thử NOT EXISTS trong SQLite" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/cover-v1-1200_hu_b76789de36dd21b9.webp 480w, /site-images/posts/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/cover-v1-1200_hu_dfb624a8431572f3.webp 768w, /site-images/posts/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/cover-v1-1200_hu_f697c0e4e5e78666.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Vì sao NOT IN trả về rỗng khi có NULL? Thử NOT EXISTS trong SQLite
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-26 08:04:00 &#43;0700 &#43;07.">
+    26/12/2026
+  </span><span class="post-reading-time">
+    21 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Bạn gửi bốn hộp quà. Cuối buổi, bạn nhận về bốn phiếu báo đã giao. Vừa định cất sổ thì bạn thấy hai phiếu ghi cùng một mã. Một phiếu khác bị nhòe mất đúng chỗ cần đọc. Bạn mở máy, nhờ SQL liệt kê những hộp còn phải tra lại. Máy trả về một bảng trống trơn.</p>
+<p>Thử nhấc riêng tờ phiếu bị nhòe ra. Lập tức hai mã 102 và 104 hiện lên. Bạn đặt tờ phiếu xuống, cả hai lại biến mất. Tờ giấy ấy đâu có ghi số 102 hay 104, sao nó tài vậy?</p>
+<p><strong>Khi danh sách bên phải chứa <code>NULL</code>, <code>NOT IN</code> cho kết quả chưa biết với mỗi mã không tìm thấy. <code>WHERE</code> chỉ giữ những hàng có điều kiện đúng.</strong> Để tìm kiện chưa có phiếu xác nhận khớp mã, mình dùng <code>NOT EXISTS</code>. Nó cho phép mình hỏi thẳng xem có tìm được dù chỉ một phiếu hợp lệ cho kiện đang xét hay chưa.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#lấy-bút-chì-gạch-thử-bốn-mã">Lấy bút chì gạch thử bốn mã</a>
+          <ul>
+            <li><a href="#bốn-trừ-bốn-sao-lại-còn-hai">Bốn trừ bốn sao lại còn hai?</a></li>
+          </ul>
+        </li>
+        <li><a href="#để-sql-cho-xem-điều-kiện-trước-khi-lọc">Để SQL cho xem điều kiện trước khi lọc</a>
+          <ul>
+            <li><a href="#tự-làm-phép-so-sánh-của-kiện-102">Tự làm phép so sánh của kiện 102</a></li>
+          </ul>
+        </li>
+        <li><a href="#tìm-một-phiếu-đủ-sức-gạch-tên">Tìm một phiếu đủ sức gạch tên</a>
+          <ul>
+            <li><a href="#khi-nào-mình-vẫn-dùng-not-in">Khi nào mình vẫn dùng NOT IN?</a></li>
+            <li><a href="#nếu-đội-của-bạn-quen-viết-left-join">Nếu đội của bạn quen viết LEFT JOIN</a></li>
+          </ul>
+        </li>
+        <li><a href="#chạy-cả-bốn-cách-trong-một-cuốn-sổ-sqlite">Chạy cả bốn cách trong một cuốn sổ SQLite</a>
+          <ul>
+            <li><a href="#máy-tìm-tờ-phiếu-bằng-cách-nào">Máy tìm tờ phiếu bằng cách nào?</a></li>
+          </ul>
+        </li>
+        <li><a href="#một-ví-dụ-đúng-có-thể-che-mất-lỗi">Một ví dụ đúng có thể che mất lỗi</a>
+          <ul>
+            <li><a href="#tự-kiểm-tra-con-số-6516">Tự kiểm tra con số 6.516</a></li>
+          </ul>
+        </li>
+        <li><a href="#trước-khi-giao-danh-sách-cho-ca-sau">Trước khi giao danh sách cho ca sau</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="lấy-bút-chì-gạch-thử-bốn-mã">Lấy bút chì gạch thử bốn mã<a class="anchor ms-1" href="#lấy-bút-chì-gạch-thử-bốn-mã"><i class="fas fa-link"></i></a></h2>
+<p>Bạn viết 101, 102, 103, 104 lên một mảnh giấy. Mỗi lần đọc được một phiếu đã giao, bạn tìm đúng số ấy rồi gạch đi. Hãy giữ mảnh giấy này bên cạnh khi đọc kết quả của SQL. Nó sẽ giúp mình phát hiện cả những câu truy vấn chạy êm ru, trả về đúng số hàng mà lại sai mã.</p>
+<p>Mình dựng một cuốn sổ nhỏ. Bảng <code>parcels</code> chứa bốn mã duy nhất ở cột <code>id</code>. Bảng <code>scans</code> ghi từng lần quét. Ngoài bốn phiếu báo đã giao, cuốn sổ còn có một lần quét lúc hàng đang chờ xử lý. Mỗi lần quét có số thứ tự riêng gọi là <code>scan_id</code>.</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: right">Phiếu</th>
+					<th style="text-align: right">Mã kiện (<code>parcel_id</code>)</th>
+					<th>Trạng thái (<code>state</code>)</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">101</td>
+					<td>done</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">2</td>
+					<td style="text-align: right">101</td>
+					<td>done</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">3</td>
+					<td style="text-align: right">103</td>
+					<td>done</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">102</td>
+					<td>pending</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">5</td>
+					<td style="text-align: right"><code>NULL</code></td>
+					<td>done</td>
+			</tr>
+	</tbody>
+</table>
+<p>Phiếu 1 gạch 101. Phiếu 2 lại gạch 101. Nếu bạn dùng bút mực thì lúc này số 101 hơi khó đọc, còn số kiện đã có xác nhận vẫn là một. Phiếu 3 gạch 103. Đến phiếu 4, ta biết mã nhưng trạng thái <code>pending</code> chưa đủ để gạch. Phiếu 5 thì ngược lại, trạng thái đạt yêu cầu, mã lại thiếu.</p>
+<p>Bây giờ nhìn vào hai số chưa gạch. Bạn có dám gọi cho khách 102 để báo quà chưa tới không? Mình thì chưa. Rất có thể người ấy đã mở quà và đang tìm cách gói lại cho đẹp để chụp ảnh. Phiếu số 5 có thể là của họ.</p>
+<p>Vậy mình chốt câu hỏi hẹp hơn một chút. <strong>Tại thời điểm đọc sổ, những kiện nào chưa có ít nhất một phiếu <code>done</code> đọc được đúng mã?</strong> Câu trả lời có thể dùng để phân công người tra soát. Còn việc gửi lại quà cần thêm bằng chứng khác.</p>
+<h3 id="bốn-trừ-bốn-sao-lại-còn-hai">Bốn trừ bốn sao lại còn hai?<a class="anchor ms-1" href="#bốn-trừ-bốn-sao-lại-còn-hai"><i class="fas fa-link"></i></a></h3>
+<p>Hai con số bốn đếm hai thứ khác nhau. Bên trái là kiện, bên phải là lần quét có trạng thái đã giao. Muốn trừ, mình phải đưa số thứ hai về cùng đơn vị với số thứ nhất. Trong bốn lần quét ấy, ba lần có mã. Gộp hai phiếu của 101, ta còn hai mã khác nhau. Cả hai đều có trên giấy, vậy mình gạch được hai kiện.</p>
+<p>Có cần nhìn lại mảnh giấy trước khi trừ không? Hãy tưởng tượng có thêm một phiếu hợp lệ của kiện 999 từ bàn bên cạnh. Số mã khác nhau tăng lên ba, nhưng bạn có tìm thấy số 999 nào trên giấy để gạch đâu. Chỉ những mã xuất hiện ở cả hai bên mới làm giảm số kiện cần tra.</p>
+<p><img src="/images/posts/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/doi-soat.svg" alt="Bốn mã kiện và số phiếu done khớp lần lượt là 2, 0, 1, 0. Hai mã 102 và 104 còn lại ở cột cần tra." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Nhìn dọc cột giữa, bạn hãy đếm số hàng có ít nhất một phiếu thay vì cộng các con số trong cột.</p>
+<p>Mình gọi tập mã trên giấy là <code>P</code>, tập mã đọc được trên các phiếu <code>done</code> là <code>D</code> và tập cần tra là <code>U</code>. Viết lại thao tác gạch cùng cách đếm, ta có</p>
+$$
+U=P\setminus D,\qquad |U|=|P|-|P\cap D|.
+$$<p>Dấu gạch chéo ngược có nghĩa là giữ những phần tử bên trái không thuộc tập bên phải. Dấu giao ở vế sau chọn phần chung của hai tập. Hai vạch đứng bao lấy một tập cho biết số phần tử khác nhau trong tập ấy. Mỗi phần tử ở đây đại diện cho một kiện.</p>
+<p>Thay số vào, phần chung gồm 101 và 103. Trong bốn kiện, mình bỏ đi hai, còn đúng hai kiện 102 và 104. Nếu hong khô phiếu 5 và đọc được số 104, phần chung tăng lên ba, chỉ còn 102. Nếu đọc được 101 thì danh sách cần tra vẫn có hai kiện. Cùng khôi phục được một mã, kết quả thay đổi tùy vào việc nó có giúp ta gạch thêm một dòng mới hay không.</p>
+<h2 id="để-sql-cho-xem-điều-kiện-trước-khi-lọc">Để SQL cho xem điều kiện trước khi lọc<a class="anchor ms-1" href="#để-sql-cho-xem-điều-kiện-trước-khi-lọc"><i class="fas fa-link"></i></a></h2>
+<p>Cách viết rất tự nhiên là lập danh sách mã đã giao rồi lấy những mã nằm ngoài danh sách ấy. Bạn có thể chạy câu này sau khi tạo hai bảng ở phần Python bên dưới.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sql" data-lang="sql"><span class="line"><span class="ln">1</span><span class="cl"><span class="k">SELECT</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="w">
+</span></span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="k">FROM</span><span class="w"> </span><span class="n">parcels</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">p</span><span class="w">
+</span></span></span><span class="line"><span class="ln">3</span><span class="cl"><span class="k">WHERE</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="w">
+</span></span></span><span class="line"><span class="ln">4</span><span class="cl"><span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="n">parcel_id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">scans</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;done&#39;</span><span class="w">
+</span></span></span><span class="line"><span class="ln">5</span><span class="cl"><span class="p">)</span><span class="w">
+</span></span></span><span class="line"><span class="ln">6</span><span class="cl"><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="p">;</span><span class="w">
+</span></span></span></code></pre></div><p>Truy vấn bên trong lấy được 101, 101, 103 và một ô <code>NULL</code>. Mình suýt coi ô cuối như khoảng trắng ở cuối tờ giấy. Nếu thực sự là khoảng trắng, danh sách chỉ có ba phần tử. Ở đây có đủ bốn hàng. Hàng thứ tư mang thông tin rằng có một lần quét đạt điều kiện, còn giá trị dùng để so sánh thì chưa biết.</p>
+<p>Khi một bộ lọc làm mất hàng, mình thường chuyển nguyên điều kiện từ <code>WHERE</code> lên phần <code>SELECT</code>. Máy vẫn tính điều kiện cho từng kiện, nhưng giờ nó phải đưa cả những kiện bị loại ra cho mình xem. Chỉ cần thêm cột mã bên cạnh là mình biết chính xác cái gì đã biến mất.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sql" data-lang="sql"><span class="line"><span class="ln">1</span><span class="cl"><span class="k">SELECT</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="p">,</span><span class="w">
+</span></span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="w">       </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="w">
+</span></span></span><span class="line"><span class="ln">3</span><span class="cl"><span class="w">           </span><span class="k">SELECT</span><span class="w"> </span><span class="n">parcel_id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">scans</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;done&#39;</span><span class="w">
+</span></span></span><span class="line"><span class="ln">4</span><span class="cl"><span class="w">       </span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">can_tra</span><span class="w">
+</span></span></span><span class="line"><span class="ln">5</span><span class="cl"><span class="k">FROM</span><span class="w"> </span><span class="n">parcels</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">p</span><span class="w">
+</span></span></span><span class="line"><span class="ln">6</span><span class="cl"><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="p">;</span><span class="w">
+</span></span></span></code></pre></div><table>
+	<thead>
+			<tr>
+					<th style="text-align: right">Mã</th>
+					<th><code>can_tra</code> trong SQLite</th>
+					<th>Điều mình đọc được</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: right">101</td>
+					<td>0</td>
+					<td>Đã thấy 101, chắc chắn loại</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">102</td>
+					<td><code>NULL</code></td>
+					<td>Chưa xác định được 102 có nằm ngoài danh sách</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">103</td>
+					<td>0</td>
+					<td>Đã thấy 103, chắc chắn loại</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">104</td>
+					<td><code>NULL</code></td>
+					<td>Chưa xác định được 104 có nằm ngoài danh sách</td>
+			</tr>
+	</tbody>
+</table>
+<p>Trong cột này, SQLite dùng 1 cho đúng, 0 cho sai và <code>NULL</code> cho trường hợp chưa biết. Đưa cột ấy về <code>WHERE</code>, bạn tìm thử xem có hàng nào mang số 1 không. Bảng rỗng xuất hiện ở bước này.</p>
+<h3 id="tự-làm-phép-so-sánh-của-kiện-102">Tự làm phép so sánh của kiện 102<a class="anchor ms-1" href="#tự-làm-phép-so-sánh-của-kiện-102"><i class="fas fa-link"></i></a></h3>
+<p>Bạn hãy che mã trên phiếu 5 bằng một ngón tay. Mình sẽ hỏi lần lượt từng câu. 102 có khác 101 không? Có. Khác 101 lần nữa không? Vẫn có. Khác 103 không? Có luôn. Thế 102 có khác số dưới ngón tay bạn không?</p>
+<p>Muốn trả lời có cho câu cuối, bạn cần biết thêm điều gì đó về con số bị che. Chẳng hạn, nếu nhìn thấy nó tận cùng bằng 4 thì đã đủ. Còn ở đây SQLite chỉ có <code>NULL</code>. Mình thử hai khả năng đều phù hợp với những gì đang thấy. Nếu lật tay lên gặp 102, kết luận “khác tất cả” sai. Nếu gặp 104, kết luận ấy đúng. Chưa lật tay thì chưa chốt được.</p>
+<p>Đổi vai một chút. Bây giờ bạn xét 101. Ngay phiếu đầu tiên đã làm hỏng mệnh đề “101 khác tất cả các mã”. Dù dưới ngón tay bạn có là con số nào đi nữa, 101 vẫn trùng với phiếu đầu. Đó là lý do hai hàng 101 và 103 nhận số 0 ngay cả khi danh sách chứa mã chưa biết.</p>
+<p><img src="/images/posts/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/ba-gia-tri.svg" alt="Bảng so sánh từng mã với 101, 103 và NULL. Hai hàng có một phép so sánh sai bị loại. Hai hàng còn lại có kết quả chưa biết." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Đọc ngang dòng 102 rồi so với dòng 101, bạn sẽ thấy một ô sai đủ quyết định cả dòng, trong khi hai ô đúng vẫn chưa đủ.</p>
+<p>Trong hình mình gộp hai cột so với 101 vì chúng luôn đưa ra cùng câu trả lời. Bạn cũng có thể thử <code>DISTINCT</code> trong truy vấn con. Nó bỏ được số 101 lặp, còn một ô <code>NULL</code> vẫn ở đó. Lỗi còn nguyên. Cách lần theo từng ô giúp mình hiểu ý nghĩa logic của câu hỏi. Khi thực thi, SQLite có thể chọn cách tra cứu khác, không nhất thiết đi lần lượt theo thứ tự phiếu.</p>
+<p>Có một phép thử nhỏ rất đáng làm trước khi sửa. Tạm đổi điều kiện trạng thái thành một giá trị chưa hề xuất hiện, để truy vấn con trả về không hàng nào. Cả bốn kiện đều qua <code>NOT IN</code>. Sau đó chỉ chọn phiếu 5. Lúc này danh sách có <strong>một hàng duy nhất chứa <code>NULL</code></strong> và cả bốn kiện biến mất. Trên vài giao diện xem dữ liệu, hai kết quả của truy vấn con này trông gần như cùng một khoảng trắng. Hãy nhìn cả số hàng.</p>
+<h2 id="tìm-một-phiếu-đủ-sức-gạch-tên">Tìm một phiếu đủ sức gạch tên<a class="anchor ms-1" href="#tìm-một-phiếu-đủ-sức-gạch-tên"><i class="fas fa-link"></i></a></h2>
+<p>Mình đổi câu hỏi. Với kiện đang cầm, bạn có chỉ ra được một phiếu vừa có mã bằng mã kiện, vừa ghi <code>done</code> không? Nếu có, bạn được phép gạch. Nếu tìm hết sổ vẫn không chỉ ra được, hãy để nguyên số đó trên giấy.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sql" data-lang="sql"><span class="line"><span class="ln">1</span><span class="cl"><span class="k">SELECT</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="w">
+</span></span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="k">FROM</span><span class="w"> </span><span class="n">parcels</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">p</span><span class="w">
+</span></span></span><span class="line"><span class="ln">3</span><span class="cl"><span class="k">WHERE</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="p">(</span><span class="w">
+</span></span></span><span class="line"><span class="ln">4</span><span class="cl"><span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="mi">1</span><span class="w">
+</span></span></span><span class="line"><span class="ln">5</span><span class="cl"><span class="w">    </span><span class="k">FROM</span><span class="w"> </span><span class="n">scans</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">s</span><span class="w">
+</span></span></span><span class="line"><span class="ln">6</span><span class="cl"><span class="w">    </span><span class="k">WHERE</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">parcel_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;done&#39;</span><span class="w">
+</span></span></span><span class="line"><span class="ln">7</span><span class="cl"><span class="p">)</span><span class="w">
+</span></span></span><span class="line"><span class="ln">8</span><span class="cl"><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="p">;</span><span class="w">
+</span></span></span></code></pre></div><p>Chữ <code>p</code> trong truy vấn bên trong mượn từ dòng đang xét ở bên ngoài. Đó là lý do người ta gọi đây là truy vấn con tương quan. Muốn thử bằng tay, bạn thay <code>p.id</code> bằng 102 rồi hỏi xem hàng nào lọt qua hai điều kiện.</p>
+<p>Phiếu 4 qua phần mã, trượt phần trạng thái. Phiếu 5 qua phần trạng thái, còn phép so sánh mã trả về chưa biết. Cả hai đều bị <code>WHERE</code> bên trong chặn. Ba phiếu kia ghi mã khác nên cũng chẳng còn hàng nào. <code>EXISTS</code> nhận một kết quả trống, trả về sai. Thêm <code>NOT</code> bên ngoài, ta giữ được 102.</p>
+<p>Với 101, bạn tìm được tới hai phiếu. Chỉ cần phiếu đầu tiên là đủ làm <code>EXISTS</code> đúng. Số 1 sau chữ <code>SELECT</code> là một giá trị cho mỗi hàng thỏa điều kiện. Nó không đếm phiếu và cũng không giới hạn số hàng. Trong câu này, thử thay <code>SELECT 1</code> bằng <code>SELECT NULL</code>, bạn vẫn nhận về 102 và 104. Một hàng mang giá trị trống vẫn là một hàng tồn tại.</p>
+<p>Chỗ tinh tế nằm ở vị trí đặt câu hỏi. Phép so sánh với mã thiếu vẫn cho kết quả chưa biết như cũ. Giờ đây nó chỉ khiến <strong>phiếu ấy</strong> không đủ điều kiện xác nhận cho kiện đang xét. Đến lượt quyết định giữ hay gạch <strong>kiện</strong>, ta đã có câu trả lời dứt khoát về việc tìm được hàng khớp hay chưa.</p>
+<p>Có một lỗi gõ thiếu rất dễ phát hiện bằng mảnh giấy. Thử bỏ riêng điều kiện <code>s.parcel_id = p.id</code>, chỉ giữ điều kiện trạng thái. Giờ máy hỏi cả kho có phiếu đã giao nào không. Phiếu 1 gật đầu thay cho cả kho. Kết quả lại rỗng, dù câu truy vấn đã dùng <code>NOT EXISTS</code>. Khi đọc lại câu lệnh, bạn nhớ tìm đường nối từ phiếu về đúng kiện.</p>
+<h3 id="khi-nào-mình-vẫn-dùng-not-in">Khi nào mình vẫn dùng NOT IN?<a class="anchor ms-1" href="#khi-nào-mình-vẫn-dùng-not-in"><i class="fas fa-link"></i></a></h3>
+<p>Trong ví dụ này, <code>parcels.id</code> là khóa số nguyên luôn có giá trị. Nếu đã thống nhất loại phiếu thiếu mã khỏi tập xác nhận, ta có thể ghi rõ quy tắc ấy ngay trong truy vấn con.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sql" data-lang="sql"><span class="line"><span class="ln">1</span><span class="cl"><span class="k">SELECT</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">parcels</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">p</span><span class="w">
+</span></span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="k">WHERE</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="w">
+</span></span></span><span class="line"><span class="ln">3</span><span class="cl"><span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="n">parcel_id</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">scans</span><span class="w">
+</span></span></span><span class="line"><span class="ln">4</span><span class="cl"><span class="w">    </span><span class="k">WHERE</span><span class="w"> </span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;done&#39;</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">parcel_id</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="w">
+</span></span></span><span class="line"><span class="ln">5</span><span class="cl"><span class="p">)</span><span class="w">
+</span></span></span><span class="line"><span class="ln">6</span><span class="cl"><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="p">;</span><span class="w">
+</span></span></span></code></pre></div><p>Kết quả là 102 và 104. Nếu bạn đọc một đoạn SQL cũ dạng này, hãy kiểm tra cột thực sự được trả về sau mọi phép nối. Một cột có ràng buộc <code>NOT NULL</code> trong bảng gốc vẫn có thể xuất hiện dưới dạng <code>NULL</code> khi bạn lấy nó từ phía không khớp của một phép nối ngoài.</p>
+<p>Cũng đừng quên nhìn sang bên trái. Giả sử bạn thay bảng kiện bằng một tệp nhập tạm có một dòng thiếu cả mã kiện. Với danh sách bên phải chứa 101 và 103, mã trống bên trái không qua <code>NOT IN</code>. Trong khi đó, phép so sánh bằng trong <code>NOT EXISTS</code> không tìm ra phiếu nào khớp mã trống, nên dòng ấy đi thẳng vào danh sách cần tra. Nếu giao danh sách này cho người gọi điện, họ biết tra kiện nào?</p>
+<p>Mình thường tách các dòng đầu vào thiếu mã sang một danh sách sửa dữ liệu và chỉ đối soát các kiện có mã. Có nơi quy định hai ô trống được ghép với nhau. Hãy thử quy định ấy trên hai kiện cùng mất nhãn và một phiếu mất nhãn. Chỉ một phiếu có thể làm cả hai kiện biến mất. Tương tự, thay mọi mã thiếu bằng số 0 rất dễ gây nhầm khi hệ thống nhận mã 0 hợp lệ.</p>
+<h3 id="nếu-đội-của-bạn-quen-viết-left-join">Nếu đội của bạn quen viết LEFT JOIN<a class="anchor ms-1" href="#nếu-đội-của-bạn-quen-viết-left-join"><i class="fas fa-link"></i></a></h3>
+<p>Có thể hình dung bạn dán các phiếu đạt yêu cầu bên cạnh từng dòng trên giấy. Dòng nào không dán được phiếu sẽ có một dải ô trống ở bên phải. Ta chọn đúng những dòng có dải ô ấy.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-sql" data-lang="sql"><span class="line"><span class="ln">1</span><span class="cl"><span class="k">SELECT</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="w">
+</span></span></span><span class="line"><span class="ln">2</span><span class="cl"><span class="k">FROM</span><span class="w"> </span><span class="n">parcels</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">p</span><span class="w">
+</span></span></span><span class="line"><span class="ln">3</span><span class="cl"><span class="k">LEFT</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">scans</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">s</span><span class="w">
+</span></span></span><span class="line"><span class="ln">4</span><span class="cl"><span class="w">  </span><span class="k">ON</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">parcel_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="k">state</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">&#39;done&#39;</span><span class="w">
+</span></span></span><span class="line"><span class="ln">5</span><span class="cl"><span class="k">WHERE</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">scan_id</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NULL</span><span class="w">
+</span></span></span><span class="line"><span class="ln">6</span><span class="cl"><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">id</span><span class="p">;</span><span class="w">
+</span></span></span></code></pre></div><p>Mình kiểm tra <code>scan_id</code> vì mọi phiếu thật đều có số thứ tự. Nếu bạn lấy một cột tùy chọn như lời nhắn của người nhận để phát hiện ô trống, một phiếu thật chẳng có lời nhắn cũng lọt vào danh sách. Với 101, hai phiếu thật có thể tạo thành hai dòng trung gian. Cả hai cùng bị loại ở bước kiểm tra số phiếu. Hiện tượng sinh thêm dòng này cũng giải thích <a href="/blog/2026-12-03-sql-join-lam-tang-doanh-thu-gop-theo-don-hang/">vì sao cộng doanh thu sau khi JOIN có thể làm tăng tổng tiền</a>.</p>
+<p>Vị trí điều kiện <code>done</code> quan trọng đến mức mình muốn bạn tự chuyển thử nó xuống <code>WHERE</code>, nối bằng <code>AND</code> với phép kiểm tra số phiếu trống. Kiện 102 ghép được với phiếu 4 ngay ở bước nối vì cùng mã. Máy không sinh thêm một dải ô trống dự phòng cho nó. Đến khi lọc trạng thái, phiếu 4 rớt và 102 mất luôn. Còn 104 có dải ô trống thật, nhưng trạng thái trống cũng không qua được phép so sánh với <code>done</code>.</p>
+<p>Nếu đổi <code>AND</code> thành <code>OR</code> để cứu 104 thì sao? Lúc này 101 và 103 có phiếu đã giao lại được chọn. Riêng 101 còn ra hai lần. Cách dễ nhớ nhất với mình là mô tả tờ phiếu được phép dán ngay tại <code>ON</code>. Đợi dán xong, <code>WHERE</code> chỉ việc tìm những chỗ chưa có tờ nào.</p>
+<h2 id="chạy-cả-bốn-cách-trong-một-cuốn-sổ-sqlite">Chạy cả bốn cách trong một cuốn sổ SQLite<a class="anchor ms-1" href="#chạy-cả-bốn-cách-trong-một-cuốn-sổ-sqlite"><i class="fas fa-link"></i></a></h2>
+<p>Bạn có thể lưu hai khối Python trong bài vào cùng một tệp theo thứ tự. Khối đầu chạy độc lập. Dữ liệu nằm trong bộ nhớ và được tạo lại mỗi lần chạy. Mình dùng Python 3.12.13 với SQLite 3.53.1, không cần cài thêm gói. Bạn hãy xem phiên bản SQLite in ở dòng đầu vì cùng một phiên bản Python vẫn có thể đi kèm những bản SQLite khác nhau.</p>
+<p>Mình đặt tên ngắn cho bốn cách để dễ so kết quả. <code>raw</code> là câu ban đầu, <code>guard</code> lọc mã trống ở truy vấn con, <code>exists</code> tìm phiếu khớp và <code>left</code> tìm chỗ trống sau khi nối. Chỗ lắp chuỗi trong chương trình chỉ ghép các đoạn SQL cố định do mình viết. Dữ liệu của từng phiếu được truyền riêng qua dấu hỏi.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">import</span> <span class="nn">sqlite3</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="n">db</span> <span class="o">=</span> <span class="n">sqlite3</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">&#34;:memory:&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">executescript</span><span class="p">(</span><span class="s2">&#34;&#34;&#34;
+</span></span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="s2">CREATE TABLE parcels(id INTEGER PRIMARY KEY);
+</span></span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="s2">CREATE TABLE scans(
+</span></span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="s2">    scan_id INTEGER PRIMARY KEY,
+</span></span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="s2">    parcel_id INTEGER,
+</span></span></span><span class="line"><span class="ln"> 9</span><span class="cl"><span class="s2">    state TEXT NOT NULL
+</span></span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="s2">);
+</span></span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="s2">&#34;&#34;&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl"><span class="n">ids</span> <span class="o">=</span> <span class="p">[</span><span class="mi">101</span><span class="p">,</span> <span class="mi">102</span><span class="p">,</span> <span class="mi">103</span><span class="p">,</span> <span class="mi">104</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">executemany</span><span class="p">(</span><span class="s2">&#34;INSERT INTO parcels VALUES (?)&#34;</span><span class="p">,</span> <span class="p">[(</span><span class="n">i</span><span class="p">,)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">ids</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl"><span class="n">insert</span> <span class="o">=</span> <span class="s2">&#34;INSERT INTO scans(parcel_id, state) VALUES (?, ?)&#34;</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl"><span class="n">sample</span> <span class="o">=</span> <span class="p">[(</span><span class="mi">101</span><span class="p">,</span> <span class="s2">&#34;done&#34;</span><span class="p">),</span> <span class="p">(</span><span class="mi">101</span><span class="p">,</span> <span class="s2">&#34;done&#34;</span><span class="p">),</span> <span class="p">(</span><span class="mi">103</span><span class="p">,</span> <span class="s2">&#34;done&#34;</span><span class="p">),</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">          <span class="p">(</span><span class="mi">102</span><span class="p">,</span> <span class="s2">&#34;pending&#34;</span><span class="p">),</span> <span class="p">(</span><span class="kc">None</span><span class="p">,</span> <span class="s2">&#34;done&#34;</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">executemany</span><span class="p">(</span><span class="n">insert</span><span class="p">,</span> <span class="n">sample</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">
+</span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="n">done</span> <span class="o">=</span> <span class="s2">&#34;SELECT parcel_id FROM scans WHERE state = &#39;done&#39;&#34;</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl"><span class="n">raw</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&#34;p.id NOT IN (</span><span class="si">{</span><span class="n">done</span><span class="si">}</span><span class="s2">)&#34;</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl"><span class="n">guard</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&#34;p.id NOT IN (</span><span class="si">{</span><span class="n">done</span><span class="si">}</span><span class="s2"> AND parcel_id IS NOT NULL)&#34;</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl"><span class="k">match</span> <span class="o">=</span> <span class="s2">&#34;&#34;&#34;NOT EXISTS (
+</span></span></span><span class="line"><span class="ln">23</span><span class="cl"><span class="s2">    SELECT 1 FROM scans AS s
+</span></span></span><span class="line"><span class="ln">24</span><span class="cl"><span class="s2">    WHERE s.parcel_id = p.id AND s.state = &#39;done&#39;
+</span></span></span><span class="line"><span class="ln">25</span><span class="cl"><span class="s2">)&#34;&#34;&#34;</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl"><span class="k">def</span> <span class="nf">query</span><span class="p">(</span><span class="n">condition</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">    <span class="k">return</span> <span class="sa">f</span><span class="s2">&#34;SELECT p.id FROM parcels AS p WHERE </span><span class="si">{</span><span class="n">condition</span><span class="si">}</span><span class="s2"> ORDER BY p.id&#34;</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">
+</span></span><span class="line"><span class="ln">29</span><span class="cl"><span class="n">queries</span> <span class="o">=</span> <span class="p">{</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl">    <span class="s2">&#34;raw&#34;</span><span class="p">:</span> <span class="n">query</span><span class="p">(</span><span class="n">raw</span><span class="p">),</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl">    <span class="s2">&#34;guard&#34;</span><span class="p">:</span> <span class="n">query</span><span class="p">(</span><span class="n">guard</span><span class="p">),</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl">    <span class="s2">&#34;exists&#34;</span><span class="p">:</span> <span class="n">query</span><span class="p">(</span><span class="k">match</span><span class="p">),</span>
+</span></span><span class="line"><span class="ln">33</span><span class="cl">    <span class="s2">&#34;left&#34;</span><span class="p">:</span> <span class="s2">&#34;&#34;&#34;SELECT p.id FROM parcels AS p
+</span></span></span><span class="line"><span class="ln">34</span><span class="cl"><span class="s2">        LEFT JOIN scans AS s
+</span></span></span><span class="line"><span class="ln">35</span><span class="cl"><span class="s2">          ON s.parcel_id = p.id AND s.state = &#39;done&#39;
+</span></span></span><span class="line"><span class="ln">36</span><span class="cl"><span class="s2">        WHERE s.scan_id IS NULL ORDER BY p.id&#34;&#34;&#34;</span>
+</span></span><span class="line"><span class="ln">37</span><span class="cl"><span class="p">}</span>
+</span></span><span class="line"><span class="ln">38</span><span class="cl">
+</span></span><span class="line"><span class="ln">39</span><span class="cl"><span class="k">def</span> <span class="nf">result</span><span class="p">(</span><span class="n">name</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">40</span><span class="cl">    <span class="k">return</span> <span class="p">[</span><span class="n">row</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="n">queries</span><span class="p">[</span><span class="n">name</span><span class="p">])]</span>
+</span></span><span class="line"><span class="ln">41</span><span class="cl">
+</span></span><span class="line"><span class="ln">42</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">sqlite3</span><span class="o">.</span><span class="n">sqlite_version</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">43</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="sa">f</span><span class="s2">&#34;SELECT p.id, </span><span class="si">{</span><span class="n">raw</span><span class="si">}</span><span class="s2"> FROM parcels AS p ORDER BY p.id&#34;</span><span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">())</span>
+</span></span><span class="line"><span class="ln">44</span><span class="cl"><span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">queries</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">45</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">result</span><span class="p">(</span><span class="n">name</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">46</span><span class="cl">
+</span></span><span class="line"><span class="ln">47</span><span class="cl"><span class="k">def</span> <span class="nf">plan</span><span class="p">():</span>
+</span></span><span class="line"><span class="ln">48</span><span class="cl">    <span class="k">for</span> <span class="n">row</span> <span class="ow">in</span> <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;EXPLAIN QUERY PLAN &#34;</span> <span class="o">+</span> <span class="n">queries</span><span class="p">[</span><span class="s2">&#34;exists&#34;</span><span class="p">]):</span>
+</span></span><span class="line"><span class="ln">49</span><span class="cl">        <span class="nb">print</span><span class="p">(</span><span class="n">row</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">50</span><span class="cl">
+</span></span><span class="line"><span class="ln">51</span><span class="cl"><span class="n">plan</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">52</span><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;CREATE INDEX scans_match ON scans(parcel_id, state)&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">53</span><span class="cl"><span class="n">plan</span><span class="p">()</span>
+</span></span></code></pre></div><p>Đây là phần kết quả trên năm phiếu. Python nhận giá trị SQL <code>NULL</code> dưới dạng <code>None</code>.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">3.53.1
+</span></span><span class="line"><span class="ln">2</span><span class="cl">[(101, 0), (102, None), (103, 0), (104, None)]
+</span></span><span class="line"><span class="ln">3</span><span class="cl">raw []
+</span></span><span class="line"><span class="ln">4</span><span class="cl">guard [102, 104]
+</span></span><span class="line"><span class="ln">5</span><span class="cl">exists [102, 104]
+</span></span><span class="line"><span class="ln">6</span><span class="cl">left [102, 104]
+</span></span></code></pre></div><h3 id="máy-tìm-tờ-phiếu-bằng-cách-nào">Máy tìm tờ phiếu bằng cách nào?<a class="anchor ms-1" href="#máy-tìm-tờ-phiếu-bằng-cách-nào"><i class="fas fa-link"></i></a></h3>
+<p>Nếu bạn giữ nguyên sổ theo thứ tự thời gian, mỗi lần cần tra một mã bạn có thể phải dò từ đầu tới cuối. Riêng 104 khá tốn công. Bạn muốn chắc chắn không có phiếu nào cho nó nên chẳng thể dừng ở phiếu thứ ba chỉ vì ba lần đầu đều trượt. Sẽ tiện hơn nếu có thêm một cuốn mục lục sắp theo mã kiện, rồi theo trạng thái trong từng mã.</p>
+<p>Hàm <code>plan</code> in phần mô tả của <code>EXPLAIN QUERY PLAN</code> cho cùng một câu <code>NOT EXISTS</code>. Lần đầu, khi chưa thêm mục lục, mình nhận được</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">SCAN p
+</span></span><span class="line"><span class="ln">2</span><span class="cl">CORRELATED SCALAR SUBQUERY 1
+</span></span><span class="line"><span class="ln">3</span><span class="cl">SCAN s
+</span></span></code></pre></div><p>Lần sau, khi đã tạo chỉ mục <code>scans_match</code> trên cặp cột <code>parcel_id</code> và <code>state</code>, kết quả là</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">SCAN p
+</span></span><span class="line"><span class="ln">2</span><span class="cl">CORRELATED SCALAR SUBQUERY 1
+</span></span><span class="line"><span class="ln">3</span><span class="cl">SEARCH s USING COVERING INDEX scans_match (parcel_id=? AND state=?)
+</span></span></code></pre></div><p>Máy vẫn đi qua bảng kiện vì mình hỏi về toàn bộ bốn kiện. Điều thay đổi nằm ở dòng cuối. SQLite chọn tra trong chỉ mục bằng cả hai giá trị. Từ <code>COVERING</code> cho biết phần thông tin nó cần từ bảng phiếu đã có đủ trong chỉ mục. Bạn thử nghĩ xem còn cần mở phiếu để đọc cột nào nữa khi câu hỏi chỉ là có hay không.</p>
+<p>Với năm phiếu, hai bản kế hoạch này chưa cho biết thêm chỉ mục tiết kiệm được bao nhiêu thời gian. Chỉ mục cũng chiếm chỗ và phải được cập nhật khi ghi phiếu. Trước khi quyết định giữ nó, mình sẽ đo cả thời gian nhập lẫn thời gian tra trên dữ liệu có số phiếu mỗi kiện và tỷ lệ kiện thiếu xác nhận gần với công việc thực tế. Định dạng bản kế hoạch có thể thay đổi theo phiên bản SQLite, nên đoạn kiểm thử tiếp theo chỉ so mã kiện trả về.</p>
+<h2 id="một-ví-dụ-đúng-có-thể-che-mất-lỗi">Một ví dụ đúng có thể che mất lỗi<a class="anchor ms-1" href="#một-ví-dụ-đúng-có-thể-che-mất-lỗi"><i class="fas fa-link"></i></a></h2>
+<p>Mình sửa cuốn sổ thành năm phiếu <code>done</code>, lần lượt ghi 101, 102, 103, 104 và một mã trống. Lần này cả bốn câu đều trả về danh sách rỗng. Câu ban đầu vẫn gặp đúng tình huống đáng ngờ, nhưng bốn kiện đều đã có xác nhận nên nó chẳng còn cơ hội bỏ sót kiện nào nữa. Nếu bạn chỉ thử trên những ca giao hàng suôn sẻ, bản sửa có vẻ chẳng thay đổi gì.</p>
+<p>Mình muốn có một cách thử mà mỗi cuốn sổ đều có đáp án riêng, do ai đó cầm bút gạch từ đầu. Trong Python, một <code>set</code> lưu mỗi mã một lần, khá giống mảnh giấy của bạn. Mình tạo tập mã đã xác nhận bằng cách đọc từng phiếu rồi lấy hiệu hai tập y như phần tính tay. Mình cũng giữ nguyên danh sách do SQL trả về khi so sánh. Nếu biến nó thành tập, mình vô tình xóa dấu vết của những dòng dư.</p>
+<p>Cho mỗi phiếu sáu khả năng về mã, gồm bốn mã quen thuộc, 999 và mã trống. Mỗi mã đi cùng một trong hai trạng thái. Như vậy ở mỗi vị trí mình có 12 cách điền. Mình cho phép các phiếu lặp lại và tính cả thứ tự. Sổ trống có một cách, sổ một phiếu có 12 cách, hai phiếu có 144 cách, ba phiếu có 1.728 cách và bốn phiếu có 20.736 cách. Cộng lại được 22.621 cuốn sổ nhỏ.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">product</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="n">choices</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">product</span><span class="p">(</span><span class="n">ids</span> <span class="o">+</span> <span class="p">[</span><span class="mi">999</span><span class="p">,</span> <span class="kc">None</span><span class="p">],</span> <span class="p">[</span><span class="s2">&#34;done&#34;</span><span class="p">,</span> <span class="s2">&#34;pending&#34;</span><span class="p">]))</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="n">failures</span> <span class="o">=</span> <span class="nb">dict</span><span class="o">.</span><span class="n">fromkeys</span><span class="p">(</span><span class="n">queries</span><span class="p">,</span> <span class="mi">0</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="n">total</span> <span class="o">=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="k">for</span> <span class="n">n</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">5</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="k">for</span> <span class="n">rows</span> <span class="ow">in</span> <span class="n">product</span><span class="p">(</span><span class="n">choices</span><span class="p">,</span> <span class="n">repeat</span><span class="o">=</span><span class="n">n</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">        <span class="n">db</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&#34;DELETE FROM scans&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">        <span class="n">db</span><span class="o">.</span><span class="n">executemany</span><span class="p">(</span><span class="n">insert</span><span class="p">,</span> <span class="n">rows</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">        <span class="n">confirmed</span> <span class="o">=</span> <span class="p">{</span><span class="n">i</span> <span class="k">for</span> <span class="n">i</span><span class="p">,</span> <span class="n">state</span> <span class="ow">in</span> <span class="n">rows</span> <span class="k">if</span> <span class="n">state</span> <span class="o">==</span> <span class="s2">&#34;done&#34;</span> <span class="ow">and</span> <span class="n">i</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span><span class="p">}</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">        <span class="n">expected</span> <span class="o">=</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">ids</span><span class="p">)</span> <span class="o">-</span> <span class="n">confirmed</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">        <span class="n">total</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">        <span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="n">queries</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">            <span class="n">failures</span><span class="p">[</span><span class="n">name</span><span class="p">]</span> <span class="o">+=</span> <span class="n">result</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="o">!=</span> <span class="n">expected</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">total</span><span class="p">,</span> <span class="n">failures</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl"><span class="k">assert</span> <span class="n">total</span> <span class="o">==</span> <span class="mi">22621</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl"><span class="k">assert</span> <span class="n">failures</span> <span class="o">==</span> <span class="p">{</span><span class="s2">&#34;raw&#34;</span><span class="p">:</span> <span class="mi">6516</span><span class="p">,</span> <span class="s2">&#34;guard&#34;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">&#34;exists&#34;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span> <span class="s2">&#34;left&#34;</span><span class="p">:</span> <span class="mi">0</span><span class="p">}</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl"><span class="n">db</span><span class="o">.</span><span class="n">close</span><span class="p">()</span>
+</span></span></code></pre></div><p>Chạy nối tiếp khối trước, mình thu được số cuốn sổ có danh sách trả về khác đáp án Python cho từng cách viết.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">22621 {&#39;raw&#39;: 6516, &#39;guard&#39;: 0, &#39;exists&#39;: 0, &#39;left&#39;: 0}
+</span></span></code></pre></div><h3 id="tự-kiểm-tra-con-số-6516">Tự kiểm tra con số 6.516<a class="anchor ms-1" href="#tự-kiểm-tra-con-số-6516"><i class="fas fa-link"></i></a></h3>
+<p>Bạn có thể đếm ngược từ những cuốn sổ vô hại. Trong 12 kiểu phiếu, chỉ có một kiểu đưa giá trị trống vào truy vấn con, đó là phiếu thiếu mã và mang trạng thái <code>done</code>. Phiếu thiếu mã nhưng còn <code>pending</code> đã bị chặn từ trước. Bỏ riêng kiểu gây rắc rối ấy, mỗi vị trí còn 11 lựa chọn.</p>
+<p>Đếm lại từ sổ trống tới sổ bốn phiếu, bạn sẽ có lần lượt 1, 11, 121, 1.331 và 14.641 cuốn. Tổng cộng 16.105 cuốn an toàn. Lấy 22.621 trừ 16.105 còn 6.516 cuốn có ít nhất một phiếu gây rắc rối.</p>
+<p>Vì sao lần này mình dám nói cả 6.516 cuốn đều làm câu đầu sai? Mỗi cuốn có nhiều nhất bốn chỗ. Phiếu thiếu mã đã chiếm mất ít nhất một chỗ. Ba chỗ còn lại dù điền khéo đến mấy cũng chỉ xác nhận được ba trong bốn kiện. Trên giấy chắc chắn còn số chưa gạch, trong khi <code>NOT IN</code> trả về rỗng. Đó cũng là lý do mình thử riêng cuốn năm phiếu ở đầu phần này. Chỉ cần tăng giới hạn thêm một, lập luận đếm lỗi vừa rồi đã hết hiệu lực.</p>
+<p>Đừng dùng tỷ lệ sai trên các cuốn sổ tự sinh này để dự báo số đơn gặp sự cố trong kho. Mình đã cố tình dành cho mã trống nhiều cơ hội xuất hiện ngang với mã 101. Phân bố trong kho thực có thể khác xa. Điều mình kiểm được là hành vi của bốn câu truy vấn trên toàn bộ phạm vi nhỏ đã mô tả, với mã kiện bên trái luôn duy nhất và có giá trị.</p>
+<h2 id="trước-khi-giao-danh-sách-cho-ca-sau">Trước khi giao danh sách cho ca sau<a class="anchor ms-1" href="#trước-khi-giao-danh-sách-cho-ca-sau"><i class="fas fa-link"></i></a></h2>
+<p>Một chi tiết trong sổ đáng để hỏi người phụ trách kho. Nếu sau phiếu <code>done</code> lại có một lần quét báo trả hàng thì sao? Câu mình viết vẫn tìm được phiếu cũ. Nó trả lời đúng câu hỏi “đã từng có xác nhận chưa”. Nếu bạn cần trạng thái hiện tại, hãy xác định thứ tự sự kiện, cách xử lý hai lần quét cùng giờ và quy tắc hủy xác nhận trước khi chọn phiếu để đối soát. Số thứ tự nhập sổ có thể khác thứ tự xảy ra ngoài đường khi máy quét mất mạng.</p>
+<p>Tương tự, nếu mã 101 được dùng lại mỗi ngày ở từng kho, bạn cần mang theo cả kho và ngày cấp mã khi ghép. Hãy thử thêm một phiếu của hôm qua có cùng mã 102. Chỉ so mỗi số sẽ khiến tờ phiếu cũ gạch nhầm một kiện hôm nay. Còn nếu phiếu lặp vì máy gửi lại cùng sự kiện, bạn có thể xử lý ngay khi ghi theo cách trong bài <a href="/blog/2026-12-15-chong-ghi-trung-su-kien-khi-retry-bang-sqlite-va-python/">chống ghi trùng khi thử lại với SQLite và Python</a>.</p>
+<p>Quay lại bốn hộp quà, mình sẽ bàn giao hai mảnh giấy. Một mảnh ghi <strong>102 và 104 cần tra xác nhận</strong>. Mảnh kia ghi <strong>phiếu số 5 cần khôi phục mã</strong>. Nếu bạn tìm được bản chụp rõ số 104 thì chỉ cần gạch thêm đúng một dòng trên mảnh thứ nhất và cất mảnh thứ hai đi. Tờ phiếu nhòe ban đầu không còn đủ sức làm biến mất cả danh sách nữa.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li><a href="https://www.sqlite.org/lang_expr.html" target="_blank" rel="noopener noreferrer">SQLite, SQL Language Expressions</a> trình bày bảng kết quả của <code>IN</code>, <code>NOT IN</code> và cách xét <code>EXISTS</code>.</li>
+<li><a href="https://www.sqlite.org/lang_select.html" target="_blank" rel="noopener noreferrer">SQLite, SELECT</a> giải thích bước bổ sung hàng khi nối ngoài và thời điểm lọc bằng <code>WHERE</code>.</li>
+<li><a href="https://www.sqlite.org/eqp.html" target="_blank" rel="noopener noreferrer">SQLite, EXPLAIN QUERY PLAN</a> hướng dẫn đọc <code>SCAN</code>, <code>SEARCH</code> và chỉ mục bao phủ.</li>
+<li><a href="https://docs.python.org/3.12/library/sqlite3.html" target="_blank" rel="noopener noreferrer">Python 3.12, sqlite3</a> mô tả cơ sở dữ liệu trong bộ nhớ, tham số truy vấn và chuyển đổi <code>None</code>.</li>
+<li><a href="https://www.postgresql.org/docs/current/functions-subquery.html" target="_blank" rel="noopener noreferrer">PostgreSQL, Subquery Expressions</a> để đối chiếu cách xét <code>NOT IN</code> và <code>EXISTS</code> trong một hệ quản trị khác.</li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/">Cohen’s kappa âm dù trùng 90% nhãn? Đo độ đồng thuận bằng Python
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/">Cohen’s kappa âm dù trùng 90% nhãn? Đo độ đồng thuận bằng Python
+</a>
+          <span class="float-end post-date">25/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-24-tinh-co-mau-phat-hien-loi-hiem-bang-python/">Cần kiểm bao nhiêu ảnh để phát hiện lỗi gắn nhãn hiếm? Tính cỡ mẫu bằng Python
+</a>
+          <span class="float-end post-date">24/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/">Vì sao Prometheus cần tính rate trước sum khi bộ đếm reset?
+</a>
+          <span class="float-end post-date">23/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/">Giảm padding bằng cách gom batch theo độ dài token trong Python
+</a>
+          <span class="float-end post-date">22/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/">Target Encoding với scikit-learn làm rò rỉ nhãn thế nào?
+</a>
+          <span class="float-end post-date">21/12/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/">Vì sao NOT IN trả về rỗng khi có NULL? Thử NOT EXISTS trong SQLite
+</a>
+      </li><li>
+        <a href="/blog/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/">Cohen’s kappa âm dù trùng 90% nhãn? Đo độ đồng thuận bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-24-tinh-co-mau-phat-hien-loi-hiem-bang-python/">Cần kiểm bao nhiêu ảnh để phát hiện lỗi gắn nhãn hiếm? Tính cỡ mẫu bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/">Vì sao Prometheus cần tính rate trước sum khi bộ đếm reset?
+</a>
+      </li><li>
+        <a href="/blog/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/">Giảm padding bằng cách gom batch theo độ dài token trong Python
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">60</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge rounded post-taxonomy" title="Data Engineering">
+            Data Engineering<span class="badge badge-sm text-white bg-accent ms-1">34</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
+            Llm<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
