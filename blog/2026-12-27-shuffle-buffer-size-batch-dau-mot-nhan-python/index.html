@@ -1,0 +1,710 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Đã bật shuffle, vì sao batch đầu vẫn chỉ có một nhãn? Thử buffer_size bằng Python - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Khi đọc dữ liệu tuần tự, shuffle chỉ chọn trong bộ đệm. Tính xem mẫu nào có thể vào batch đầu và thử đổi buffer_size, thứ tự đọc tệp bằng Python." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Đã bật shuffle, vì sao batch đầu vẫn chỉ có một nhãn? Thử buffer_size bằng Python">
+<meta property="og:description" content="Khi đọc dữ liệu tuần tự, shuffle chỉ chọn trong bộ đệm. Tính xem mẫu nào có thể vào batch đầu và thử đổi buffer_size, thứ tự đọc tệp bằng Python.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/cover-v1-1200_hu_22a0fb8d6117531f.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Đã bật shuffle, vì sao batch đầu vẫn chỉ có một nhãn? Thử buffer_size bằng Python">
+<meta name="twitter:description" content="Khi đọc dữ liệu tuần tự, shuffle chỉ chọn trong bộ đệm. Tính xem mẫu nào có thể vào batch đầu và thử đổi buffer_size, thứ tự đọc tệp bằng Python.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/cover-v1-1200_hu_22a0fb8d6117531f.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-27T08:01:00&#43;07:00"><meta property="article:modified_time" content="2026-12-27T08:01:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-27T08:01:00+07:00","datePublished":"2026-12-27T08:01:00+07:00","description":"Khi đọc dữ liệu tuần tự, shuffle chỉ chọn trong bộ đệm. Tính xem mẫu nào có thể vào batch đầu và thử đổi buffer_size, thứ tự đọc tệp bằng Python.","headline":"Đã bật shuffle, vì sao batch đầu vẫn chỉ có một nhãn? Thử buffer_size bằng Python","image":["https://www.phamduytung.com/site-images/posts/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/cover-v1-1200_hu_22a0fb8d6117531f.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/","wordCount":4311},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/","name":"Đã bật shuffle, vì sao batch đầu vẫn chỉ có một nhãn? Thử buffer_size bằng Python","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=%c4%90%c3%a3%20b%e1%ba%adt%20shuffle%2c%20v%c3%ac%20sao%20batch%20%c4%91%e1%ba%a7u%20v%e1%ba%abn%20ch%e1%bb%89%20c%c3%b3%20m%e1%bb%99t%20nh%c3%a3n%3f%20Th%e1%bb%ad%20buffer_size%20b%e1%ba%b1ng%20Python&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Đã bật shuffle, vì sao batch đầu vẫn chỉ có một nhãn? Thử buffer_size bằng Python</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/cover-v1-1200_hu_22a0fb8d6117531f.webp" alt="Đã bật shuffle, vì sao batch đầu vẫn chỉ có một nhãn? Thử buffer_size bằng Python" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/cover-v1-1200_hu_4cc88c5592b1eb66.webp 480w, /site-images/posts/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/cover-v1-1200_hu_cab4e18759fad51c.webp 768w, /site-images/posts/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/cover-v1-1200_hu_22a0fb8d6117531f.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Đã bật shuffle, vì sao batch đầu vẫn chỉ có một nhãn? Thử buffer_size bằng Python
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-27 08:01:00 &#43;0700 &#43;07.">
+    27/12/2026
+  </span><span class="post-reading-time">
+    21 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Bạn mang đến lớp bốn tấm thẻ hình mèo và bốn tấm hình chó. Cô giáo nhờ bạn trộn thẻ rồi phát cho bàn đầu ba tấm. Bạn hứa sẽ nhắm mắt bốc từng tấm một. Có điều, cô chỉ cho bạn bốc trong một chiếc khay đựng vừa hai thẻ. Mỗi lần bạn lấy một tấm, cô bù vào một tấm từ đầu chồng bài.</p>
+<p>Bốn tấm trên cùng đều là mèo. Bạn có cách nào phát cho bàn đầu dù chỉ <strong>một con chó</strong> không?</p>
+<p>Bạn có thể nhắm mắt, đổi tay, nhờ bạn cùng bàn bốc hộ. Kết quả vẫn là ba con mèo. Tấm hình chó đầu tiên chỉ vào khay sau khi bạn đã phát xong tấm thứ ba.</p>
+<p>Đây cũng là một lý do khiến bạn bật <code>shuffle</code>, đổi hạt giống ngẫu nhiên đến mấy lần mà batch đầu khi huấn luyện vẫn chỉ có một nhãn. <strong>Khi trộn dữ liệu dạng luồng bằng bộ đệm, máy chọn ngẫu nhiên trong những mẫu đang nằm trong bộ đệm.</strong> Muốn biết batch đầu có cơ hội gặp nhãn khác hay chưa, hãy đếm xem đến lần rút cuối của batch ấy, máy đã đưa được bao nhiêu mẫu vào khay.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#thử-bốc-thẻ-theo-đúng-thứ-tự-máy-làm">Thử bốc thẻ theo đúng thứ tự máy làm</a>
+          <ul>
+            <li><a href="#thẻ-ở-vị-trí-nào-còn-kịp-vào-batch-đầu">Thẻ ở vị trí nào còn kịp vào batch đầu?</a></li>
+          </ul>
+        </li>
+        <li><a href="#thêm-một-chỗ-bàn-đầu-có-gì-thay-đổi">Thêm một chỗ, bàn đầu có gì thay đổi?</a>
+          <ul>
+            <li><a href="#đếm-những-bàn-toàn-mèo-thì-dễ-hơn">Đếm những bàn toàn mèo thì dễ hơn</a></li>
+          </ul>
+        </li>
+        <li><a href="#duyệt-hết-mọi-cách-rút-bằng-python">Duyệt hết mọi cách rút bằng Python</a>
+          <ul>
+            <li><a href="#một-hàm-trộn-hai-người-chọn-ô">Một hàm trộn, hai người chọn ô</a></li>
+            <li><a href="#tại-sao-hai-hàng-cuối-lại-bằng-nhau">Tại sao hai hàng cuối lại bằng nhau?</a></li>
+          </ul>
+        </li>
+        <li><a href="#khi-một-thư-mục-chứa-cả-nghìn-ảnh-cùng-nhãn">Khi một thư mục chứa cả nghìn ảnh cùng nhãn</a>
+          <ul>
+            <li><a href="#dòng-mình-muốn-bạn-nhìn-lâu-nhất-là-dòng-cuối">Dòng mình muốn bạn nhìn lâu nhất là dòng cuối</a></li>
+          </ul>
+        </li>
+        <li><a href="#mang-chiếc-khay-về-chương-trình-huấn-luyện">Mang chiếc khay về chương trình huấn luyện</a>
+          <ul>
+            <li><a href="#nếu-ngày-mai-bạn-lại-thấy-một-batch-toàn-mèo">Nếu ngày mai bạn lại thấy một batch toàn mèo</a></li>
+          </ul>
+        </li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="thử-bốc-thẻ-theo-đúng-thứ-tự-máy-làm">Thử bốc thẻ theo đúng thứ tự máy làm<a class="anchor ms-1" href="#thử-bốc-thẻ-theo-đúng-thứ-tự-máy-làm"><i class="fas fa-link"></i></a></h2>
+<p>Mình ký hiệu bốn hình mèo là A1, A2, A3, A4 và bốn hình chó là B1, B2, B3, B4. Chữ cái là nhãn mà mô hình cần học. Con số giúp bạn nhận ra từng ảnh riêng biệt. Phân biệt hai thứ đó sẽ có ích khi kiểm tra xem máy có thực sự trộn dữ liệu hay không.</p>
+<p>Mình đặt chồng thẻ theo thứ tự vừa kể. Bạn có thể tưởng tượng một chương trình xuất ảnh ra tệp bằng cách đi hết thư mục mèo rồi mới chuyển sang thư mục chó. Mỗi lần đọc, nó trả cho bạn đúng một ảnh tiếp theo. Bạn không thể thò tay xuống cuối chồng lấy trước B4.</p>
+<p>Trong ví dụ này có hai con số độc lập. <code>buffer_size</code> bằng 2 là sức chứa của khay. <code>batch_size</code> bằng 3 là số thẻ cần gom để đưa cho một bàn. Trong học máy, một batch là nhóm mẫu đưa vào mô hình cùng một lượt. Bạn có thể xem thêm <a href="/blog/2018-10-02-understanding-epoch-batchsize-iterations/">cách đếm số batch và số lần cập nhật trong một epoch</a>.</p>
+<p>Bây giờ mình đổ A1, A2 vào khay. Bạn chọn một trong hai ô với cơ hội ngang nhau. Giả sử bạn rút ô phải, được A2. Mình đặt A3 vào chính ô vừa trống. Trên khay lúc này là A1 và A3. Cả hai đều có quyền ra tiếp, kể cả tấm A3 mới tới.</p>
+<p>Lượt thứ hai bạn lấy ô trái, được A1. Mình đưa A4 vào thay. Đến lượt thứ ba, dừng tay một chút. Bạn nhìn thử xem, ngoài A4 bên trái và A3 bên phải, còn lựa chọn nào khác không?</p>
+<p><img src="/images/posts/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/khay-hai-cho.svg" alt="Khay hai chỗ lần lượt cho ra A2, A1, A3. Thẻ B1 chỉ được bù vào sau lần rút thứ ba, vừa lúc kết thúc batch đầu." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Hãy nhìn vị trí B1 so với đường kẻ tím. Ở hàng thứ ba, B1 còn nằm trong cột bù vào. Sang hàng thứ tư nó mới xuất hiện trong khay trước khi rút.</p>
+<p>Nếu chỉ ghi mã ảnh, bạn sẽ thấy thứ tự A2, A1, A3 quả có khác với A1, A2, A3 ban đầu. Nếu chỉ ghi nhãn, hai dòng nhật ký cùng hiện A, A, A. Cả hai người xem nhật ký đều có lý do để tin vào mắt mình. Mình sẽ giữ cả mã lẫn nhãn khi thử bằng Python.</p>
+<h3 id="thẻ-ở-vị-trí-nào-còn-kịp-vào-batch-đầu">Thẻ ở vị trí nào còn kịp vào batch đầu?<a class="anchor ms-1" href="#thẻ-ở-vị-trí-nào-còn-kịp-vào-batch-đầu"><i class="fas fa-link"></i></a></h3>
+<p>Ở lượt đầu, hai tấm từng được đưa vào khay. Đến trước lượt hai, con số ấy là ba. Trước lượt ba, đã có bốn tấm qua tay mình. Chúng không có mặt cùng lúc, bởi hai tấm đã nằm trên bàn học sinh. Mình đang đếm tới đâu trong chồng bài gốc, còn chiếc khay vẫn chỉ có hai chỗ.</p>
+<p>Mỗi lượt rút hoàn tất cho phép mình tiến thêm một thẻ, cho tới lúc hết chồng. Muốn biết giới hạn ở lượt thứ ba, mình cộng hai chỗ ban đầu với hai lần bù đã kịp diễn ra. Lần bù thứ ba đến quá muộn. Đó là chỗ dễ đếm dư một đơn vị nhất.</p>
+<p>Gọi số thẻ của cả chồng là <code>N</code>, sức chứa khay là <code>K</code>, số thứ tự lượt rút là <code>t</code>, đếm từ 1. Vị trí xa nhất trong chồng gốc mà một thẻ có thể đến kịp lượt ấy là</p>
+$$
+j_{\max}(t)=\min(N,\ K+t-1).
+$$<p>Chữ <code>min</code> chọn số nhỏ hơn vì mình không thể đưa thẻ thứ chín vào một bộ chỉ có tám thẻ. Các vị trí cũng đếm từ 1. Với tám thẻ, hai chỗ và lượt thứ ba, lấy số nhỏ hơn giữa 8 và 4, ta được 4. Đúng là thẻ xa nhất có thể rút khi ấy là A4, tấm bạn vừa thấy trong khay.</p>
+<p>Công thức cho ta một chiều rất tiện để kiểm tra. Thẻ thứ năm chắc chắn chưa ra được ở lượt ba. Sang lượt bốn thì nó <strong>có thể</strong> ra. Trong hình, bạn lại chọn A4. Như vậy việc một thẻ đến kịp và việc nó thực sự được chọn là hai chuyện khác nhau.</p>
+<p>Cũng thử đọc hình theo chiều ngược lại. Nếu từ đầu bạn cứ bốc ô phải, A1 có thể ngồi lì bên trái tới tận cuối buổi. Khay hai chỗ giới hạn khoảng cách một thẻ có thể nhảy về phía trước. Nó vẫn cho phép một thẻ đầu chồng tụt xuống rất xa. Vì thế, chia chồng thành từng cặp rồi đảo trong từng cặp sẽ cho một trò chơi khác.</p>
+<h2 id="thêm-một-chỗ-bàn-đầu-có-gì-thay-đổi">Thêm một chỗ, bàn đầu có gì thay đổi?<a class="anchor ms-1" href="#thêm-một-chỗ-bàn-đầu-có-gì-thay-đổi"><i class="fas fa-link"></i></a></h2>
+<p>Lần này khay có ba chỗ. Khởi đầu là A1, A2, A3. Dù bạn chọn ô nào, mình cũng chỉ có A4 để bù vào. Lượt hai vẫn chắc chắn là mèo. Sau lượt hai, B1 vào khay cùng hai tấm hình mèo còn lại. Bạn chọn đều một trong ba ô, vậy có đúng một cơ hội trong ba để bàn đầu nhận được cả hai loại hình.</p>
+<p>Mình thích thử thêm khay bốn chỗ vì rất dễ trả lời nhầm ở bước này. Ban đầu bạn thấy bốn hình mèo. Bạn rút một tấm rồi mình bù B1. Ở lượt thứ hai, cơ hội gặp chó là một phần tư. Nếu bạn lại lấy mèo, mình bù B2 và cơ hội gặp chó ở lượt ba tăng lên một nửa.</p>
+<p>Một phần tư cộng một nửa có ra xác suất bàn đầu gặp chó không? Bạn thử nghĩ đến một bàn nhận được cả B1 lẫn B2. Mình chỉ muốn đếm bàn ấy một lần. Hơn nữa, con số một nửa vừa rồi được tính khi ta biết lượt thứ hai đã rút mèo. Nếu bạn rút B1 từ lượt hai, khay trước lượt ba chỉ còn đúng một hình chó là B2.</p>
+<h3 id="đếm-những-bàn-toàn-mèo-thì-dễ-hơn">Đếm những bàn toàn mèo thì dễ hơn<a class="anchor ms-1" href="#đếm-những-bàn-toàn-mèo-thì-dễ-hơn"><i class="fas fa-link"></i></a></h3>
+<p>Vì lượt đầu chắc chắn là mèo, bàn nào không có đủ hai nhãn cũng chỉ có thể là bàn toàn mèo. Mình bám theo duy nhất nhánh còn cơ hội nhận toàn mèo. Rút được chó ở bất kỳ bước nào là ta có thể ngừng theo dõi nhánh ấy.</p>
+<p><img src="/images/posts/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/xac-suat-batch.svg" alt="Với khay bốn chỗ, nếu cứ rút A thì số ô A trước mỗi lượt giảm từ bốn xuống ba rồi hai. Ba phần tám số bàn chỉ có A, năm phần tám có cả A và B." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Hãy che các con số sau chữ A trên thẻ. Dù trước đó bạn rút trúng tấm mèo nào, mỗi lượt đi tiếp trên nhánh này đều làm mất đúng một ô màu xanh.</p>
+<p>Tưởng tượng ta bắt đầu với tám phần bằng nhau. Lượt đầu giữ được cả tám phần. Lượt hai, ba trong bốn ô còn là mèo nên nhánh này giữ lại sáu phần. Sang lượt ba, chỉ một nửa số ô là mèo, vậy còn ba phần. Năm phần kia đã gặp chó. Viết bằng xác suất, mình có</p>
+$$
+P(\mathrm{AAA})=\frac44\cdot\frac34\cdot\frac24=\frac38,\qquad
+P(\mathrm{mix})=1-\frac38=\frac58.
+$$<p><code>P</code> biểu thị xác suất. <code>AAA</code> là ba lượt đầu đều ra mèo, <code>mix</code> là có cả hai nhãn trong nhóm ba thẻ. Mỗi phân số trong tích tính trên những lần đã đi tới đúng bước đó với toàn thẻ A. Mình nhân vì đang lấy tiếp một phần của phần vừa giữ lại. Các lượt rút phụ thuộc nhau, và ta đã tính đến sự phụ thuộc ấy khi đếm lại ô sau mỗi lần bù.</p>
+<p>Năm phần tám là 62,5%. Thế là dù sức chứa của khay đã lớn hơn số thẻ phát cho một bàn, xác suất bàn đầu toàn mèo vẫn tới 37,5%. Lấy <code>batch_size</code> làm mốc duy nhất để chọn <code>buffer_size</code> bỏ qua một thông tin quan trọng. Trước khi gặp hình chó đầu tiên, bạn phải đi qua bao nhiêu hình mèo liên tiếp?</p>
+<h2 id="duyệt-hết-mọi-cách-rút-bằng-python">Duyệt hết mọi cách rút bằng Python<a class="anchor ms-1" href="#duyệt-hết-mọi-cách-rút-bằng-python"><i class="fas fa-link"></i></a></h2>
+<p>Bạn có thể cho máy chơi một nghìn lần rồi đếm số lần có đủ hai nhãn. Với tám thẻ, mình muốn thử một việc thú vị hơn. Liệu có cách nào biết chắc mình không bỏ qua một thứ tự hiếm gặp chỉ vì chưa chọn đúng hạt giống ngẫu nhiên?</p>
+<p>Mình đánh số ô từ 0 vì Python dùng chỉ số đầu tiên là 0. Với khay hai chỗ, bạn có thể ghi sẵn chỉ dẫn trên một mẩu giấy, chẳng hạn <code>1, 0, 1, 0</code> cho bốn lượt trong hình. Sau khi lấy A4 ở lượt bốn, bạn tiếp tục chọn ô đến khi hết bài.</p>
+<p>Lúc còn hai tấm cuối trong khay thì chồng dự trữ đã hết. Bạn vẫn có hai lựa chọn cho lượt bảy. Đến lượt tám chỉ còn một. Vậy bảy lượt đầu mỗi lượt có hai cách, lượt cuối có một cách. Nhân đôi bảy lần từ 1, bạn được 128 mẩu giấy khác nhau.</p>
+<p>Số ô có thể chọn ở từng lượt được quyết định hoàn toàn bởi sức chứa và số thẻ còn lại. Tới lượt bảy, dù trước đó bạn đã chọn gì thì tổng cộng cũng chỉ còn hai thẻ chưa phát. Điều này giúp mình viết trước danh sách các lựa chọn cho từng lượt rồi dùng <code>itertools.product</code> để ghép mọi chỉ dẫn có thể có.</p>
+<p>Điểm hay là mọi mẩu giấy cho <strong>cùng một cỡ khay</strong> có xác suất như nhau nếu ở mỗi bước ta chọn đều trong số ô hiện có. Chúng đi qua cùng dãy số lượng lựa chọn. Vì thế, để tính xác suất, mình có thể đếm số mẩu giấy đạt yêu cầu rồi chia cho tổng số mẩu. Nếu ưu tiên một số ô hơn các ô khác, cách đếm ngang nhau này sẽ sai.</p>
+<h3 id="một-hàm-trộn-hai-người-chọn-ô">Một hàm trộn, hai người chọn ô<a class="anchor ms-1" href="#một-hàm-trộn-hai-người-chọn-ô"><i class="fas fa-link"></i></a></h3>
+<p>Hàm <code>shuffle_stream</code> dưới đây nhận một hàm nhỏ tên <code>pick</code>. Khi bạn đưa cho nó số ô đang có, nó trả về chỉ số ô cần rút. Đầu tiên mình giao việc đó cho bộ sinh số giả ngẫu nhiên của Python với seed 7. Sau đó mình thay bằng người đọc mẩu giấy, lần lượt lấy các chỉ số đã ghi sẵn.</p>
+<p>Bạn hãy để ý chỗ <code>yield</code>. Chương trình đưa thẻ ra rồi tạm dừng. Khi người nhận hỏi thẻ kế tiếp, chương trình mới chạy tiếp phần bù thẻ. Nếu chồng dự trữ hết, mình dời tấm ở ô cuối vào chỗ trống rồi thu khay lại một ô. Trường hợp bạn vừa rút chính ô cuối cũng dùng được cách này.</p>
+<p>Mình chạy bằng Python 3.12.13, chỉ dùng thư viện chuẩn. Bạn lưu hai khối mã trong bài vào cùng một tệp theo thứ tự nếu muốn chạy cả phần dữ liệu lớn hơn.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">islice</span><span class="p">,</span> <span class="n">product</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">fractions</span> <span class="kn">import</span> <span class="n">Fraction</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="kn">from</span> <span class="nn">random</span> <span class="kn">import</span> <span class="n">Random</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="k">def</span> <span class="nf">shuffle_stream</span><span class="p">(</span><span class="n">source</span><span class="p">,</span> <span class="n">size</span><span class="p">,</span> <span class="n">pick</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="k">if</span> <span class="n">size</span> <span class="o">&lt;</span> <span class="mi">1</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">&#34;size must be positive&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="n">it</span> <span class="o">=</span> <span class="nb">iter</span><span class="p">(</span><span class="n">source</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">    <span class="n">buf</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">islice</span><span class="p">(</span><span class="n">it</span><span class="p">,</span> <span class="n">size</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">    <span class="k">while</span> <span class="n">buf</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">        <span class="n">i</span> <span class="o">=</span> <span class="n">pick</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">buf</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">        <span class="k">yield</span> <span class="n">buf</span><span class="p">[</span><span class="n">i</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">        <span class="k">try</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">            <span class="n">buf</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">it</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">        <span class="k">except</span> <span class="ne">StopIteration</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">            <span class="n">buf</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="o">=</span> <span class="n">buf</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">            <span class="n">buf</span><span class="o">.</span><span class="n">pop</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">
+</span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="n">cards</span> <span class="o">=</span> <span class="s2">&#34;A1 A2 A3 A4 B1 B2 B3 B4&#34;</span><span class="o">.</span><span class="n">split</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="o">*</span><span class="n">shuffle_stream</span><span class="p">(</span><span class="n">cards</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="n">Random</span><span class="p">(</span><span class="mi">7</span><span class="p">)</span><span class="o">.</span><span class="n">randrange</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">
+</span></span><span class="line"><span class="ln">22</span><span class="cl"><span class="k">def</span> <span class="nf">mixed</span><span class="p">(</span><span class="n">batch</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl">    <span class="k">return</span> <span class="nb">len</span><span class="p">({</span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">batch</span><span class="p">})</span> <span class="o">&gt;</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">
+</span></span><span class="line"><span class="ln">25</span><span class="cl"><span class="k">for</span> <span class="n">size</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">9</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">    <span class="n">steps</span> <span class="o">=</span> <span class="p">[</span><span class="nb">range</span><span class="p">(</span><span class="nb">min</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">left</span><span class="p">))</span> <span class="k">for</span> <span class="n">left</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">    <span class="n">seen</span> <span class="o">=</span> <span class="nb">set</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">    <span class="n">hits</span> <span class="o">=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">    <span class="k">for</span> <span class="n">path</span> <span class="ow">in</span> <span class="n">product</span><span class="p">(</span><span class="o">*</span><span class="n">steps</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl">        <span class="n">choices</span> <span class="o">=</span> <span class="nb">iter</span><span class="p">(</span><span class="n">path</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl">        <span class="n">order</span> <span class="o">=</span> <span class="nb">tuple</span><span class="p">(</span><span class="n">shuffle_stream</span><span class="p">(</span><span class="n">cards</span><span class="p">,</span> <span class="n">size</span><span class="p">,</span> <span class="k">lambda</span> <span class="n">n</span><span class="p">:</span> <span class="nb">next</span><span class="p">(</span><span class="n">choices</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl">        <span class="k">assert</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">order</span><span class="p">)</span> <span class="o">==</span> <span class="n">cards</span> <span class="ow">and</span> <span class="n">order</span> <span class="ow">not</span> <span class="ow">in</span> <span class="n">seen</span>
+</span></span><span class="line"><span class="ln">33</span><span class="cl">        <span class="n">seen</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">order</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">34</span><span class="cl">        <span class="n">hits</span> <span class="o">+=</span> <span class="n">mixed</span><span class="p">(</span><span class="n">order</span><span class="p">[:</span><span class="mi">3</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">35</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">seen</span><span class="p">),</span> <span class="n">hits</span><span class="p">,</span> <span class="n">Fraction</span><span class="p">(</span><span class="n">hits</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">seen</span><span class="p">)))</span>
+</span></span></code></pre></div><p>Lần rút với seed 7 cho mình dãy <code>A2 A1 A3 A4 B2 B3 B1 B4</code>. Tấm B1 có mặt trong khay từ trước lượt bốn mà tới tận lượt bảy mới được phát. Bạn lần lại bốn bước đầu trên hình sẽ thấy đúng thứ tự ấy.</p>
+<p>Phần sau của chương trình duyệt hết các chỉ dẫn. Cột cuối là phân số đã rút gọn bằng <code>Fraction</code>, không có sai số do làm tròn số thập phân.</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: right">Số chỗ</th>
+					<th style="text-align: right">Số thứ tự khác nhau</th>
+					<th style="text-align: right">Batch đầu đủ hai nhãn</th>
+					<th style="text-align: right">Xác suất</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">0</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">2</td>
+					<td style="text-align: right">128</td>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">0</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">3</td>
+					<td style="text-align: right">1.458</td>
+					<td style="text-align: right">486</td>
+					<td style="text-align: right">1/3</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">6.144</td>
+					<td style="text-align: right">3.840</td>
+					<td style="text-align: right">5/8</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">5</td>
+					<td style="text-align: right">15.000</td>
+					<td style="text-align: right">12.000</td>
+					<td style="text-align: right">4/5</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">6</td>
+					<td style="text-align: right">25.920</td>
+					<td style="text-align: right">22.080</td>
+					<td style="text-align: right">23/27</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">7</td>
+					<td style="text-align: right">35.280</td>
+					<td style="text-align: right">30.240</td>
+					<td style="text-align: right">6/7</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">8</td>
+					<td style="text-align: right">40.320</td>
+					<td style="text-align: right">34.560</td>
+					<td style="text-align: right">6/7</td>
+			</tr>
+	</tbody>
+</table>
+<p>Mỗi lần phát xong, mình sắp lại mã để đối chiếu với chồng ban đầu và kiểm tra xem đã từng tạo ra đúng thứ tự ấy chưa. Hai mẩu giấy khác nhau sẽ có một lượt đầu tiên mà người cầm giấy chỉ vào hai ô khác nhau. Trước lượt đó, khay của hai người giống hệt nhau. Vì các thẻ mang mã riêng, hai ô được chỉ sẽ đưa ra hai mã khác nhau. Đó là lý do mình dám yêu cầu mọi thứ tự đều mới.</p>
+<p>Bộ <code>seen</code> trong phép thử chứa cả chục nghìn dãy thẻ. Nếu mục đích là đọc một tệp lớn hơn RAM, bạn đừng đem phần kiểm thử này vào vòng huấn luyện. Riêng hàm trộn chỉ cần giữ các thẻ trong khay, cùng với trạng thái của nguồn đọc. Việc lưu lại từng thứ tự là chi phí mình tự thêm để kiểm tra trên ví dụ nhỏ.</p>
+<h3 id="tại-sao-hai-hàng-cuối-lại-bằng-nhau">Tại sao hai hàng cuối lại bằng nhau?<a class="anchor ms-1" href="#tại-sao-hai-hàng-cuối-lại-bằng-nhau"><i class="fas fa-link"></i></a></h3>
+<p>Thoạt nhìn có vẻ bảy chỗ là đủ. Cả hai hàng cuối đều cho xác suất có hai nhãn bằng sáu phần bảy. Nếu chỉ nhìn tỷ lệ ấy, mình còn có thể đề xuất bớt một chỗ để đỡ tốn bộ nhớ.</p>
+<p>Bạn hãy giao cho hai người một nhiệm vụ khác, phát B4 cho học sinh ngồi sát cửa sổ, người đầu tiên nhận thẻ. Với khay tám chỗ, học sinh đó có một cơ hội trong tám. Với khay bảy chỗ, bạn có thể thử đến hết giờ ra chơi cũng chẳng được. B4 còn ở ngoài khay.</p>
+<p>Muốn kiểm tra riêng con số sáu phần bảy, ta có thể tính trên khay đầy tám thẻ. Thẻ đầu ra con gì cũng được. Còn bảy thẻ thì ba thẻ cùng loài với nó. Nếu lần hai lại cùng loài, lúc này chỉ còn hai thẻ cùng loài trong sáu thẻ. Lấy ba phần bảy của hai phần sáu, ta được một phần bảy cho trường hợp cả bàn chỉ thấy một loài. Sáu phần bảy còn lại có cả hai loài.</p>
+<p>Khay bảy chỗ cho cùng kết quả ở câu hỏi này một phần vì ta đã bỏ qua danh tính từng thẻ. Ngay cả nhãn của tấm đầu cũng đã lệch. Bốn trong bảy ô là mèo, trong khi nếu bốc từ cả chồng thì chỉ một nửa số ô là mèo. Một phép kiểm tra rất có ích vẫn có thể để lọt một kiểu lệch khác.</p>
+<h2 id="khi-một-thư-mục-chứa-cả-nghìn-ảnh-cùng-nhãn">Khi một thư mục chứa cả nghìn ảnh cùng nhãn<a class="anchor ms-1" href="#khi-một-thư-mục-chứa-cả-nghìn-ảnh-cùng-nhãn"><i class="fas fa-link"></i></a></h2>
+<p>Bây giờ mình thay chồng bài bằng 1.024 mẫu A và 1.024 mẫu B. Mỗi mẫu chỉ có nhãn và mã số, không cần tải tệp ảnh. Mỗi batch có 32 mẫu. Nếu đọc hết A rồi mới đến B, với bộ đệm 64 chỗ, bạn đoán có bao nhiêu batch đầu <strong>chắc chắn</strong> chỉ chứa A?</p>
+<p>Ba mươi batch dùng 960 mẫu. Đến lúc chọn mẫu thứ 960, vị trí xa nhất có thể vào khay là 64 cộng 959, tức 1.023. Thậm chí ở lượt 961, thẻ xa nhất vẫn chỉ là A cuối cùng. B đầu tiên nằm ở vị trí 1.025 nên tới lượt 962 mới có cửa xuất hiện. Như vậy trọn 30 batch đầu chỉ có A. Batch thứ 31 phải bắt đầu bằng A nhưng sau đó có thể gặp B.</p>
+<p>Mình sẽ ghi hai con số cho mỗi lượt đi hết dữ liệu. Một là số mẫu B trong 1.024 mẫu đầu. Nếu xáo đều cả tập rồi lấy một nửa, trung bình mình mong đợi gặp 512 mẫu B vì mỗi mẫu B có một nửa cơ hội nằm ở nửa đầu. Hai là số batch chỉ có một nhãn trong toàn bộ 64 batch.</p>
+<p>Để thử một cách thay đổi mà không cần nới khay, mình nhờ hai người cùng phát thẻ. Một người giữ chồng A, một người giữ chồng B. Họ luân phiên đưa từng tấm vào chung một hàng. Mình đặt tên cho hàng đọc hết từng chồng là <code>blocks</code>, hàng xen kẽ là <code>woven</code>. Cả hai đều đưa qua cùng hàm trộn ở trên.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">batched</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">statistics</span> <span class="kn">import</span> <span class="n">mean</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="n">a</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">&#34;A&#34;</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1024</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl"><span class="n">b</span> <span class="o">=</span> <span class="p">[(</span><span class="s2">&#34;B&#34;</span><span class="p">,</span> <span class="n">i</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1024</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="n">blocks</span> <span class="o">=</span> <span class="n">a</span> <span class="o">+</span> <span class="n">b</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="n">woven</span> <span class="o">=</span> <span class="p">[</span><span class="n">x</span> <span class="k">for</span> <span class="n">pair</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">pair</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl"><span class="k">def</span> <span class="nf">measure</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">size</span><span class="p">,</span> <span class="n">seed</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">    <span class="n">out</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">shuffle_stream</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">size</span><span class="p">,</span> <span class="n">Random</span><span class="p">(</span><span class="n">seed</span><span class="p">)</span><span class="o">.</span><span class="n">randrange</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">    <span class="k">assert</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">out</span><span class="p">)</span> <span class="o">==</span> <span class="n">blocks</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">    <span class="n">batches</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">batched</span><span class="p">(</span><span class="n">out</span><span class="p">,</span> <span class="mi">32</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">    <span class="n">first_b</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="n">x</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="s2">&#34;B&#34;</span> <span class="k">for</span> <span class="n">x</span> <span class="ow">in</span> <span class="n">out</span><span class="p">[:</span><span class="mi">1024</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">    <span class="n">pure</span> <span class="o">=</span> <span class="nb">sum</span><span class="p">(</span><span class="ow">not</span> <span class="n">mixed</span><span class="p">(</span><span class="n">group</span><span class="p">)</span> <span class="k">for</span> <span class="n">group</span> <span class="ow">in</span> <span class="n">batches</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">    <span class="k">return</span> <span class="n">first_b</span><span class="p">,</span> <span class="n">pure</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">
+</span></span><span class="line"><span class="ln">17</span><span class="cl"><span class="k">for</span> <span class="n">rows</span><span class="p">,</span> <span class="n">size</span> <span class="ow">in</span> <span class="p">[(</span><span class="n">blocks</span><span class="p">,</span> <span class="mi">64</span><span class="p">),</span> <span class="p">(</span><span class="n">blocks</span><span class="p">,</span> <span class="mi">1024</span><span class="p">),</span> <span class="p">(</span><span class="n">blocks</span><span class="p">,</span> <span class="mi">2048</span><span class="p">),</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">                   <span class="p">(</span><span class="n">woven</span><span class="p">,</span> <span class="mi">64</span><span class="p">),</span> <span class="p">(</span><span class="n">woven</span><span class="p">,</span> <span class="mi">1</span><span class="p">)]:</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">    <span class="n">counts</span><span class="p">,</span> <span class="n">pure</span> <span class="o">=</span> <span class="nb">zip</span><span class="p">(</span><span class="o">*</span><span class="p">(</span><span class="n">measure</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">size</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span> <span class="k">for</span> <span class="n">s</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">200</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">size</span><span class="p">,</span> <span class="n">mean</span><span class="p">(</span><span class="n">counts</span><span class="p">),</span> <span class="nb">min</span><span class="p">(</span><span class="n">counts</span><span class="p">),</span> <span class="nb">max</span><span class="p">(</span><span class="n">counts</span><span class="p">),</span> <span class="n">mean</span><span class="p">(</span><span class="n">pure</span><span class="p">))</span>
+</span></span></code></pre></div><p>Mỗi cấu hình chạy 200 lần với seed từ 0 đến 199. Mình kiểm tra lại đủ mã sau mỗi lượt. Đây là số liệu trên dữ liệu tự tạo, dấu phẩy trong hai cột trung bình là dấu thập phân.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Cách đọc</th>
+					<th style="text-align: right">Số chỗ</th>
+					<th style="text-align: right">Số B trung bình ở nửa đầu</th>
+					<th style="text-align: right">Ít nhất đến nhiều nhất</th>
+					<th style="text-align: right">Số batch một nhãn trung bình</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Hết A rồi B</td>
+					<td style="text-align: right">64</td>
+					<td style="text-align: right">23,745</td>
+					<td style="text-align: right">16 đến 30</td>
+					<td style="text-align: right">55,625</td>
+			</tr>
+			<tr>
+					<td>Hết A rồi B</td>
+					<td style="text-align: right">1.024</td>
+					<td style="text-align: right">376,07</td>
+					<td style="text-align: right">347 đến 403</td>
+					<td style="text-align: right">0,895</td>
+			</tr>
+			<tr>
+					<td>Hết A rồi B</td>
+					<td style="text-align: right">2.048</td>
+					<td style="text-align: right">510,415</td>
+					<td style="text-align: right">482 đến 542</td>
+					<td style="text-align: right">0</td>
+			</tr>
+			<tr>
+					<td>Xen kẽ</td>
+					<td style="text-align: right">64</td>
+					<td style="text-align: right">511,395</td>
+					<td style="text-align: right">503 đến 519</td>
+					<td style="text-align: right">0</td>
+			</tr>
+			<tr>
+					<td>Xen kẽ</td>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">512</td>
+					<td style="text-align: right">512 đến 512</td>
+					<td style="text-align: right">0</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="dòng-mình-muốn-bạn-nhìn-lâu-nhất-là-dòng-cuối">Dòng mình muốn bạn nhìn lâu nhất là dòng cuối<a class="anchor ms-1" href="#dòng-mình-muốn-bạn-nhìn-lâu-nhất-là-dòng-cuối"><i class="fas fa-link"></i></a></h3>
+<p>Nếu giao cho một chương trình chọn cấu hình sao cho mỗi batch đều có hai nhãn và nửa đầu có đúng 512 mẫu B, nó sẽ rất vui lòng trả lại cho bạn khay một chỗ, đọc xen kẽ. Thành tích hoàn hảo qua cả 200 lần thử. Thẻ đầu tiên luôn là A mang mã 0, thẻ thứ hai luôn là B mang mã 0. Thậm chí bạn còn đọc thuộc được cả 2.048 thẻ trước khi máy chạy.</p>
+<p>Ở dòng ngay trên, số mẫu B ở nửa đầu dao động từ 503 đến 519. So với khay đầy 2.048 chỗ, khoảng này khá hẹp. Bạn có thể giải thích bằng cách nhìn vào những gì còn nằm trong khay. Ngay sau khi phát 1.024 mẫu và trước lần bù tiếp theo, đã có 1.087 mẫu vào khay 64 chỗ. Vì đọc xen kẽ từ A, đúng 543 trong số đó là B. Những mẫu B này hoặc đã được phát, hoặc nằm trong 63 ô chưa rút.</p>
+<p>Ngay cả khi cả 63 ô ấy đều là B, bạn cũng đã phát ít nhất 480 mẫu B. Và dù may mắn tới đâu bạn cũng chưa thể phát quá 543 mẫu B. Hai đầu 480 và 543 là giới hạn suy ra từ cách đọc. Hai đầu 503 và 519 là những gì mình thấy trong 200 lần chạy. Thêm lượt chạy có thể nới khoảng quan sát nhưng không thể vượt qua giới hạn vừa đếm.</p>
+<p>Một điều khác rất dễ bỏ qua nằm ở dòng có 1.024 chỗ. Trung bình chưa đến một batch chỉ có một nhãn, vậy mà nửa đầu mới có khoảng 376 mẫu B. Chỉ cần một tấm hình chó chen vào giữa 31 tấm hình mèo là bộ đếm batch một nhãn đã hài lòng. Nếu bạn dừng huấn luyện giữa chừng theo số bước, hãy nhìn thêm tỷ lệ nhãn tích lũy đến đúng bước sẽ dừng.</p>
+<h2 id="mang-chiếc-khay-về-chương-trình-huấn-luyện">Mang chiếc khay về chương trình huấn luyện<a class="anchor ms-1" href="#mang-chiếc-khay-về-chương-trình-huấn-luyện"><i class="fas fa-link"></i></a></h2>
+<p>Nếu đang dùng <code>tf.data.Dataset.shuffle</code>, bạn có thể đối chiếu trò chơi vừa rồi với cách TensorFlow mô tả bước nạp đầy bộ đệm rồi chọn và thay từng phần tử. Với một nguồn hữu hạn có thứ tự cố định, để mọi mẫu đều có cơ hội đứng đầu theo cách này, khay phải đủ chỗ chứa cả nguồn. Một tập quá lớn có thể khiến tiến trình hết bộ nhớ ngay ở bước nạp.</p>
+<p>Mình sẽ xem phần tử ở đúng chỗ gọi <code>shuffle</code> là gì. Một đường dẫn đến ảnh và một ảnh đã giải mã có thể cùng tính là một phần tử, nhưng chúng chiếm lượng bộ nhớ rất khác nhau. Nếu có thể đọc riêng từng ảnh theo đường dẫn, bạn có thể thử trộn danh sách đường dẫn trước khi giải mã. Đổi thứ tự đọc cũng có thể khiến việc lấy dữ liệu từ ổ đĩa chậm hơn. Hãy đo thời gian chờ batch đầu cùng mức dùng bộ nhớ trước khi chọn.</p>
+<p>Thứ tự hai thao tác trộn và đóng batch cũng đáng kiểm tra. Nếu đóng gói sẵn bốn hình mèo vào một túi và bốn hình chó vào túi khác, rồi mới trộn hai túi, bạn chỉ thay đổi được bàn nào nhận túi mèo. Muốn đổi bạn cùng bàn của một tấm thẻ, bạn cần trộn khi các thẻ còn rời. Nếu sau đó bạn lại <a href="/blog/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/">gom batch theo độ dài để giảm padding</a>, hãy đo lại thành phần từng batch sau khi gom, nhất là khi độ dài gắn với nhãn.</p>
+<p>Với <code>IterableDataset.shuffle</code> của Hugging Face Datasets, hãy xem cả cách chia dữ liệu thành các tệp nhỏ, thường gọi là shard. Tài liệu mô tả cả việc đảo thứ tự shard và nạp dữ liệu từ nhiều shard vào bộ đệm. Vì thế, vị trí thứ năm trong công thức phải hiểu là vị trí thứ năm trong luồng thực sự đi vào khay. Nó có thể khác vị trí bạn nhìn thấy khi mở tệp đầu tiên trên đĩa.</p>
+<p>Các phép thử trong bài chạy trên hàm Python tự viết với một luồng đã biết thứ tự. Mình không dùng các con số trong bảng để dự đoán chính xác thứ tự ảnh mà một thư viện sẽ trả về với cùng seed. Mình cũng chưa huấn luyện mô hình trong thí nghiệm này. Muốn biết cách trộn nào giúp mô hình của bạn học tốt hơn, hãy giữ cùng dữ liệu đánh giá và ngân sách huấn luyện, rồi so kết quả qua nhiều lần chạy.</p>
+<h3 id="nếu-ngày-mai-bạn-lại-thấy-một-batch-toàn-mèo">Nếu ngày mai bạn lại thấy một batch toàn mèo<a class="anchor ms-1" href="#nếu-ngày-mai-bạn-lại-thấy-một-batch-toàn-mèo"><i class="fas fa-link"></i></a></h3>
+<p>Bạn thử ghi mã, nhãn và tên tệp nguồn ở hai điểm, ngay trước khi trộn và ngay khi lấy batch đưa vào mô hình. Đánh dấu mẫu đầu tiên mang nhãn B ở đầu vào. Nếu nó ở quá xa để đến kịp, bạn đã có một lý do cụ thể để thử mở thêm tệp đọc xen kẽ hoặc tăng sức chứa khay. Nếu nó đã ở trong khay từ đầu, hãy kiểm tra thêm nhiều lượt trước khi kết luận có lỗi. Chính khay đầy tám chỗ vẫn cho bàn toàn một loài với xác suất một phần bảy.</p>
+<p>Còn nếu cô giáo nhất quyết muốn <strong>bàn nào cũng có cả mèo lẫn chó</strong>, mình sẽ để riêng hai chồng, phát cho mỗi bàn một tấm từ mỗi chồng trước rồi mới bốc phần còn lại, miễn là có đủ thẻ mỗi loại. Lúc ấy mình đã đưa yêu cầu của cô vào luật phát bài. Với cô giáo chỉ cho mình chiếc khay hai chỗ ban đầu, cách nhanh nhất để bàn đầu có cơ hội nhận hình chó là nhờ cô đổi thứ tự đưa thẻ. Mình có nhắm mắt kỹ hơn cũng chẳng giúp B1 đến sớm được.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li><a href="https://www.tensorflow.org/api_docs/python/tf/data/Dataset" target="_blank" rel="noopener noreferrer">TensorFlow, tf.data.Dataset</a> mô tả cách <code>shuffle</code> thay phần tử trong bộ đệm và cách <code>batch</code> gom phần tử.</li>
+<li><a href="https://huggingface.co/docs/datasets/stream" target="_blank" rel="noopener noreferrer">Hugging Face Datasets, Stream</a> giải thích cách trộn dữ liệu khi đọc nhiều shard.</li>
+<li><a href="https://docs.python.org/3.12/library/random.html" target="_blank" rel="noopener noreferrer">Python 3.12, random</a> trình bày bộ sinh <code>Random</code> và phép chọn chỉ số bằng <code>randrange</code>.</li>
+<li><a href="https://docs.python.org/3.12/library/itertools.html" target="_blank" rel="noopener noreferrer">Python 3.12, itertools</a> mô tả <code>islice</code>, <code>product</code> và <code>batched</code> dùng trong hai phép thử.</li>
+<li><a href="https://www.tensorflow.org/guide/data_performance" target="_blank" rel="noopener noreferrer">TensorFlow, Better performance with the tf.data API</a> phân tích ảnh hưởng của thứ tự biến đổi dữ liệu đến bộ nhớ.</li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/">Vì sao NOT IN trả về rỗng khi có NULL? Thử NOT EXISTS trong SQLite
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/">Vì sao NOT IN trả về rỗng khi có NULL? Thử NOT EXISTS trong SQLite
+</a>
+          <span class="float-end post-date">26/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/">Cohen’s kappa âm dù trùng 90% nhãn? Đo độ đồng thuận bằng Python
+</a>
+          <span class="float-end post-date">25/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-24-tinh-co-mau-phat-hien-loi-hiem-bang-python/">Cần kiểm bao nhiêu ảnh để phát hiện lỗi gắn nhãn hiếm? Tính cỡ mẫu bằng Python
+</a>
+          <span class="float-end post-date">24/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/">Vì sao Prometheus cần tính rate trước sum khi bộ đếm reset?
+</a>
+          <span class="float-end post-date">23/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-22-giam-padding-gom-batch-theo-do-dai-token-bang-python/">Giảm padding bằng cách gom batch theo độ dài token trong Python
+</a>
+          <span class="float-end post-date">22/12/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/">Đã bật shuffle, vì sao batch đầu vẫn chỉ có một nhãn? Thử buffer_size bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/">Vì sao NOT IN trả về rỗng khi có NULL? Thử NOT EXISTS trong SQLite
+</a>
+      </li><li>
+        <a href="/blog/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/">Cohen’s kappa âm dù trùng 90% nhãn? Đo độ đồng thuận bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-24-tinh-co-mau-phat-hien-loi-hiem-bang-python/">Cần kiểm bao nhiêu ảnh để phát hiện lỗi gắn nhãn hiếm? Tính cỡ mẫu bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/">Vì sao Prometheus cần tính rate trước sum khi bộ đếm reset?
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">61</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine Learning">
+            Machine Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge rounded post-taxonomy" title="Data Engineering">
+            Data Engineering<span class="badge badge-sm text-white bg-accent ms-1">35</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="LLM">
+            LLM<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
