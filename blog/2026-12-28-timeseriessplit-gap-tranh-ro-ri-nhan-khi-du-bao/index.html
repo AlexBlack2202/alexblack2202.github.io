@@ -1,0 +1,700 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Chọn gap trong TimeSeriesSplit thế nào để tránh rò rỉ nhãn khi dự báo? - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="TimeSeriesSplit tính gap theo số dòng. Dùng Python để tìm nhãn chưa có lúc huấn luyện và thử cách chia theo giờ nhận dữ liệu khi mỗi ngày có nhiều dòng." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Chọn gap trong TimeSeriesSplit thế nào để tránh rò rỉ nhãn khi dự báo?">
+<meta property="og:description" content="TimeSeriesSplit tính gap theo số dòng. Dùng Python để tìm nhãn chưa có lúc huấn luyện và thử cách chia theo giờ nhận dữ liệu khi mỗi ngày có nhiều dòng.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/cover-v1-1200_hu_e7997502f0caa547.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Chọn gap trong TimeSeriesSplit thế nào để tránh rò rỉ nhãn khi dự báo?">
+<meta name="twitter:description" content="TimeSeriesSplit tính gap theo số dòng. Dùng Python để tìm nhãn chưa có lúc huấn luyện và thử cách chia theo giờ nhận dữ liệu khi mỗi ngày có nhiều dòng.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/cover-v1-1200_hu_e7997502f0caa547.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-28T08:30:00&#43;07:00"><meta property="article:modified_time" content="2026-12-28T08:30:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-28T08:30:00+07:00","datePublished":"2026-12-28T08:30:00+07:00","description":"TimeSeriesSplit tính gap theo số dòng. Dùng Python để tìm nhãn chưa có lúc huấn luyện và thử cách chia theo giờ nhận dữ liệu khi mỗi ngày có nhiều dòng.","headline":"Chọn gap trong TimeSeriesSplit thế nào để tránh rò rỉ nhãn khi dự báo?","image":["https://www.phamduytung.com/site-images/posts/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/cover-v1-1200_hu_e7997502f0caa547.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/","wordCount":4188},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/","name":"Chọn gap trong TimeSeriesSplit thế nào để tránh rò rỉ nhãn khi dự báo?","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=Ch%e1%bb%8dn%20gap%20trong%20TimeSeriesSplit%20th%e1%ba%bf%20n%c3%a0o%20%c4%91%e1%bb%83%20tr%c3%a1nh%20r%c3%b2%20r%e1%bb%89%20nh%c3%a3n%20khi%20d%e1%bb%b1%20b%c3%a1o%3f&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Chọn gap trong TimeSeriesSplit thế nào để tránh rò rỉ nhãn khi dự báo?</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/cover-v1-1200_hu_e7997502f0caa547.webp" alt="Chọn gap trong TimeSeriesSplit thế nào để tránh rò rỉ nhãn khi dự báo?" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/cover-v1-1200_hu_82310f53095e6763.webp 480w, /site-images/posts/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/cover-v1-1200_hu_c358fafc5b1049c2.webp 768w, /site-images/posts/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/cover-v1-1200_hu_e7997502f0caa547.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Chọn gap trong TimeSeriesSplit thế nào để tránh rò rỉ nhãn khi dự báo?
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-28 08:30:00 &#43;0700 &#43;07.">
+    28/12/2026
+  </span><span class="post-reading-time">
+    20 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data-engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Sáng ngày 9, bạn mở cửa tiệm bánh. Mình nhờ bạn đoán từ hôm nay đến hết ngày 11, tiệm sẽ bán được bao nhiêu ổ. Bạn lật cuốn sổ bán hàng, chỉ tay vào dòng ngày 8 và bảo mình hôm qua bán được 18 ổ.</p>
+<p>Đúng rồi. Thế còn <strong>tổng số bánh bán trong ba ngày 8, 9 và 10</strong> thì sao?</p>
+<p>Bạn nhìn mình một lúc rồi hỏi nhỏ, thế hôm nay có mở cửa bán nữa hay cứ ngồi đây chờ đến tối mai?</p>
+<p>Ấy vậy mà lúc ngồi trước máy tính, mình rất dễ đưa con số thứ hai cho mô hình học. Tệp dữ liệu cuối tháng đã điền đủ mọi ô. Mình chia tập huấn luyện đến hết ngày 8, tập kiểm tra bắt đầu ngày 9. Ngày tháng hai bên chẳng hề trùng nhau. Chỉ có đáp án ở dòng ngày 8 là dùng cả số bán của hai ngày chưa tới.</p>
+<p><strong><code>TimeSeriesSplit</code> tính <code>gap</code> bằng số dòng được chừa ra ở cuối tập huấn luyện.</strong> Muốn biết nên chừa mấy dòng, bạn cần tìm thời điểm từng đáp án thực sự có thể dùng để học. Với lịch của tiệm bánh bên dưới, mỗi ngày một dòng thì <code>gap=3</code> vừa đủ. Mở thêm một tiệm, giữ nguyên lịch, con số ấy đã thiếu. Có lúc bạn còn phải bỏ một dòng ở giữa và giữ lại dòng phía sau.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#trước-khi-chia-tập-thử-viết-một-dòng-trong-sổ">Trước khi chia tập, thử viết một dòng trong sổ</a>
+          <ul>
+            <li><a href="#dòng-nào-là-dòng-cuối-cùng-bạn-được-đọc">Dòng nào là dòng cuối cùng bạn được đọc?</a></li>
+          </ul>
+        </li>
+        <li><a href="#vì-sao-có-lúc-chừa-hai-dòng-có-lúc-phải-chừa-ba">Vì sao có lúc chừa hai dòng, có lúc phải chừa ba?</a></li>
+        <li><a href="#đổi-số-bánh-ngày-9-xem-quá-khứ-có-đổi-theo-không">Đổi số bánh ngày 9, xem quá khứ có đổi theo không</a></li>
+        <li><a href="#để-timeseriessplit-chia-ba-lần-rồi-kiểm-từng-dòng">Để TimeSeriesSplit chia ba lần rồi kiểm từng dòng</a></li>
+        <li><a href="#tiệm-bên-kia-đường-mở-cửa">Tiệm bên kia đường mở cửa</a>
+          <ul>
+            <li><a href="#hai-tờ-phiếu-đổi-chỗ-cho-nhau">Hai tờ phiếu đổi chỗ cho nhau</a></li>
+          </ul>
+        </li>
+        <li><a href="#lọc-theo-giờ-nhận-nhãn-rồi-so-đúng-mã">Lọc theo giờ nhận nhãn rồi so đúng mã</a>
+          <ul>
+            <li><a href="#tự-tính-con-số-729-ở-cuối-màn-hình">Tự tính con số 729 ở cuối màn hình</a></li>
+          </ul>
+        </li>
+        <li><a href="#ba-câu-hỏi-trước-khi-tin-điểm-dự-báo">Ba câu hỏi trước khi tin điểm dự báo</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="trước-khi-chia-tập-thử-viết-một-dòng-trong-sổ">Trước khi chia tập, thử viết một dòng trong sổ<a class="anchor ms-1" href="#trước-khi-chia-tập-thử-viết-một-dòng-trong-sổ"><i class="fas fa-link"></i></a></h2>
+<p>Giả sử cứ 9 giờ sáng, trước khi bán ổ bánh đầu tiên, bạn phải báo cho lò tổng số bánh dự kiến bán trong hôm ấy và hai ngày tiếp theo. Ngày mai bạn làm lại với ba ngày mới. Lò dùng mỗi lần dự báo để điều chỉnh kế hoạch mua nguyên liệu.</p>
+<p>Bạn có thể ghi vào sổ thứ trong tuần, tiệm nào đang mở, hôm ấy có hội chợ gần nhà hay không. Đó là những thông tin đầu vào nếu bạn đã biết chúng khi báo cho lò. Ô cuối cùng là con số thực tế để sau này chấm xem mình đoán lệch bao nhiêu. Trong học máy, mình gọi ô đáp án ấy là <strong>nhãn</strong>.</p>
+<p>Mình đặt thêm một quy ước cho tiệm. Sau khi bán xong ngày cuối của mỗi đợt ba ngày, tiệm còn phải đối chiếu đơn hủy. Bình thường đến 8 giờ sáng hôm sau, hệ thống mới công bố tổng chính thức. Chỉ số đã đối chiếu mới được phép dùng làm nhãn. Sổ nháp tối hôm trước đôi khi rất sát, nhưng trong bài này mình không dùng nó để dạy mô hình.</p>
+<p>Đến ngày cần huấn luyện lại, lúc 8 giờ sáng mình khóa danh sách đầu vào. Mình nhận những kết quả có dấu thời gian <strong>trước 8 giờ</strong>. Phiếu ghi đúng 8 giờ sẽ để lại lần sau. Bạn có thể nghĩ đến người đi lấy sổ rời văn phòng đúng lúc đồng hồ điểm tám tiếng. Ai còn cầm tờ phiếu trên đường tới văn phòng thì đành hẹn chuyến sau.</p>
+<p>Vậy một dòng có ba mốc cần nhớ. Dòng ngày 5 được mở lúc 9 giờ sáng ngày 5. Nó hỏi về sức bán của các ngày 5, 6, 7. Đáp án được công bố lúc 8 giờ sáng ngày 8. Đến sáng ngày 9, mình có thể dùng trọn dòng ấy để học.</p>
+<h3 id="dòng-nào-là-dòng-cuối-cùng-bạn-được-đọc">Dòng nào là dòng cuối cùng bạn được đọc?<a class="anchor ms-1" href="#dòng-nào-là-dòng-cuối-cùng-bạn-được-đọc"><i class="fas fa-link"></i></a></h3>
+<p>Mình dựng số bán sao cho bạn chỉ cần nhẩm. Ngày 1 bán 11 ổ, ngày 2 bán 12 ổ, cứ thế mỗi ngày thêm một ổ. Đến ngày 5, bạn cộng 15 với 16 và 17, được 48 ổ. Sang ngày 6, bạn gạt 15 ra rồi thêm 18 vào, tổng mới là 51. Chỉ một bước dịch mà hai trong ba con số vẫn nằm nguyên trên giấy.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Dòng dự báo</th>
+					<th>Ba ngày bán</th>
+					<th style="text-align: right">Tổng cuối tháng nhìn thấy</th>
+					<th>Lúc có nhãn chính thức</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>Ngày 5</td>
+					<td>5, 6, 7</td>
+					<td style="text-align: right">48 ổ</td>
+					<td>8 giờ ngày 8</td>
+			</tr>
+			<tr>
+					<td>Ngày 6</td>
+					<td>6, 7, 8</td>
+					<td style="text-align: right">51 ổ</td>
+					<td>8 giờ ngày 9</td>
+			</tr>
+			<tr>
+					<td>Ngày 7</td>
+					<td>7, 8, 9</td>
+					<td style="text-align: right">54 ổ</td>
+					<td>8 giờ ngày 10</td>
+			</tr>
+			<tr>
+					<td>Ngày 8</td>
+					<td>8, 9, 10</td>
+					<td style="text-align: right">57 ổ</td>
+					<td>8 giờ ngày 11</td>
+			</tr>
+	</tbody>
+</table>
+<p>Dòng 8 phải gạch vì còn phải chờ bán hai ngày. Dòng 7 cần chờ hết hôm nay. Dòng 6 mới là chỗ mình muốn bạn dừng lại. Không một ổ bánh nào trong tổng 51 được bán vào ngày 9. Vậy mà tờ phiếu ghi số 51 đến đúng giờ khóa sổ. Theo quy ước vừa đặt, nó vẫn trễ một chuyến.</p>
+<p>Tính từ dòng 8 lùi lại, bạn bỏ ba dòng 8, 7, 6 rồi dừng ở dòng 5. Mình sẽ biến thao tác đếm bằng ngón tay này thành một cách tính dùng được cho những đợt kiểm tra khác.</p>
+<h2 id="vì-sao-có-lúc-chừa-hai-dòng-có-lúc-phải-chừa-ba">Vì sao có lúc chừa hai dòng, có lúc phải chừa ba?<a class="anchor ms-1" href="#vì-sao-có-lúc-chừa-hai-dòng-có-lúc-phải-chừa-ba"><i class="fas fa-link"></i></a></h2>
+<p>Hãy viết số ngày kiểm tra đầu tiên lên đầu trang. Ở đây là ngày 9. Khi chưa bỏ gì, dòng học cuối là ngày 8, tức lùi một ngày. Chừa thêm hai dòng thì lùi tổng cộng ba ngày, về ngày 6. Chừa thêm ba dòng thì lùi bốn ngày, về ngày 5.</p>
+<p>Bây giờ đi xuôi từ dòng vừa chọn. Từ ngày 5 tới lúc nhận nhãn mất ba bước trên lịch, đến ngày 8. Ta đã lùi bốn bước rồi đi tới ba bước nên còn dư một ngày trước giờ khóa sổ. Nếu chỉ lùi ba bước thì khi đi tới ba bước mình sẽ đứng ngay trên vạch tím.</p>
+<p><img src="/images/posts/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/lich-chot-nhan.svg" alt="Bốn dòng dự báo từ ngày 5 đến ngày 8, mỗi dòng gồm ba ô số bán rồi đến ô tổng được công bố sáng hôm sau. Chỉ tổng 48 nằm trước vạch ngày 9." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Bạn hãy dò từ ô 18 ở dòng 6 sang ô 51 ngay bên phải. Vạch tím nằm giữa ngày bán ổ cuối cùng và ngày mình nhận được đáp án của dòng ấy.</p>
+<p>Gọi ngày đầu kỳ kiểm tra là <code>s</code>, số dòng chừa ra là <code>g</code>, số bước từ ngày mở dòng tới ngày công bố nhãn là <code>h</code>. Ở đây mỗi ngày có đúng một dòng, không bỏ ngày nghỉ, giờ công bố và giờ khóa sổ cùng là 8 giờ. Ta cần ngày nhận nhãn của dòng học cuối nằm hẳn bên trái vạch tím trong hình.</p>
+$$
+(s-1-g) + h < s
+\quad\Longleftrightarrow\quad g \ge h.
+$$<p>Dấu trừ 1 dành cho bước từ ngày kiểm tra đầu tiên về ngày hôm trước. Bỏ <code>s</code> ở cả hai vế, ta cần <code>h</code> nhỏ hơn <code>g + 1</code>. Hai số đều nguyên nên <code>g</code> nhỏ nhất thỏa mãn là chính <code>h</code>. Với <code>s</code> bằng 9, <code>g</code> bằng 3, <code>h</code> bằng 3, mình nhận nhãn vào ngày 8, sớm hơn ngày 9. Nếu <code>g</code> bằng 2, nhãn đến ngày 9, phép so sánh nhỏ hơn không còn đúng.</p>
+<p>Bạn thử đổi đúng một chi tiết. Người đối chiếu giao đều đặn vào 7 giờ sáng, còn bạn vẫn khóa sổ lúc 8 giờ. Lúc này dòng 6 đến trước khi bạn đi lấy sổ một giờ. Dòng 7 phải tới ngày 10 mới có. Chỉ cần chừa ngày 7 và 8. Câu hỏi dự báo ba ngày giữ nguyên mà đáp án cho <code>gap</code> đã đổi.</p>
+<p>Thế nếu phiếu đến đúng 8 giờ và hệ thống luôn nạp xong phiếu trước khi tạo bản chụp dữ liệu lúc 8 giờ thì sao? Khi bạn xác nhận được thứ tự đó, có thể cho phép cả phiếu đúng giờ. Trong ví dụ này nó cũng đưa dòng 6 trở lại. Nếu nhật ký chỉ ghi đến phút, hai việc cùng hiện 8 giờ chưa cho mình biết việc nào hoàn tất trước. Bạn cần kiểm tra lần nạp dữ liệu nào đã được đưa vào bản dùng để huấn luyện.</p>
+<h2 id="đổi-số-bánh-ngày-9-xem-quá-khứ-có-đổi-theo-không">Đổi số bánh ngày 9, xem quá khứ có đổi theo không<a class="anchor ms-1" href="#đổi-số-bánh-ngày-9-xem-quá-khứ-có-đổi-theo-không"><i class="fas fa-link"></i></a></h2>
+<p>Trước khi mở Python, mình muốn thử một mẹo. Hãy tưởng tượng vừa mở cửa sáng ngày 9 thì một đoàn khách bất ngờ ghé mua thêm 100 ổ. Không ai đặt trước, tối qua không có cách nào biết chuyện này. Nếu mình quay lại huấn luyện vào sáng ngày 9 với cuốn sổ đã sửa, mô hình có được biết thêm điều gì không?</p>
+<p>Bạn nhìn dòng 8. Tổng ba ngày cũ là 18 cộng 19 cộng 20, được 57. Bây giờ số bán ngày 9 thành 119, vậy tổng nhảy lên 157. Dòng 7 cũng nhảy từ 54 lên 154. Nếu hai dòng này được đưa vào học, một sự kiện sau giờ khóa sổ đã sửa được đáp án trong tập học của buổi sáng.</p>
+<p>Để nhìn rõ tác động lên dự báo, mình dùng một quy tắc đơn giản nhất có thể chạy bằng tay. Lấy tổng ba ngày gần nhất có trong tập học làm dự báo cho ba ngày tới. Nếu tập học kết thúc ở dòng 8, lò sẽ nhận hai dự báo cách nhau tới 100 ổ chỉ vì mình sửa số liệu tương lai. Nếu kết thúc ở dòng 5, lò nhận 48 ổ trong cả hai lần.</p>
+<p>Bạn có thể đã thấy một lỗ hổng trong phép thử. Dòng 6 cũng giữ nguyên 51 ổ khi đoàn khách đến. Nó không dùng số bánh ngày 9, nhưng phiếu chính thức vẫn tới muộn. Thay đổi tương lai giúp mình bắt được một số lỗi. Muốn tìm đủ cả ba dòng, mình còn phải kiểm tra đồng hồ.</p>
+<h2 id="để-timeseriessplit-chia-ba-lần-rồi-kiểm-từng-dòng">Để TimeSeriesSplit chia ba lần rồi kiểm từng dòng<a class="anchor ms-1" href="#để-timeseriessplit-chia-ba-lần-rồi-kiểm-từng-dòng"><i class="fas fa-link"></i></a></h2>
+<p>Mình tạo 20 ngày dự báo liên tiếp trong tháng 12. Cần số bán tới hết ngày 22 mới tính được đáp án cho dòng 20, nên bạn sẽ thấy từ điển <code>sales</code> có thêm hai ngày. Đây là cuốn sổ đã hoàn tất để mình có thể quay lại bất cứ buổi sáng nào. Mọi thời điểm đều theo cùng giờ địa phương.</p>
+<p>Mỗi đợt kiểm tra gồm bốn ngày dự báo. Mình huấn luyện một lần trước ngày đầu của đợt rồi giữ nguyên mô hình trong bốn ngày ấy. Đợt đầu kiểm tra các ngày 9 đến 12. Hai đợt sau bắt đầu vào ngày 13 và 17. Trong scikit-learn, mỗi lần chia như thế thường được gọi là một <em>fold</em>.</p>
+<p>Ở đây có hai khoảng dài dễ lẫn. Số 3 là số ngày bán bánh cần cộng để có đáp án cho <strong>một</strong> dự báo. Số 4 trong <code>test_size</code> là số <strong>lần dự báo</strong> sẽ được chấm trong một đợt. Chẳng hạn, dự báo cuối đợt đầu được đưa ra sáng ngày 12 và phải đợi tới sáng ngày 15 mới có nhãn. Không có lý do gì bắt hai con số này bằng nhau.</p>
+<p>Mình chạy hai khối mã trong bài nối tiếp nhau bằng Python 3.12.13, scikit-learn 1.10.0 và NumPy 2.5.5. Dữ liệu được tạo ngay trong chương trình, không có bước chọn ngẫu nhiên. Hàm <code>folds</code> đổi chỉ số bắt đầu từ 0 của thư viện về các dòng mang ngày thật trong sổ, để bạn đối chiếu được với bảng tính tay.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">datetime</span> <span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timedelta</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">sklearn.model_selection</span> <span class="kn">import</span> <span class="n">TimeSeriesSplit</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="k">def</span> <span class="nf">at</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">hour</span><span class="o">=</span><span class="mi">8</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">    <span class="k">return</span> <span class="n">datetime</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">12</span><span class="p">,</span> <span class="nb">int</span><span class="p">(</span><span class="n">d</span><span class="p">),</span> <span class="n">hour</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="k">def</span> <span class="nf">ready</span><span class="p">(</span><span class="n">d</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">    <span class="k">return</span> <span class="n">at</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="o">+</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="mi">3</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="n">days</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">21</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl"><span class="n">sales</span> <span class="o">=</span> <span class="p">{</span><span class="n">d</span><span class="p">:</span> <span class="mi">10</span> <span class="o">+</span> <span class="n">d</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">23</span><span class="p">)}</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">
+</span></span><span class="line"><span class="ln">13</span><span class="cl"><span class="k">def</span> <span class="nf">label</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">data</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">    <span class="k">return</span> <span class="nb">sum</span><span class="p">(</span><span class="n">data</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">d</span> <span class="o">+</span> <span class="mi">3</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">
+</span></span><span class="line"><span class="ln">16</span><span class="cl"><span class="k">def</span> <span class="nf">folds</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">gap</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">4</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">    <span class="n">cv</span> <span class="o">=</span> <span class="n">TimeSeriesSplit</span><span class="p">(</span><span class="n">n_splits</span><span class="o">=</span><span class="mi">3</span><span class="p">,</span> <span class="n">test_size</span><span class="o">=</span><span class="n">size</span><span class="p">,</span> <span class="n">gap</span><span class="o">=</span><span class="n">gap</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">    <span class="k">for</span> <span class="n">train</span><span class="p">,</span> <span class="n">test</span> <span class="ow">in</span> <span class="n">cv</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="n">rows</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">        <span class="k">yield</span> <span class="p">[</span><span class="n">rows</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">train</span><span class="p">],</span> <span class="p">[</span><span class="n">rows</span><span class="p">[</span><span class="n">i</span><span class="p">]</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">test</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">
+</span></span><span class="line"><span class="ln">21</span><span class="cl"><span class="n">changed</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">sales</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl"><span class="n">changed</span><span class="p">[</span><span class="mi">9</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">100</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl"><span class="k">for</span> <span class="n">gap</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">5</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">    <span class="k">for</span> <span class="n">train</span><span class="p">,</span> <span class="n">test</span> <span class="ow">in</span> <span class="n">folds</span><span class="p">(</span><span class="n">days</span><span class="p">,</span> <span class="n">gap</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">        <span class="n">cut</span> <span class="o">=</span> <span class="n">at</span><span class="p">(</span><span class="n">test</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl">        <span class="n">bad</span> <span class="o">=</span> <span class="p">[</span><span class="n">d</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">train</span> <span class="k">if</span> <span class="n">ready</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="n">cut</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">        <span class="k">if</span> <span class="n">test</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">==</span> <span class="mi">9</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">            <span class="n">last</span> <span class="o">=</span> <span class="n">train</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">            <span class="nb">print</span><span class="p">(</span><span class="n">gap</span><span class="p">,</span> <span class="n">last</span><span class="p">,</span> <span class="n">bad</span><span class="p">,</span> <span class="n">label</span><span class="p">(</span><span class="n">last</span><span class="p">,</span> <span class="n">sales</span><span class="p">),</span> <span class="n">label</span><span class="p">(</span><span class="n">last</span><span class="p">,</span> <span class="n">changed</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl">        <span class="k">assert</span> <span class="nb">len</span><span class="p">(</span><span class="n">bad</span><span class="p">)</span> <span class="o">==</span> <span class="nb">max</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">3</span> <span class="o">-</span> <span class="n">gap</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl">        <span class="k">if</span> <span class="n">gap</span> <span class="o">==</span> <span class="mi">3</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl">            <span class="k">assert</span> <span class="n">train</span> <span class="o">==</span> <span class="p">[</span><span class="n">d</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">days</span> <span class="k">if</span> <span class="n">ready</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="o">&lt;</span> <span class="n">cut</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">33</span><span class="cl">            <span class="nb">print</span><span class="p">(</span><span class="s2">&#34;train&#34;</span><span class="p">,</span> <span class="n">train</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="s2">&#34;test&#34;</span><span class="p">,</span> <span class="n">test</span><span class="p">)</span>
+</span></span></code></pre></div><p>Mình in chi tiết đợt đầu cho từng giá trị <code>gap</code>. Hai cột bên phải lấy nhãn của dòng học cuối theo quy tắc dự báo vừa thử.</p>
+<table>
+	<thead>
+			<tr>
+					<th style="text-align: right"><code>gap</code></th>
+					<th style="text-align: right">Dòng học cuối</th>
+					<th>Ngày có nhãn chưa kịp dùng trong tập học</th>
+					<th style="text-align: right">Sổ gốc</th>
+					<th style="text-align: right">Thêm 100 ổ ngày 9</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td style="text-align: right">0</td>
+					<td style="text-align: right">8</td>
+					<td>6, 7, 8</td>
+					<td style="text-align: right">57</td>
+					<td style="text-align: right">157</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">1</td>
+					<td style="text-align: right">7</td>
+					<td>6, 7</td>
+					<td style="text-align: right">54</td>
+					<td style="text-align: right">154</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">2</td>
+					<td style="text-align: right">6</td>
+					<td>6</td>
+					<td style="text-align: right">51</td>
+					<td style="text-align: right">51</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">3</td>
+					<td style="text-align: right">5</td>
+					<td>Không có</td>
+					<td style="text-align: right">48</td>
+					<td style="text-align: right">48</td>
+			</tr>
+			<tr>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">4</td>
+					<td>Không có</td>
+					<td style="text-align: right">45</td>
+					<td style="text-align: right">45</td>
+			</tr>
+	</tbody>
+</table>
+<p>Mình cố tình chạy thêm hàng cuối. Chừa bốn dòng cũng qua được phép kiểm tra thời gian. Đổi lại, mình bỏ mất con số 48 mà tiệm đã nộp từ sáng hôm trước. Một mô hình có thể thích dữ liệu cũ hơn hoặc mới hơn, nhưng đó là chuyện cần đo riêng. Nếu mục tiêu là lấy đủ mọi dòng được phép dùng, hàng cuối đã bỏ phí một dòng.</p>
+<p>Với <code>gap=3</code>, đây là ba lần chia mình thu được.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">train 5 test [9, 10, 11, 12]
+</span></span><span class="line"><span class="ln">2</span><span class="cl">train 9 test [13, 14, 15, 16]
+</span></span><span class="line"><span class="ln">3</span><span class="cl">train 13 test [17, 18, 19, 20]
+</span></span></code></pre></div><p>Số sau chữ <code>train</code> là ngày cuối, mỗi tập học trong ví dụ đều bắt đầu từ ngày 1. Bạn nhìn dòng thứ hai xem có điều gì lạ. Ngày 9 vừa nằm bên kiểm tra ở dòng trên mà đã nhảy sang bên học ở dòng dưới. Có được phép làm vậy không?</p>
+<p>Sáng ngày 9, mình đã ghi lại dự báo và không sửa nó nữa. Đến 8 giờ sáng ngày 12, tổng bán các ngày 9, 10, 11 đã được trả về. Khi khóa sổ sáng ngày 13, mình hoàn toàn có thể học từ sai lầm của dự báo ngày 9. Còn các dòng 10, 11, 12 cũng thuộc đợt kiểm tra cũ nhưng đều phải chờ. Nếu cứ gom trọn đợt trước sang tập học vì đợt kiểm tra đã kết thúc, ba dòng này sẽ đi theo.</p>
+<p>Bạn cũng có thể chọn một lịch khác. Nếu tiệm huấn luyện lại mỗi sáng, đến ngày 10 bạn đã có thể dùng dòng 6, trong khi mô hình đóng băng từ ngày 9 vẫn dừng ở dòng 5. Muốn đánh giá lịch huấn luyện hằng ngày, hãy tiến mốc khóa sổ từng ngày rồi tính lại các dòng được phép học. Một lần chia với bốn ngày kiểm tra không tự gọi lại hàm huấn luyện bốn lần.</p>
+<h2 id="tiệm-bên-kia-đường-mở-cửa">Tiệm bên kia đường mở cửa<a class="anchor ms-1" href="#tiệm-bên-kia-đường-mở-cửa"><i class="fas fa-link"></i></a></h2>
+<p>Bây giờ có hai cửa hàng A và B. Mỗi ngày bạn nhận hai dòng, A trước, B sau. Cả hai cùng công bố nhãn theo lịch cũ. Mình vẫn muốn kiểm tra bốn ngày, vì thế đổi <code>test_size</code> thành 8 để lấy đủ hai cửa hàng mỗi ngày. Bước này quan trọng vì scikit-learn cấp cho bạn chỉ số dòng. Nó không nhìn chữ A, chữ B để tự gom thành ngày.</p>
+<p>Trước ngày 9 có 16 dòng. Bạn che ba dòng cuối bằng một mảnh giấy. Từ dưới lên, chúng là B ngày 8, A ngày 8 và B ngày 7. Phía trên mảnh giấy vẫn lộ ra A ngày 7 cùng cả hai dòng ngày 6. Vậy là ba nhãn chưa kịp dùng vẫn lọt qua. Muốn che trọn ba ngày, lần này cần sáu dòng.</p>
+<p>Có thể bạn định đếm số cửa hàng rồi nhân lên mỗi khi chạy. Hãy thử nghĩ đến ngày Chủ nhật chỉ có A mở cửa. Nếu B không có dòng dự báo ngày ấy, sáu dòng có thể phủ hơn ba ngày. Cũng có lúc một cửa hàng tách đơn đặt trước thành một dòng riêng, làm số dòng trong ngày tăng lên. Ngay cả khi số dòng luôn bằng hai, ta vẫn còn một giả định ngầm là mọi tờ phiếu đều đến theo đúng thứ tự.</p>
+<h3 id="hai-tờ-phiếu-đổi-chỗ-cho-nhau">Hai tờ phiếu đổi chỗ cho nhau<a class="anchor ms-1" href="#hai-tờ-phiếu-đổi-chỗ-cho-nhau"><i class="fas fa-link"></i></a></h3>
+<p>Giữ nguyên 16 dòng, chỉ đổi hai giờ nộp. B ngày 5 đáng lẽ có nhãn lúc 8 giờ ngày 8, nhưng phải đối chiếu lại nên trễ 24 giờ. A ngày 6 nộp sớm một giờ, lúc 7 giờ ngày 9. Bạn đang đứng trước cửa phòng lúc 8 giờ ngày 9 như cũ.</p>
+<p>Lúc này B ngày 5 đến đúng giờ khóa sổ nên phải bỏ. A ngày 6 thì đã nằm trong sổ cả tiếng đồng hồ nên có thể lấy. Nếu chừa sáu dòng theo vị trí, bạn lại làm ngược cả hai việc.</p>
+<p><img src="/images/posts/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/hai-cua-hang.svg" alt="Hai bảng chọn dòng cho cửa hàng A và B từ ngày 1 đến 8. Cách bỏ sáu dòng giữ B ngày 5 và loại A ngày 6. Cách kiểm giờ nhận nhãn đảo lại đúng hai ô đó." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Bạn đếm thử số ô màu xanh ở mỗi bảng trước khi nhìn hai ô viền hồng. Cả hai bảng có mười ô xanh, nhưng người cầm sổ sẽ nhận được hai tập giấy khác nhau.</p>
+<p>Có cách nào chỉnh một con số <code>gap</code> để chọn đúng cả mười dòng không? Hãy dò thứ tự A ngày 5, B ngày 5, A ngày 6. Để lấy A ngày 6 bằng cách cắt đuôi danh sách, mình phải giữ luôn B ngày 5 nằm trước nó. Muốn bỏ B ngày 5, mình lại cắt mất A ngày 6. Với thứ tự sổ này, mình cần nhìn từng phiếu.</p>
+<h2 id="lọc-theo-giờ-nhận-nhãn-rồi-so-đúng-mã">Lọc theo giờ nhận nhãn rồi so đúng mã<a class="anchor ms-1" href="#lọc-theo-giờ-nhận-nhãn-rồi-so-đúng-mã"><i class="fas fa-link"></i></a></h2>
+<p>Trong đoạn tiếp theo, <code>issued</code> là thời điểm mở dự báo cũ, <code>known</code> là thời điểm có thể dùng đáp án, <code>cut</code> là lúc khóa tập học. Mình giữ dòng nếu dự báo đã được mở và nhãn đã có trước lúc khóa. Những dòng chưa nhận được kết quả mang giá trị <code>None</code> và phải ngồi chờ. Đừng điền số 0 vào những ô ấy, vì bán được đúng 0 ổ cũng là một đáp án có thật.</p>
+<p>Đầu đoạn mã, mình thử lại lịch đều để xem <code>gap</code> bằng 3 và 6 giữ những gì. Sau đó mình mới cho hai cửa hàng thay đổi giờ nộp. Cuối đoạn là một phép kiểm tra rộng hơn trên tám dòng của một tiệm, bạn có thể chạy nguyên khối sau đoạn Python phía trên.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">product</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="n">rows</span> <span class="o">=</span> <span class="p">[(</span><span class="n">d</span><span class="p">,</span> <span class="n">shop</span><span class="p">)</span> <span class="k">for</span> <span class="n">d</span> <span class="ow">in</span> <span class="n">days</span> <span class="k">for</span> <span class="n">shop</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">&#34;A&#34;</span><span class="p">,</span> <span class="s2">&#34;B&#34;</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="k">for</span> <span class="n">gap</span> <span class="ow">in</span> <span class="p">(</span><span class="mi">3</span><span class="p">,</span> <span class="mi">6</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">    <span class="n">train</span><span class="p">,</span> <span class="n">test</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="n">folds</span><span class="p">(</span><span class="n">rows</span><span class="p">,</span> <span class="n">gap</span><span class="p">,</span> <span class="n">size</span><span class="o">=</span><span class="mi">8</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="n">cut</span> <span class="o">=</span> <span class="n">at</span><span class="p">(</span><span class="n">test</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">0</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="nb">print</span><span class="p">(</span><span class="n">gap</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">train</span><span class="p">),</span> <span class="p">[</span><span class="n">r</span> <span class="k">for</span> <span class="n">r</span> <span class="ow">in</span> <span class="n">train</span> <span class="k">if</span> <span class="n">ready</span><span class="p">(</span><span class="n">r</span><span class="p">[</span><span class="mi">0</span><span class="p">])</span> <span class="o">&gt;=</span> <span class="n">cut</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl"><span class="k">def</span> <span class="nf">eligible</span><span class="p">(</span><span class="n">log</span><span class="p">,</span> <span class="n">cut</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl">    <span class="k">return</span> <span class="p">[</span><span class="n">key</span> <span class="k">for</span> <span class="n">key</span><span class="p">,</span> <span class="n">issued</span><span class="p">,</span> <span class="n">known</span> <span class="ow">in</span> <span class="n">log</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">            <span class="k">if</span> <span class="n">issued</span> <span class="o">&lt;</span> <span class="n">cut</span> <span class="ow">and</span> <span class="n">known</span> <span class="ow">is</span> <span class="ow">not</span> <span class="kc">None</span> <span class="ow">and</span> <span class="n">known</span> <span class="o">&lt;</span> <span class="n">cut</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">
+</span></span><span class="line"><span class="ln">13</span><span class="cl"><span class="n">log</span> <span class="o">=</span> <span class="p">[]</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl"><span class="k">for</span> <span class="n">d</span><span class="p">,</span> <span class="n">shop</span> <span class="ow">in</span> <span class="n">rows</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">    <span class="n">known</span> <span class="o">=</span> <span class="n">ready</span><span class="p">(</span><span class="n">d</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">shop</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="s2">&#34;B&#34;</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">        <span class="n">known</span> <span class="o">+=</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">days</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">    <span class="k">if</span> <span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="n">shop</span><span class="p">)</span> <span class="o">==</span> <span class="p">(</span><span class="mi">6</span><span class="p">,</span> <span class="s2">&#34;A&#34;</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">        <span class="n">known</span> <span class="o">-=</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="mi">1</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">    <span class="n">log</span><span class="o">.</span><span class="n">append</span><span class="p">(((</span><span class="n">d</span><span class="p">,</span> <span class="n">shop</span><span class="p">),</span> <span class="n">at</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="mi">9</span><span class="p">),</span> <span class="n">known</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">
+</span></span><span class="line"><span class="ln">22</span><span class="cl"><span class="n">valid</span> <span class="o">=</span> <span class="n">eligible</span><span class="p">(</span><span class="n">log</span><span class="p">,</span> <span class="n">at</span><span class="p">(</span><span class="mi">9</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">valid</span><span class="p">),</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">train</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">valid</span><span class="p">)),</span> <span class="nb">sorted</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">valid</span><span class="p">)</span> <span class="o">-</span> <span class="nb">set</span><span class="p">(</span><span class="n">train</span><span class="p">)))</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl"><span class="k">assert</span> <span class="n">eligible</span><span class="p">(</span><span class="n">log</span><span class="p">,</span> <span class="n">at</span><span class="p">(</span><span class="mi">9</span><span class="p">))</span> <span class="o">==</span> <span class="n">eligible</span><span class="p">(</span><span class="n">log</span><span class="p">[::</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">at</span><span class="p">(</span><span class="mi">9</span><span class="p">))[::</span><span class="o">-</span><span class="mi">1</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">
+</span></span><span class="line"><span class="ln">26</span><span class="cl"><span class="n">offsets</span> <span class="o">=</span> <span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">24</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl"><span class="n">mismatch</span> <span class="o">=</span> <span class="n">same_count</span> <span class="o">=</span> <span class="n">total</span> <span class="o">=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl"><span class="k">for</span> <span class="n">shifts</span> <span class="ow">in</span> <span class="n">product</span><span class="p">(</span><span class="n">offsets</span><span class="p">,</span> <span class="n">repeat</span><span class="o">=</span><span class="mi">8</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">    <span class="n">events</span> <span class="o">=</span> <span class="p">[(</span><span class="n">d</span><span class="p">,</span> <span class="n">at</span><span class="p">(</span><span class="n">d</span><span class="p">,</span> <span class="mi">9</span><span class="p">),</span> <span class="n">ready</span><span class="p">(</span><span class="n">d</span><span class="p">)</span> <span class="o">+</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">hours</span><span class="o">=</span><span class="n">h</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl">              <span class="k">for</span> <span class="n">d</span><span class="p">,</span> <span class="n">h</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">shifts</span><span class="p">,</span> <span class="n">start</span><span class="o">=</span><span class="mi">1</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl">    <span class="n">got</span> <span class="o">=</span> <span class="n">eligible</span><span class="p">(</span><span class="n">events</span><span class="p">,</span> <span class="n">at</span><span class="p">(</span><span class="mi">9</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl">    <span class="n">expected</span> <span class="o">=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">33</span><span class="cl">    <span class="k">if</span> <span class="n">shifts</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span> <span class="o">!=</span> <span class="mi">24</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">34</span><span class="cl">        <span class="n">expected</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">35</span><span class="cl">    <span class="k">if</span> <span class="n">shifts</span><span class="p">[</span><span class="mi">5</span><span class="p">]</span> <span class="o">==</span> <span class="o">-</span><span class="mi">1</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">36</span><span class="cl">        <span class="n">expected</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="mi">6</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">37</span><span class="cl">    <span class="k">assert</span> <span class="n">got</span> <span class="o">==</span> <span class="n">expected</span>
+</span></span><span class="line"><span class="ln">38</span><span class="cl">    <span class="n">total</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">39</span><span class="cl">    <span class="k">if</span> <span class="n">got</span> <span class="o">!=</span> <span class="p">[</span><span class="mi">1</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">3</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">]:</span>
+</span></span><span class="line"><span class="ln">40</span><span class="cl">        <span class="n">mismatch</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">41</span><span class="cl">        <span class="n">same_count</span> <span class="o">+=</span> <span class="nb">len</span><span class="p">(</span><span class="n">got</span><span class="p">)</span> <span class="o">==</span> <span class="mi">5</span>
+</span></span><span class="line"><span class="ln">42</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">total</span><span class="p">,</span> <span class="n">mismatch</span><span class="p">,</span> <span class="n">same_count</span><span class="p">)</span>
+</span></span></code></pre></div><p>Ở lần thử đầu, <code>gap=3</code> giữ 13 dòng và trong đó có ba mã chưa hợp lệ. Khi chừa sáu dòng theo lịch đều, số còn lại là 10 và không còn mã nào vi phạm. Đây là bốn dòng kết quả.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">3 13 [(6, &#39;A&#39;), (6, &#39;B&#39;), (7, &#39;A&#39;)]
+</span></span><span class="line"><span class="ln">2</span><span class="cl">6 10 []
+</span></span><span class="line"><span class="ln">3</span><span class="cl">10 [(5, &#39;B&#39;)] [(6, &#39;A&#39;)]
+</span></span><span class="line"><span class="ln">4</span><span class="cl">6561 3645 729
+</span></span></code></pre></div><p>Dòng thứ ba so sánh sau khi giờ nộp đã thay đổi. Danh sách bên trái cho biết tập cắt theo vị trí thừa mã nào. Danh sách bên phải cho biết nó thiếu mã nào. Nếu lần tới bạn viết kiểm thử cho bước chia tập, mình rất thích kiểu thông báo này. Người nhận lỗi có thể hỏi ngay cửa hàng B xem tờ phiếu ngày 5 nằm ở đâu, thay vì phải lục lại cả tháng.</p>
+<p>Trong ví dụ, mỗi cặp ngày và tiệm chỉ xuất hiện một lần nên mình dùng tập hợp để tìm phần chênh lệch. Nếu một dòng có thể được nhập hai lần, bạn cần kiểm tra tính duy nhất của mã trước. Chuyển ngay sang tập hợp sẽ làm mất dấu bản sao.</p>
+<h3 id="tự-tính-con-số-729-ở-cuối-màn-hình">Tự tính con số 729 ở cuối màn hình<a class="anchor ms-1" href="#tự-tính-con-số-729-ở-cuối-màn-hình"><i class="fas fa-link"></i></a></h3>
+<p>Mình quay lại một tiệm với tám ngày trước kỳ kiểm tra. Mỗi phiếu có ba khả năng, đến sớm một giờ, đến đúng lịch hoặc trễ 24 giờ. Cứ thêm một phiếu thì số cách sắp lịch tăng gấp ba. Sau tám phiếu ta có 6.561 lịch. Hàm <code>product</code> giúp mình duyệt hết từng lịch, kể cả những lịch mà ngoài đời người kế toán hẳn sẽ than phiền.</p>
+<p>Bạn không cần liệt kê tất cả. Bốn dòng đầu dù trễ cả ngày vẫn tới kịp. Ngày 7 và 8 dù đến sớm một giờ cũng không giúp được gì. Chỉ có dòng 5 và 6 là có thể đổi bên. Với mỗi cách hẹn giờ cho cặp này, sáu dòng kia còn ba lựa chọn mỗi dòng. Nhân sáu số 3 với nhau, bạn được 729 lịch.</p>
+<p>Muốn giữ đúng năm dòng mà khác bộ ngày 1 đến 5, bạn buộc phải đổi ngày 5 lấy ngày 6. Dòng 5 phải trễ 24 giờ, đồng thời dòng 6 phải sớm một giờ. Chỉ đúng một cách hẹn cho cặp này. Vậy 729 lịch sẽ qua được phép kiểm số lượng mà trượt phép kiểm mã.</p>
+<p>Còn số 3.645 ở giữa thì sao? Trong chín cách hẹn cho cặp ngày 5 và 6, có hai cách để dòng 5 kịp và hai cách để dòng 6 không kịp. Ghép lại được bốn cách chọn đúng bộ ngày 1 đến 5. Năm cách còn lại đều khác kết quả của việc cắt ba dòng. Mỗi cách ứng với 729 lịch, tổng cộng 3.645. Đây là số trường hợp trong bài toán đếm, mình không có cơ sở để coi nó là tỷ lệ lỗi ở một cửa hàng thực.</p>
+<h2 id="ba-câu-hỏi-trước-khi-tin-điểm-dự-báo">Ba câu hỏi trước khi tin điểm dự báo<a class="anchor ms-1" href="#ba-câu-hỏi-trước-khi-tin-điểm-dự-báo"><i class="fas fa-link"></i></a></h2>
+<p><strong>Tối qua mình có những dữ liệu nào?</strong> Nếu hệ thống sửa đè mọi nhãn khi nhận bản điều chỉnh, bạn cần giữ lịch sử phiên bản hoặc bản chụp tại từng lần học. Biết kết quả sơ bộ đã có hôm qua không cho phép lấy con số vừa điều chỉnh hôm nay rồi gắn ngược vào giờ cũ.</p>
+<p><strong>Lúc dự báo mình đã biết những gì?</strong> Nhãn đã đúng giờ vẫn chưa đủ. Nếu dùng số bán trung bình theo tiệm, cần dựng lại giá trị mà bạn có thể tính ở thời điểm của từng dòng. Mình đã thử cách <a href="/blog/2026-11-27-cua-so-thoi-gian-sqlite-dac-trung-hoc-may-log-den-muon/">tính đặc trưng từ các bản ghi đến muộn bằng SQLite</a> và một trường hợp <a href="/blog/2026-12-21-target-encoding-tranh-ro-ri-nhan-voi-scikit-learn/">rò rỉ nhãn khi dùng Target Encoding</a>. Các bước học tham số từ dữ liệu như chuẩn hóa cũng phải được huấn luyện riêng trên tập học của từng lần chia.</p>
+<p><strong>Ngày mai mình dự báo cho ai?</strong> Hai tiệm trong bài đều đã có lịch sử. Nếu lò muốn biết mô hình sẽ làm được gì cho tiệm C sắp khai trương, cần dành riêng cửa hàng chưa xuất hiện trong tập học và vẫn giữ giới hạn thời gian. Bạn có thể bắt đầu từ <a href="/blog/2026-11-05-stratified-group-split-tranh-ro-ri-du-lieu/">cách chia theo nhóm để kiểm tra trên đối tượng mới</a>.</p>
+<p>Quay lại sáng ngày 9. Bạn đã biết hôm qua bán được 18 ổ. Bạn cũng có thể mở tờ phiếu xác nhận 48 ổ của các ngày 5, 6, 7. Nếu lấy kết quả gần nhất làm dự báo, mình báo cho lò 48 ổ rồi mở cửa. Còn 57 ổ trên dòng ngày 8, xin hẹn bạn sáng ngày 11 mới cùng mở ra xem.</p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li><a href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit.html" target="_blank" rel="noopener noreferrer">scikit-learn, TimeSeriesSplit</a> giải thích đơn vị của <code>gap</code>, <code>test_size</code> và điều kiện khoảng cách đều giữa các mẫu để so các kỳ cùng độ dài.</li>
+<li><a href="https://scikit-learn.org/stable/modules/cross_validation.html" target="_blank" rel="noopener noreferrer">scikit-learn, Cross-validation</a> trình bày cách đánh giá theo thứ tự thời gian.</li>
+<li><a href="https://scikit-learn.org/stable/auto_examples/applications/plot_time_series_lagged_features.html" target="_blank" rel="noopener noreferrer">scikit-learn, Lagged features for time series forecasting</a> minh họa việc quy đổi số giờ thành số mẫu trên dữ liệu thuê xe.</li>
+<li><a href="https://scikit-learn.org/stable/common_pitfalls.html" target="_blank" rel="noopener noreferrer">scikit-learn, Common pitfalls</a> hướng dẫn tách tập trước khi học các bước tiền xử lý.</li>
+<li><a href="https://docs.python.org/3.12/library/datetime.html" target="_blank" rel="noopener noreferrer">Python 3.12, datetime</a> mô tả phép cộng ngày và giờ bằng <code>timedelta</code>.</li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/">Đã bật shuffle, vì sao batch đầu vẫn chỉ có một nhãn? Thử buffer_size bằng Python
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/">Đã bật shuffle, vì sao batch đầu vẫn chỉ có một nhãn? Thử buffer_size bằng Python
+</a>
+          <span class="float-end post-date">27/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/">Vì sao NOT IN trả về rỗng khi có NULL? Thử NOT EXISTS trong SQLite
+</a>
+          <span class="float-end post-date">26/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/">Cohen’s kappa âm dù trùng 90% nhãn? Đo độ đồng thuận bằng Python
+</a>
+          <span class="float-end post-date">25/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-24-tinh-co-mau-phat-hien-loi-hiem-bang-python/">Cần kiểm bao nhiêu ảnh để phát hiện lỗi gắn nhãn hiếm? Tính cỡ mẫu bằng Python
+</a>
+          <span class="float-end post-date">24/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-23-prometheus-rate-truoc-sum-khi-bo-dem-reset/">Vì sao Prometheus cần tính rate trước sum khi bộ đếm reset?
+</a>
+          <span class="float-end post-date">23/12/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/">Chọn gap trong TimeSeriesSplit thế nào để tránh rò rỉ nhãn khi dự báo?
+</a>
+      </li><li>
+        <a href="/blog/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/">Đã bật shuffle, vì sao batch đầu vẫn chỉ có một nhãn? Thử buffer_size bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/">Vì sao NOT IN trả về rỗng khi có NULL? Thử NOT EXISTS trong SQLite
+</a>
+      </li><li>
+        <a href="/blog/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/">Cohen’s kappa âm dù trùng 90% nhãn? Đo độ đồng thuận bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-24-tinh-co-mau-phat-hien-loi-hiem-bang-python/">Cần kiểm bao nhiêu ảnh để phát hiện lỗi gắn nhãn hiếm? Tính cỡ mẫu bằng Python
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">62</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine-Learning">
+            Machine-Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge rounded post-taxonomy" title="Data-Engineering">
+            Data-Engineering<span class="badge badge-sm text-white bg-accent ms-1">36</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="LLM">
+            LLM<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
