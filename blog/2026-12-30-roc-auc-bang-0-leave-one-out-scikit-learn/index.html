@@ -1,0 +1,660 @@
+<!doctype html><html lang="vi" data-palette="brown"
+  >
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Vì sao ROC AUC bằng 0 khi gộp dự đoán Leave-One-Out trong scikit-learn? - Phạm Duy Tùng</title>
+    <meta name="a.validate.02" content="1QZXZ8oi7g57H-GxBrBPkTYBydwii-Ic9iJu" /><meta name="color-scheme" content="light dark"><link rel="apple-touch-icon" href="https://www.phamduytung.com/images/icons/icon-180x180.png" sizes="180x180">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-32x32.png" sizes="32x32" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/icon-16x16.png" sizes="16x16" type="image/png">
+<link rel="icon" href="https://www.phamduytung.com/images/icons/favicon.ico">
+<link rel="manifest" href="https://www.phamduytung.com/manifest.json">
+
+<meta name="description" content="Gộp dự đoán Leave-One-Out có thể khiến ROC AUC bằng 0 dù mô hình chỉ đếm nhãn. Dùng tám viên bi và Python để kiểm tra từng cặp điểm trong scikit-learn." /><meta name="robots" content="index, follow, max-image-preview:large"><meta property="og:title" content="Vì sao ROC AUC bằng 0 khi gộp dự đoán Leave-One-Out trong scikit-learn?">
+<meta property="og:description" content="Gộp dự đoán Leave-One-Out có thể khiến ROC AUC bằng 0 dù mô hình chỉ đếm nhãn. Dùng tám viên bi và Python để kiểm tra từng cặp điểm trong scikit-learn.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://www.phamduytung.com/blog/2026-12-30-roc-auc-bang-0-leave-one-out-scikit-learn/">
+<meta property="og:site_name" content="Phạm Duy Tùng Machine Learning Blog">
+<meta property="og:locale" content="vi_VN">
+<meta property="og:image" content="https://www.phamduytung.com/site-images/posts/2026-12-30-roc-auc-bang-0-leave-one-out-scikit-learn/cover-v1-1200_hu_cbac79643b85e4a7.webp" data-image-budget="100000"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="675"><meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Vì sao ROC AUC bằng 0 khi gộp dự đoán Leave-One-Out trong scikit-learn?">
+<meta name="twitter:description" content="Gộp dự đoán Leave-One-Out có thể khiến ROC AUC bằng 0 dù mô hình chỉ đếm nhãn. Dùng tám viên bi và Python để kiểm tra từng cặp điểm trong scikit-learn.">
+<meta name="twitter:image" content="https://www.phamduytung.com/site-images/posts/2026-12-30-roc-auc-bang-0-leave-one-out-scikit-learn/cover-v1-1200_hu_cbac79643b85e4a7.webp" data-image-budget="100000"><meta property="article:published_time" content="2026-12-30T08:15:00&#43;07:00"><meta property="article:modified_time" content="2026-12-30T08:15:00&#43;07:00"><meta property="article:section" content="blog"><meta property="article:tag" content="python"><meta property="article:tag" content="data engineering"><link rel="stylesheet" href="https://www.phamduytung.com/css/main.min.c36d0a184aec23bd9397cac8356c80effea4e9c991fbee391b527aae3121b411.css" integrity="sha256-w20KGErsI72Tl8rINWyA7/6k6cmR&#43;&#43;45G1J6rjEhtBE=" crossorigin="anonymous"><link rel="stylesheet" href="https://www.phamduytung.com/css/katex.min.4d6aa053ca8a5675016fa2c9c48ee5359bfaafb8295184458af9d64abce84c47.css" integrity="sha256-TWqgU8qKVnUBb6LJxI7lNZv6r7gpUYRFivnWSrzoTEc=" crossorigin="anonymous">
+<link rel="stylesheet" href="https://www.phamduytung.com/css/viewer.min.3d228794bcedbbfa0412beb8fbc1ec6973202945e42af7004f742a4d7bd620ab.css" integrity="sha256-PSKHlLztu/oEEr64&#43;8HsaXMgKUXkKvcAT3QqTXvWIKs=" crossorigin="anonymous"><link id="pearl-dark" rel="stylesheet" media="(prefers-color-scheme: dark)" href="/css/pearl-dark.min.bcc9bb7d01db485ba7b87dafb69391d7413ab31e8f1cb290bffc03f3c8eff741.css" integrity="sha256-vMm7fQHbSFunuH2vtpOR10E6sx6PHLKQv/wD88jv90E=">
+<link rel="canonical" href="https://www.phamduytung.com/blog/2026-12-30-roc-auc-bang-0-leave-one-out-scikit-learn/">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#141525" media="(prefers-color-scheme: dark)"><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@id":"https://www.phamduytung.com/blog/2026-12-30-roc-auc-bang-0-leave-one-out-scikit-learn/#article","@type":"BlogPosting","author":[{"@type":"Person","name":"Phạm Duy Tùng","sameAs":["https://github.com/AlexBlack2202","https://www.linkedin.com/in/tung-pham-duy/"],"url":"https://www.phamduytung.com/about/"}],"dateModified":"2026-12-30T08:15:00+07:00","datePublished":"2026-12-30T08:15:00+07:00","description":"Gộp dự đoán Leave-One-Out có thể khiến ROC AUC bằng 0 dù mô hình chỉ đếm nhãn. Dùng tám viên bi và Python để kiểm tra từng cặp điểm trong scikit-learn.","headline":"Vì sao ROC AUC bằng 0 khi gộp dự đoán Leave-One-Out trong scikit-learn?","image":["https://www.phamduytung.com/site-images/posts/2026-12-30-roc-auc-bang-0-leave-one-out-scikit-learn/cover-v1-1200_hu_cbac79643b85e4a7.webp"],"inLanguage":"vi","keywords":"python, data engineering","mainEntityOfPage":{"@id":"https://www.phamduytung.com/blog/2026-12-30-roc-auc-bang-0-leave-one-out-scikit-learn/","@type":"WebPage"},"publisher":{"@type":"Organization","logo":{"@type":"ImageObject","url":"https://www.phamduytung.com/site-images/brand-mark-flaming-book-red_hu_45318b168da512af.webp"},"name":"Phạm Duy Tùng Machine Learning Blog","url":"https://www.phamduytung.com/"},"url":"https://www.phamduytung.com/blog/2026-12-30-roc-auc-bang-0-leave-one-out-scikit-learn/","wordCount":4231},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","item":"https://www.phamduytung.com/","name":"Trang chủ","position":1},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/","name":"Blogs","position":2},{"@type":"ListItem","item":"https://www.phamduytung.com/blog/2026-12-30-roc-auc-bang-0-leave-one-out-scikit-learn/","name":"Vì sao ROC AUC bằng 0 khi gộp dự đoán Leave-One-Out trong scikit-learn?","position":3}]}]}</script></head>
+  <body><script>(()=>{const s=document.getElementById("pearl-dark"),a=s.media,t="pearl-appearance",o=document.querySelectorAll('meta[name="theme-color"]'),i=Array.from(o,e=>e.media);let e="auto";function n(t){e=["light","dark"].includes(t)?t:"auto",s.media=e==="auto"?a:e==="dark"?"all":"not all",o.forEach((t,n)=>{t.media=e==="auto"?i[n]:i[n].includes(e)?"all":"not all"});const n=document.getElementById("appearance");n&&(n.value=e)}try{n(localStorage.getItem(t))}catch{}document.addEventListener("DOMContentLoaded",()=>{const s=document.getElementById("appearance");if(!s)return;s.value=e,s.addEventListener("change",()=>{n(s.value);try{e==="auto"?localStorage.removeItem(t):localStorage.setItem(t,e)}catch{}})}),window.addEventListener("storage",e=>{(e.key===t||e.key===null)&&n(e.newValue)})})();try{const e=localStorage.getItem("hbs-palette");e&&document.documentElement.setAttribute("data-palette",e);const n=new Map([["-2","xs"],["-1","sm"],["1","lg"],["2","xl"]]),t=n.get(localStorage.getItem("hbs-font-size"));t&&document.body.classList.add("font-size-"+t)}catch{}</script><header><nav class="navbar top-app-bar top-app-bar-expand-lg fixed-top">
+  <div class="container pearl-navbar__inner">
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
+      aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Mở menu">
+      <i class="fas fa-bars"></i>
+    </button>
+
+    <a class="navbar-brand pearl-brand flex-grow-1 flex-lg-grow-0" href="https://www.phamduytung.com/">
+      <span class="pearl-brand__mark" aria-hidden="true">
+        <img src="/site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp" alt="" data-image-budget="100000" srcset="/site-images/brand-mark-flaming-book-red_hu_bbc58893f5ad658b.webp 42w, /site-images/brand-mark-flaming-book-red_hu_57a35d93ebdc8b9c.webp 84w" sizes="42px" width="42" height="42"
+  loading="eager" decoding="async">
+
+      </span>
+      <span class="pearl-brand__copy">
+        <strong>Phạm Duy Tùng</strong>
+        <small>AI · DATA · SYSTEMS</small>
+      </span>
+    </a>
+
+    <div class="offcanvas offcanvas-bottom surface" tabindex="-1" id="offcanvasSocialShare" aria-labelledby="offcanvasSocialShare">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Share</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body">
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Twitter Share Button"
+      target="_blank" href="https://twitter.com/intent/tweet?title=V%c3%ac%20sao%20ROC%20AUC%20b%e1%ba%b1ng%200%20khi%20g%e1%bb%99p%20d%e1%bb%b1%20%c4%91o%c3%a1n%20Leave-One-Out%20trong%20scikit-learn%3f&url=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-30-roc-auc-bang-0-leave-one-out-scikit-learn%2f">
+      <i class="fab fa-fw fa-twitter"></i> Twitter
+    </a>
+    <a class="btn btn-sm btn-outline-primary social-share-button" rel="noopener noreferrer" aria-label="Facebook Share Button"
+      target="_blank" href="https://www.facebook.com/sharer/sharer.php?u=https%3a%2f%2fwww.phamduytung.com%2fblog%2f2026-12-30-roc-auc-bang-0-leave-one-out-scikit-learn%2f">
+      <i class="fab fa-fw fa-facebook-f"></i> Facebook
+    </a>
+  </div>
+</div>
+    <button class="navbar-settings" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSettings"
+  aria-controls="offcanvasSettings" aria-label="Toggle settings">
+  <i class="fas fa-ellipsis-v"></i>
+</button>
+
+<div class="offcanvas offcanvas-end surface h-100" tabindex="-1" id="offcanvasSettings" aria-labelledby="offcanvasSettings">
+  <div class="offcanvas-header">
+    <h3 class="offcanvas-title">Cài đặt</h3>
+    <button type="button" class="btn btn-sm btn-outline-primary" data-bs-dismiss="offcanvas" aria-label="Close">
+      <i class="fas fa-times"></i>
+    </button>
+  </div>
+  <div class="offcanvas-body d-flex flex-column"><section class="setting d-flex align-items-center justify-content-between gap-2">
+  <label for="appearance"><i class="fas fa-fw fa-adjust" aria-hidden="true"></i> Giao diện</label>
+  <select id="appearance" class="form-select w-auto">
+    <option value="auto" selected>Auto (theo hệ thống)</option>
+    <option value="light">Sáng</option>
+    <option value="dark">Tối</option>
+  </select>
+</section>
+
+
+
+<section class="setting">
+  <form class="font-size-switcher-form row">
+    <div class="col-auto">
+      <label for="fontSize" class="form-label"><i class="fas fa-fw fa-font"></i> Cỡ chữ</label>
+    </div>
+    <div class="col-auto ms-auto">
+      <input type="range" class="form-range" min="-2" max="2" id="fontSize">
+    </div>
+  </form>
+</section>
+
+
+
+<section class="setting actions d-flex justify-content-around mt-auto overflow-auto">
+  <a role="button" class="action action-go-back" href="javascript: window.history.back();">
+    <span class="action-icon"><i class="fas fa-2x fa-arrow-left"></i></span> Quay lại
+  </a>
+  <a role="button" class="action action-reload-page">
+    <span class="action-icon"><i class="fas fa-2x fa-redo-alt"></i></span> Tải lại
+  </a>
+  <a role="button" class="action action-copy-url">
+    <span class="action-icon"><i class="fas fa-2x fa-link"></i></span> Sao chép URL
+  </a><a class="action action-social-share" type="button" data-bs-toggle="offcanvas" data-bs-target="#offcanvasSocialShare"
+    aria-controls="offcanvasSocialShare" aria-label="Toggle social share">
+    <span class="action-icon"><i class="fas fa-2x fa-share-alt"></i></span> Chia sẻ
+  </a></section>
+
+</div>
+</div>
+
+    <div class="collapse navbar-collapse" tabindex="-1" id="navbarSupportedContent" aria-labelledby="navbarSupportedContent">
+      <form class="search-bar my-1" action="https://www.phamduytung.com/search">
+  <div class="input-group input-group-sm">
+    <span class="btn btn-search disabled position-absolute left-0"><i class="fas fa-fw fa-search"></i></span>
+    <input class="form-control rounded-pill" name="q" type="search" aria-label="Search">
+  </div>
+</form>
+      <ul class="navbar-nav ms-auto"><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/chu-de/">
+            <i class="fas fa-fw fa-list-alt" aria-hidden="true"></i>Chủ đề
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/series/">
+            <i class="fas fa-fw fa-columns" aria-hidden="true"></i>Courses
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tools/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Tools
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/categories/">
+            <i class="fas fa-fw fa-folder" aria-hidden="true"></i>Categories
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/archives/">
+            <i class="fas fa-fw fa-file-archive" aria-hidden="true"></i>Archives
+          </a>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/tags/">
+            <i class="fas fa-fw fa-tags" aria-hidden="true"></i>Tags
+          </a>
+        </li><li class="nav-item dropdown">
+          <a class="nav-link" id="navbarDropdownSupport" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+            <i class="fas fa-fw fa-comments"></i>Community
+          </a>
+          <ul class="dropdown-menu" aria-labelledby="navbarDropdownSupport"><li>
+              <a class="dropdown-item"
+                href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer">
+                Facebook Group
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer">
+                GitHub
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/contact/">
+                Contact
+              </a>
+            </li><li><hr class="dropdown-divider"></li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/faq/">
+                Câu hỏi thường gặp
+              </a>
+            </li><li>
+              <a class="dropdown-item"
+                href="https://www.phamduytung.com/about/">
+                Giới thiệu tác giả
+              </a>
+            </li></ul>
+        </li><li class="nav-item">
+          <a class="nav-link" href="https://www.phamduytung.com/xem-truyen/">
+            <i class="fas fa-fw fa-book-open"></i>Xem truyện
+          </a>
+        </li></ul>
+    </div>
+  </div>
+</nav>
+</header>
+<div class="pearl-ad-rails">
+  <div class="pearl-ad-rail" data-side="left"></div>
+  <div class="pearl-ad-rail" data-side="right"></div>
+</div><main role="main" class="container" style="line-height:1.7em">
+      <div class="row content">
+<div class="col-lg-9 col-md-8">
+  <div class="container"><nav class="row card component" aria-label="breadcrumb">
+  <div class="card-body">
+    <ol class="breadcrumb "><li class="breadcrumb-item"><a href="https://www.phamduytung.com/">Trang chủ</a></li><li class="breadcrumb-item"><a href="https://www.phamduytung.com/blog/">Blogs</a></li><li class="breadcrumb-item active">Vì sao ROC AUC bằng 0 khi gộp dự đoán Leave-One-Out trong scikit-learn?</li></ol>
+  </div>
+</nav>
+<div class="post-panel-wrapper">
+  <div class="d-flex flex-column component rounded post-panel">
+
+    <a class="action action-panel-toggler" role="button" title="Panel toggler">
+      <i class="fas fa-fw fa-chevron-circle-down"></i>
+    </a>
+    <a id="sidebarToggler" class="action d-none d-lg-block" role="button" title="Sidebar toggler">
+  <i class="fas fa-fw fa-expand-alt" data-fa-transform="rotate-45"></i>
+</a>
+
+
+
+
+
+    <a class="action" href="#post-comments" role="button" aria-label="Comments" title="Comments">
+  <i class="fas fa-fw fa-comments"></i>
+</a>
+    <a class="action" href="#postTOC" aria-controls="Table of contents" role="button" title="Table of contents">
+  <i class="fas fa-fw fa-list-alt"></i>
+</a>
+
+  </div>
+</div>
+<article class="row card component mb-4 post">
+  <div class="card-header"><div class="bgcover">
+      <img src="/site-images/posts/2026-12-30-roc-auc-bang-0-leave-one-out-scikit-learn/cover-v1-1200_hu_cbac79643b85e4a7.webp" alt="Vì sao ROC AUC bằng 0 khi gộp dự đoán Leave-One-Out trong scikit-learn?" data-image-budget="100000" class="pearl-cover-image" srcset="/site-images/posts/2026-12-30-roc-auc-bang-0-leave-one-out-scikit-learn/cover-v1-1200_hu_6621a90c6c9372bb.webp 480w, /site-images/posts/2026-12-30-roc-auc-bang-0-leave-one-out-scikit-learn/cover-v1-1200_hu_677f460d2313246.webp 768w, /site-images/posts/2026-12-30-roc-auc-bang-0-leave-one-out-scikit-learn/cover-v1-1200_hu_cbac79643b85e4a7.webp 1200w" sizes="(min-width: 1200px) 960px, (min-width: 768px) 70vw, 100vw" width="1200" height="675"
+  loading="eager" decoding="async" fetchpriority="high">
+
+      <div class="bgtrans">
+        <h1>Vì sao ROC AUC bằng 0 khi gộp dự đoán Leave-One-Out trong scikit-learn?
+</h1>
+      </div>
+    </div>
+  </div>
+  <div class="card-body"><div class="post-byline">
+  <i class="fas fa-fw fa-user"></i>
+  <span>Tác giả:</span>
+  <a href="https://www.phamduytung.com/about/" rel="author">Phạm Duy Tùng</a>
+</div><div class="post-meta">
+  <span class="post-date" title="tạo ngày 2026-12-30 08:15:00 &#43;0700 &#43;07.">
+    30/12/2026
+  </span><span class="post-reading-time">
+    20 phút đọc
+  </span><span class="post-taxonomies"><a href="https://www.phamduytung.com/tags/python/" class="badge post-taxonomy">python</a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge post-taxonomy">data-engineering</a></span>
+</div>
+<div class="post-content mb-3"><p>Bạn bỏ bốn viên bi hồng và bốn viên bi xanh vào một cái bát. Mình nhắm mắt, lấy ra một viên, giấu trong tay. Bạn nhìn vào bát, thấy còn ba viên hồng và bốn viên xanh. Đố bạn mình đang cầm viên màu gì?</p>
+<p>Chắc bạn đã có đáp án trước cả khi mình kịp nắm chặt tay. Bây giờ mình thuê một bạn máy tính chơi cùng. Bạn ấy chỉ biết mỗi việc đếm tỷ lệ bi hồng trong bát. Còn ba viên hồng trên bảy viên, bạn ấy ghi cho viên đang giấu số điểm 3/7. Còn bốn viên hồng, bạn ấy ghi 4/7. Điểm càng cao thì bạn ấy càng nghiêng về màu hồng.</p>
+<p>Chơi đủ tám lượt, mỗi viên được giấu đúng một lần. Máy xếp <strong>cả bốn viên hồng xuống dưới cả bốn viên xanh</strong>. ROC AUC bằng 0. Mình bèn nghĩ ra cách kiếm ngay một mô hình hoàn hảo. Cứ đảo ngược bảng xếp hạng là được ROC AUC bằng 1.</p>
+<p>Bạn thử mang tới hai viên bi mới, lần này để nguyên tám viên cũ trong bát. Mẹo vừa rồi còn dùng được không?</p>
+<p>Đó là điều mình muốn kiểm tra với <code>LeaveOneOut</code> và <code>cross_val_predict</code> trong scikit-learn. <strong>Mỗi điểm được tính trên một tập học khác nhau. Khi gộp điểm, mình đem hai con số do hai mô hình khác nhau tạo ra để quyết định xem viên nào nên đứng trước.</strong> Với quy tắc đếm tỷ lệ, chỉ riêng việc lấy một viên ra đã đủ đảo chiều toàn bộ thứ hạng.</p>
+<div class="toc">
+    <nav id="TableOfContents">
+  <ul>
+    <li>
+      <ul>
+        <li><a href="#ghi-điểm-cho-viên-nằm-trong-tay">Ghi điểm cho viên nằm trong tay</a>
+          <ul>
+            <li><a href="#nếu-bát-có-nhiều-bi-xanh-hơn-thì-sao">Nếu bát có nhiều bi xanh hơn thì sao?</a></li>
+          </ul>
+        </li>
+        <li><a href="#điểm-lệch-có-một-viên-sao-auc-rơi-hẳn-về-0">Điểm lệch có một viên, sao AUC rơi hẳn về 0?</a></li>
+        <li><a href="#chạy-tám-lượt-bằng-scikit-learn">Chạy tám lượt bằng scikit-learn</a>
+          <ul>
+            <li><a href="#mô-hình-nào-sẽ-làm-việc-sáng-mai">Mô hình nào sẽ làm việc sáng mai?</a></li>
+          </ul>
+        </li>
+        <li><a href="#nếu-mỗi-lần-kiểm-tra-có-đủ-hai-màu-thì-sao">Nếu mỗi lần kiểm tra có đủ hai màu thì sao?</a>
+          <ul>
+            <li><a href="#hai-lần-đều-được-05-gộp-lại-được-025">Hai lần đều được 0,5, gộp lại được 0,25</a></li>
+          </ul>
+        </li>
+        <li><a href="#có-phải-mình-đã-cố-tình-chọn-một-ngăn-quá-xấu">Có phải mình đã cố tình chọn một ngăn quá xấu?</a></li>
+        <li><a href="#muốn-so-một-cặp-thử-giấu-luôn-cả-cặp">Muốn so một cặp, thử giấu luôn cả cặp</a></li>
+        <li><a href="#khi-nhận-một-tệp-dự-đoán-mình-sẽ-kiểm-tra-gì">Khi nhận một tệp dự đoán, mình sẽ kiểm tra gì?</a></li>
+        <li><a href="#tham-khảo">Tham khảo</a></li>
+      </ul>
+    </li>
+  </ul>
+</nav>
+  </div>
+<h2 id="ghi-điểm-cho-viên-nằm-trong-tay">Ghi điểm cho viên nằm trong tay<a class="anchor ms-1" href="#ghi-điểm-cho-viên-nằm-trong-tay"><i class="fas fa-link"></i></a></h2>
+<p>Bạn lấy bút đánh dấu bốn viên hồng là H1, H2, H3, H4 và bốn viên xanh là X1, X2, X3, X4. Chữ trên viên bi để hai đứa mình đối chiếu sổ cuối buổi. Máy không được đọc chữ, nhìn màu hay cân thử viên bi đang giấu.</p>
+<p>Trong bài toán phân loại hai lớp, mình quy ước hồng mang nhãn 1, gọi là lớp dương. Xanh mang nhãn 0, gọi là lớp âm. Mỗi khi mình giấu một viên, máy học từ bảy viên còn trong bát. Việc học kết thúc ngay khi nó tính xong tỷ lệ nhãn 1. Sau đó đưa cho nó bao nhiêu viên cần đoán đi nữa, nó cũng phát cho mỗi viên đúng con số vừa tính.</p>
+<p>Quy tắc này có sẵn trong scikit-learn với tên <code>DummyClassifier(strategy=&quot;prior&quot;)</code>. Mình lấy cột xác suất của lớp 1 từ <code>predict_proba</code>. Một mô hình đơn giản đến vậy rất tiện để kiểm tra chương trình đánh giá. Bạn biết chính xác nó được nhìn gì và tự tính lại được từng điểm mà không cần chờ máy chạy.</p>
+<p>Bây giờ bạn giấu H1. Mình đếm H2, H3, H4, được ba viên hồng. Chia cho bảy, mình ghi 0,4286 sau khi làm tròn. Bạn trả H1 vào bát rồi giấu X1. Lần này H1 vẫn còn đó cùng ba bạn kia, nên mình ghi 0,5714 cho X1.</p>
+<p><img src="/images/posts/2026-12-30-roc-auc-bang-0-leave-one-out-scikit-learn/giau-mot-vien.svg" alt="Khi giấu H1, trong bát còn ba viên hồng và bốn viên xanh. Khi giấu X1, bát còn bốn viên hồng và ba viên xanh. Điểm của hai viên lần lượt là 3/7 và 4/7." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Hãy đếm các viên hồng <strong>bên phải</strong> vạch dọc, rồi nhìn xem điểm vừa đếm được lại ghi cho ai ở bên trái.</p>
+<p>Đổi H1 thành H2 có làm điểm thay đổi không? H1 được trả lại, H2 được lấy ra. Mình vẫn đếm đúng ba viên hồng. Thế là mình điền được cả bốn dòng hồng cùng lúc. Bốn dòng xanh cũng vậy.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Viên giấu</th>
+					<th style="text-align: right">Số viên hồng còn lại</th>
+					<th style="text-align: right">Số viên xanh còn lại</th>
+					<th style="text-align: right">Điểm cho viên giấu</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>H1, H2, H3 hoặc H4</td>
+					<td style="text-align: right">3</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">3/7</td>
+			</tr>
+			<tr>
+					<td>X1, X2, X3 hoặc X4</td>
+					<td style="text-align: right">4</td>
+					<td style="text-align: right">3</td>
+					<td style="text-align: right">4/7</td>
+			</tr>
+	</tbody>
+</table>
+<h3 id="nếu-bát-có-nhiều-bi-xanh-hơn-thì-sao">Nếu bát có nhiều bi xanh hơn thì sao?<a class="anchor ms-1" href="#nếu-bát-có-nhiều-bi-xanh-hơn-thì-sao"><i class="fas fa-link"></i></a></h3>
+<p>Thử thay H3 và H4 bằng hai viên xanh. Giấu một viên hồng, bạn chỉ còn một viên hồng trong bát. Giấu một viên xanh, cả hai viên hồng vẫn ở đó. Hai mức điểm chuyển thành 1/7 và 2/7. Dù hai mức đều thấp hơn một nửa, viên xanh vẫn thắng mỗi lần đem ra so.</p>
+<p>Nhìn lại hình, có một chi tiết không đổi. Mẫu số ở cả hai lượt luôn bằng tổng số viên ban đầu trừ một. Tử số chỉ giảm một khi chính viên bị lấy ra là hồng. Gọi tổng số viên là <code>n</code>, số viên hồng ban đầu là <code>m</code> và nhãn thật của viên thứ <code>i</code> là <code>y_i</code>. Điểm dành cho viên ấy là</p>
+$$
+s_i=\frac{m-y_i}{n-1}.
+$$<p>Đây là cách người chấm viết lại điều mình quan sát được khi đã mở tay xem đáp án. Máy chỉ đếm những viên còn lại. Nó chẳng cần biết tổng số viên hồng ban đầu hay đọc trộm nhãn của viên đang giấu để làm phép trừ.</p>
+<p>Thay 8 và 4 vào, viên có nhãn 1 nhận ba phần bảy, viên có nhãn 0 nhận bốn phần bảy. Nếu thêm nhiều bi vào bát, khoảng cách giữa hai mức điểm nhỏ dần vì chỉ hơn kém nhau một viên trên một mẫu số ngày càng lớn. Chừng nào hai số còn phân biệt được, thứ tự vẫn ngược. Mình giả sử có ít nhất hai viên mỗi màu để lần học nào cũng có đủ hai lớp.</p>
+<h2 id="điểm-lệch-có-một-viên-sao-auc-rơi-hẳn-về-0">Điểm lệch có một viên, sao AUC rơi hẳn về 0?<a class="anchor ms-1" href="#điểm-lệch-có-một-viên-sao-auc-rơi-hẳn-về-0"><i class="fas fa-link"></i></a></h2>
+<p>Bạn viết H1 lên đầu một hàng, rồi đặt lần lượt X1 đến X4 cạnh nó. Có lần nào H1 nhận điểm cao hơn viên xanh đang đứng cạnh không? Ba phần bảy luôn nhỏ hơn bốn phần bảy, vậy H1 thua cả bốn lần. H2, H3, H4 cũng mỗi viên thua bốn lần. Tổng cộng 16 lần thua.</p>
+<p>Đây là cách tính ROC AUC bằng tay cho bài toán hai lớp, không gán trọng số mẫu và xét toàn bộ đường ROC. Bạn chọn đều một viên hồng và một viên xanh. Nếu điểm của viên hồng cao hơn, mình ghi một điểm cho cặp đó. Nếu thấp hơn, mình ghi 0. Nếu hai viên bằng điểm thì chia đôi công, ghi nửa điểm. Lấy trung bình trên tất cả các cặp là ra AUC.</p>
+<p>Tên đầy đủ của AUC nói đến diện tích dưới đường cong. Ta có thể nối cách đếm vừa rồi với hình dung về diện tích bằng một thao tác nhỏ. Hãy xếp tám viên theo điểm giảm dần rồi hạ dần ngưỡng nhận màu hồng. Mỗi khi nhận thêm một viên hồng thật, tỷ lệ tìm được bi hồng tăng một phần tư. Mỗi khi nhận nhầm một viên xanh, tỷ lệ báo nhầm tăng một phần tư.</p>
+<p>Trên đường ROC, tỷ lệ báo nhầm nằm ngang, tỷ lệ tìm được bi hồng nằm dọc. Lúc đi ngang qua một viên xanh, độ cao hiện tại cho biết có bao nhiêu phần trong bốn viên hồng đã đứng trước nó. Nếu đã có ba viên hồng, đoạn ngang đó đóng góp ba ô nhỏ trên tổng số 16 ô của hình vuông đơn vị. Ba ô ấy tương ứng đúng ba cặp thắng trước viên xanh vừa xét.</p>
+<p>Ở bát bi của mình, cả bốn viên xanh đi qua trước khi gặp viên hồng đầu tiên. Đường đi ngang sát đáy rồi mới dựng lên ở mép phải. Phần diện tích bên dưới bằng 0. Với một nhóm đồng điểm có cả hai màu, nối thẳng hai đầu bước nhảy trên đường ROC sẽ chia đôi phần hình chữ nhật của nhóm ấy. Đó là phần nửa điểm cho các cặp hòa mà lát nữa bạn sẽ gặp rất nhiều.</p>
+<p>Khoảng cách 0,1429 hay 0,0001 giữa hai điểm không làm thay đổi bên thắng. Nếu làm tròn đến mức hai điểm bằng nhau, kết quả mới đổi. Bởi vậy mình giữ nguyên số máy trả về cho tới khi tính xong. Trong bài <a href="/blog/2026-12-01-average-precision-khi-diem-du-doan-dong-hang/">tính Average Precision khi nhiều dự đoán đồng hạng</a>, mình cũng thử xem chuyện gì xảy ra khi chỉ giữ lại cột điểm đã làm tròn.</p>
+<h2 id="chạy-tám-lượt-bằng-scikit-learn">Chạy tám lượt bằng scikit-learn<a class="anchor ms-1" href="#chạy-tám-lượt-bằng-scikit-learn"><i class="fas fa-link"></i></a></h2>
+<p>Trong kiểm định chéo, mỗi lượt chia dữ liệu thành phần học và phần dành để kiểm tra. Người ta thường gọi một phần kiểm tra như vậy là một <em>fold</em>. Với <code>LeaveOneOut</code>, mỗi lượt chỉ dành đúng một mẫu để kiểm tra. Mình sẽ có tám lần huấn luyện và tám điểm, mỗi mẫu nhận điểm đúng một lần từ mô hình chưa học trên chính mẫu ấy. Đó là ý nghĩa của cụm <em>out-of-fold prediction</em>, thường viết tắt là OOF.</p>
+<p>Hàm <code>cross_val_predict</code> giúp mình đặt từng điểm trở về đúng dòng của mẫu ban đầu. Bạn có thể tưởng tượng có tám người thay nhau giữ bát, mỗi người điền vào một ô trên cùng tờ giấy. Đọc xong tờ giấy, mình không còn thấy ai đã viết ô nào trừ khi lưu thêm thông tin của lần chia.</p>
+<p>Mình chạy ví dụ với Python 3.12.13, NumPy 2.5.5 và scikit-learn 1.10.0. Dữ liệu đầu vào <code>X</code> có tám dòng, mỗi dòng chỉ chứa số 0. Dù bạn quên che màn hình, máy cũng chẳng tìm ra được dấu hiệu nào từ cột này. Nhãn <code>y</code> xếp bốn viên hồng trước rồi đến bốn viên xanh. Không có bước bốc ngẫu nhiên.</p>
+<p>Trong hàm <code>pairs</code>, mình dựng một bảng bốn hàng, bốn cột. Mỗi hàng lấy điểm một viên hồng trừ lần lượt điểm bốn viên xanh. Bạn nhìn dấu của kết quả là đọc được thắng, hòa hay thua. Dòng có <code>None</code> trong chỉ số NumPy dùng để dựng thêm một chiều, giúp bốn điểm hồng nằm dọc trong phép trừ.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">import</span> <span class="nn">numpy</span> <span class="k">as</span> <span class="nn">np</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">sklearn.dummy</span> <span class="kn">import</span> <span class="n">DummyClassifier</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl"><span class="kn">from</span> <span class="nn">sklearn.metrics</span> <span class="kn">import</span> <span class="n">roc_auc_score</span>
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="kn">from</span> <span class="nn">sklearn.model_selection</span> <span class="kn">import</span> <span class="n">LeaveOneOut</span><span class="p">,</span> <span class="n">StratifiedKFold</span><span class="p">,</span> <span class="n">cross_val_predict</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl"><span class="n">X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">8</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl"><span class="n">y</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">([</span><span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">0</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl"><span class="n">model</span> <span class="o">=</span> <span class="n">DummyClassifier</span><span class="p">(</span><span class="n">strategy</span><span class="o">=</span><span class="s2">&#34;prior&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl">
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="k">def</span> <span class="nf">scores</span><span class="p">(</span><span class="n">cv</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">    <span class="n">p</span> <span class="o">=</span> <span class="n">cross_val_predict</span><span class="p">(</span><span class="n">model</span><span class="p">,</span> <span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">cv</span><span class="o">=</span><span class="n">cv</span><span class="p">,</span> <span class="n">method</span><span class="o">=</span><span class="s2">&#34;predict_proba&#34;</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">    <span class="k">return</span> <span class="n">p</span><span class="p">[:,</span> <span class="mi">1</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">
+</span></span><span class="line"><span class="ln">14</span><span class="cl"><span class="k">def</span> <span class="nf">pairs</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">s</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">    <span class="n">delta</span> <span class="o">=</span> <span class="n">s</span><span class="p">[</span><span class="n">y</span> <span class="o">==</span> <span class="mi">1</span><span class="p">][:,</span> <span class="kc">None</span><span class="p">]</span> <span class="o">-</span> <span class="n">s</span><span class="p">[</span><span class="n">y</span> <span class="o">==</span> <span class="mi">0</span><span class="p">][</span><span class="kc">None</span><span class="p">,</span> <span class="p">:]</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">    <span class="k">return</span> <span class="p">[</span><span class="nb">int</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="n">mask</span><span class="p">))</span> <span class="k">for</span> <span class="n">mask</span> <span class="ow">in</span> <span class="p">(</span><span class="n">delta</span> <span class="o">&gt;</span> <span class="mi">0</span><span class="p">,</span> <span class="n">delta</span> <span class="o">==</span> <span class="mi">0</span><span class="p">,</span> <span class="n">delta</span> <span class="o">&lt;</span> <span class="mi">0</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">
+</span></span><span class="line"><span class="ln">18</span><span class="cl"><span class="n">loo</span> <span class="o">=</span> <span class="n">scores</span><span class="p">(</span><span class="n">LeaveOneOut</span><span class="p">())</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">loo</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="mi">4</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">pairs</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">loo</span><span class="p">),</span> <span class="n">roc_auc_score</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">loo</span><span class="p">),</span> <span class="n">roc_auc_score</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="mi">1</span> <span class="o">-</span> <span class="n">loo</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">
+</span></span><span class="line"><span class="ln">22</span><span class="cl"><span class="n">cv</span> <span class="o">=</span> <span class="n">StratifiedKFold</span><span class="p">(</span><span class="n">n_splits</span><span class="o">=</span><span class="mi">4</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl"><span class="n">balanced</span> <span class="o">=</span> <span class="n">scores</span><span class="p">(</span><span class="n">cv</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">pairs</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">balanced</span><span class="p">),</span> <span class="n">roc_auc_score</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">balanced</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">25</span><span class="cl">
+</span></span><span class="line"><span class="ln">26</span><span class="cl"><span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl"><span class="n">new_X</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">zeros</span><span class="p">((</span><span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">model</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">new_X</span><span class="p">)[:,</span> <span class="mi">1</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
+</span></span></code></pre></div><p>Đây là kết quả mình nhận được.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">[0.4286, 0.4286, 0.4286, 0.4286, 0.5714, 0.5714, 0.5714, 0.5714]
+</span></span><span class="line"><span class="ln">2</span><span class="cl">[0, 0, 16] 0.0 1.0
+</span></span><span class="line"><span class="ln">3</span><span class="cl">[0, 16, 0] 0.5
+</span></span><span class="line"><span class="ln">4</span><span class="cl">[0.5, 0.5]
+</span></span></code></pre></div><p>Ở dòng thứ hai, ba số trong ngoặc vuông lần lượt đếm số cặp thắng, hòa và thua. Hàm <code>roc_auc_score</code> trả về 0 như mình tính. Đảo điểm bằng cách lấy 1 trừ đi từng điểm, AUC lập tức lên 1. Bạn thử khoan ăn mừng và nhìn dòng cuối.</p>
+<h3 id="mô-hình-nào-sẽ-làm-việc-sáng-mai">Mô hình nào sẽ làm việc sáng mai?<a class="anchor ms-1" href="#mô-hình-nào-sẽ-làm-việc-sáng-mai"><i class="fas fa-link"></i></a></h3>
+<p>Ở ba dòng mã cuối, mình trả cả tám viên vào bát, huấn luyện một lần, rồi đưa hai viên mới đến bàn chấm. Lần này bạn có thể cầm một viên hồng và một viên xanh mua ở cửa hàng khác. Trong lúc bạn đổi tay, số bi trong bát vẫn là bốn hồng trên tám viên. Máy trả 0,5 cho cả hai. Đảo điểm xong vẫn là 0,5 cho cả hai.</p>
+<p>Lúc chơi trò giấu bi, bạn có một lợi thế mà sáng mai bạn không còn. Bạn biết chính xác tổng số bi hồng <strong>trước khi lấy ra</strong>. Cứ đếm số còn lại là suy ra được màu viên bị lấy. Hai viên mới chưa từng nằm trong bát. Không có lỗ trống nào để bạn suy ngược xem chúng màu gì.</p>
+<p>Thử hình dung bạn nhận một tệp gồm mã viên, nhãn thật và điểm dự đoán mà không biết trò chơi phía sau. Bạn thấy bốn số nhỏ ứng với nhãn 1, bốn số lớn ứng với nhãn 0. Điều đầu tiên đáng kiểm tra là có lấy nhầm cột xác suất hay không. Trong ví dụ này, các lớp là 0 và 1, cột thứ hai đúng là cột của lớp 1. Bạn có thể xem <code>model.classes_</code> sau khi gọi <code>fit</code> để xác nhận thứ tự lớp. Mình đã lấy đúng cột mà kết quả vẫn ngược.</p>
+<p>Đến đây, hãy nhìn thêm một cột nữa trong nhật ký, tỷ lệ nhãn 1 ở tập học của từng lượt. Trong thí nghiệm của mình, nó trùng khít với cột dự đoán. George I. Austin và các đồng tác giả mô tả mối liên hệ ngược chiều giữa nhãn của mẫu bị giữ lại và trung bình nhãn của phần học trong nghiên cứu <a href="https://arxiv.org/abs/2406.01652" target="_blank" rel="noopener noreferrer">Distributional bias compromises leave-one-out cross-validation</a>. Mô hình đếm bi cho mình một trường hợp đặc biệt dễ thấy vì toàn bộ điểm của nó đến từ trung bình này.</p>
+<p>Mình đã thử giữ nguyên tám dòng và thay số viên hồng lần lượt từ hai đến sáu. Cả năm lần, AUC gộp của mô hình đếm đều bằng 0. Một mô hình học thêm từ ảnh, văn bản hay dữ liệu cảm biến còn có các nguồn tín hiệu khác để xếp thứ tự. Chỉ với thí nghiệm trên, mình chưa biết mức ảnh hưởng của tỷ lệ nhãn lên điểm của những mô hình ấy.</p>
+<h2 id="nếu-mỗi-lần-kiểm-tra-có-đủ-hai-màu-thì-sao">Nếu mỗi lần kiểm tra có đủ hai màu thì sao?<a class="anchor ms-1" href="#nếu-mỗi-lần-kiểm-tra-có-đủ-hai-màu-thì-sao"><i class="fas fa-link"></i></a></h2>
+<p>Dòng thứ ba trong kết quả Python đến từ <code>StratifiedKFold(n_splits=4)</code>. Lần này mình chia tám viên vào bốn ngăn. Mỗi ngăn có một viên hồng và một viên xanh. Khi kiểm tra một ngăn, mình đưa sáu viên thuộc ba ngăn kia cho máy học. Còn đúng ba viên hồng trên sáu viên nên máy cho cả hai viên trong ngăn điểm 0,5.</p>
+<p>Bốn lần đều như thế. Gộp lại, cả 16 cặp đều hòa, AUC bằng 0,5. Chấm riêng từng ngăn, trong mỗi ngăn có đúng một cặp cũng hòa. Cách nào cũng ra cùng con số. Nhìn tới đây, bạn có thể muốn đặt ra quy định mỗi lần chia chỉ cần có đủ hai màu là yên tâm gộp điểm.</p>
+<p>Mình sẽ giữ điều kiện của bạn và thử chia thành hai ngăn to hơn. Mỗi ngăn có bốn viên. Mời bạn tự chọn ngăn A trước, mình lấy bốn viên còn lại làm ngăn B. Nhớ chọn đủ hai màu ở mỗi bên.</p>
+<h3 id="hai-lần-đều-được-05-gộp-lại-được-025">Hai lần đều được 0,5, gộp lại được 0,25<a class="anchor ms-1" href="#hai-lần-đều-được-05-gộp-lại-được-025"><i class="fas fa-link"></i></a></h3>
+<p>Giả sử bạn chọn H1, X1, X2, X3. Phần của mình là H2, H3, H4, X4. Mỗi lần mình mang một ngăn đi thi thì ngăn kia trở thành bát bi dùng để học. Bạn đọc bảng từ trái qua phải và nhớ đếm màu hồng ở ngăn đem đi học.</p>
+<table>
+	<thead>
+			<tr>
+					<th>Ngăn kiểm tra</th>
+					<th>Các viên được chấm</th>
+					<th>Ngăn dùng để học</th>
+					<th style="text-align: right">Điểm của mỗi viên được chấm</th>
+			</tr>
+	</thead>
+	<tbody>
+			<tr>
+					<td>A</td>
+					<td>H1, X1, X2, X3</td>
+					<td>B có ba hồng trong bốn viên</td>
+					<td style="text-align: right">0,75</td>
+			</tr>
+			<tr>
+					<td>B</td>
+					<td>H2, H3, H4, X4</td>
+					<td>A có một hồng trong bốn viên</td>
+					<td style="text-align: right">0,25</td>
+			</tr>
+	</tbody>
+</table>
+<p>Chỉ chấm riêng ngăn A, H1 hòa với X1, X2 và X3. Ba cặp, mỗi cặp được nửa điểm. Lấy một điểm rưỡi chia ba được 0,5. Trong ngăn B, ba viên hồng hòa với X4, cũng được 0,5. Hai lần kiểm tra có cùng số dòng, cùng số cặp và cùng AUC. Giờ bạn thử tìm cặp H1 và X4 trên hai phiếu chấm ấy.</p>
+<p>Không có. Mình chưa bao giờ đưa H1 và X4 cho cùng một mô hình chấm. Vậy mà khi đổ hai ngăn ra bàn, H1 được 0,75, X4 được 0,25. Rõ ràng H1 thắng. Nếu chỉ nhìn cặp này, bạn có thể tưởng việc gộp điểm sẽ giúp AUC nhích lên một chút.</p>
+<p>Bây giờ bạn lấy H2 ra. Nó chỉ được 0,25 và phải gặp cả ba viên xanh có điểm 0,75 của ngăn A. H2 thua ba lần. H3 và H4 cùng chịu cảnh ngộ. Mình vừa tìm được một trận thắng, nhưng lại có thêm tới chín trận thua.</p>
+<p><img src="/images/posts/2026-12-30-roc-auc-bang-0-leave-one-out-scikit-learn/muoi-sau-cap.svg" alt="Bảng bốn hàng H1 đến H4 và bốn cột X1 đến X4. Chỉ H1 thắng X4, sáu ô hòa nằm trong cùng ngăn, chín ô thua là các cặp khác ngăn." class="img-fluid" loading="lazy" decoding="async"></p>
+<p>Bạn dùng hai mảnh giấy che hàng H1 và cột X4. Chín ô còn lộ ra chính là chín cặp thua mà cả hai phiếu chấm riêng đều chưa từng xét.</p>
+<p>Mình cộng một điểm cho ô thắng, thêm ba điểm từ sáu ô hòa. Bốn điểm chia 16 cặp được 0,25. Viết gọn cách tính từ bảng này, gọi <code>W</code> là số cặp thắng, <code>T</code> là số cặp hòa, <code>P</code> và <code>N</code> lần lượt là số mẫu dương và âm.</p>
+$$
+\mathrm{AUC}=\frac{W+T/2}{P\,N}
+=\frac{1+6/2}{4\cdot4}=0{,}25.
+$$<p>Mẫu số là số ô vì mỗi mẫu dương có thể ghép với mọi mẫu âm. Chín ô thua không góp điểm vào tử số nhưng vẫn nằm trong mẫu số. Thay bằng bảng lúc giấu từng viên, cả <code>W</code> và <code>T</code> đều bằng 0. Thay bằng bảng bốn ngăn cân bằng thì <code>W</code> bằng 0 và <code>T</code> bằng 16. Cùng một cách đếm cho ra cả ba kết quả.</p>
+<p>Đến đây bạn cũng thấy vì sao lấy trung bình theo số dòng hay theo số cặp trong mỗi ngăn đều không khôi phục được 0,25. Hai số 0,5 có chia trọng số thế nào thì trung bình vẫn là 0,5. Mười cặp mới xuất hiện sau khi gộp mới là chỗ hai cách tính khác nhau.</p>
+<h2 id="có-phải-mình-đã-cố-tình-chọn-một-ngăn-quá-xấu">Có phải mình đã cố tình chọn một ngăn quá xấu?<a class="anchor ms-1" href="#có-phải-mình-đã-cố-tình-chọn-một-ngăn-quá-xấu"><i class="fas fa-link"></i></a></h2>
+<p>Mình mời bạn kiểm tra hết các cách chọn bốn viên cho ngăn A. Vì mỗi viên mang mã riêng, chọn H1 khác chọn H2. Hai ngăn có tên nên đổi trọn A và B được tính là một cách chọn khác. Giữ quy ước này, mình có 70 cách chọn ngăn đầu. Nếu bỏ tên hai ngăn đi, bạn chỉ còn 35 cách chia.</p>
+<p>Ở mỗi cách, mình nhờ scikit-learn huấn luyện lại hai lượt, tính hai AUC riêng rồi tính AUC trên cả tám điểm. Đoạn mã cuối thử thêm một trò nữa. Mình giấu cùng lúc một viên hồng và một viên xanh, cho máy học từ sáu viên còn lại rồi chấm cả hai viên vừa giấu bằng chính mô hình đó.</p>
+<p>Bạn chạy tiếp khối này sau đoạn Python đầu. Trong mã, vị trí bắt đầu từ 0, nên bộ chỉ số <code>(0, 4, 5, 6)</code> là H1, X1, X2, X3 trong bảng vừa rồi.</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-python" data-lang="python"><span class="line"><span class="ln"> 1</span><span class="cl"><span class="kn">from</span> <span class="nn">collections</span> <span class="kn">import</span> <span class="n">Counter</span>
+</span></span><span class="line"><span class="ln"> 2</span><span class="cl"><span class="kn">from</span> <span class="nn">itertools</span> <span class="kn">import</span> <span class="n">combinations</span>
+</span></span><span class="line"><span class="ln"> 3</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 4</span><span class="cl"><span class="k">def</span> <span class="nf">two_folds</span><span class="p">(</span><span class="n">first</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln"> 5</span><span class="cl">    <span class="n">a</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">first</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 6</span><span class="cl">    <span class="n">b</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">setdiff1d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">)),</span> <span class="n">a</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln"> 7</span><span class="cl">    <span class="k">return</span> <span class="p">[(</span><span class="n">b</span><span class="p">,</span> <span class="n">a</span><span class="p">),</span> <span class="p">(</span><span class="n">a</span><span class="p">,</span> <span class="n">b</span><span class="p">)]</span>
+</span></span><span class="line"><span class="ln"> 8</span><span class="cl">
+</span></span><span class="line"><span class="ln"> 9</span><span class="cl"><span class="n">counts</span> <span class="o">=</span> <span class="n">Counter</span><span class="p">()</span>
+</span></span><span class="line"><span class="ln">10</span><span class="cl"><span class="k">for</span> <span class="n">first</span> <span class="ow">in</span> <span class="n">combinations</span><span class="p">(</span><span class="nb">range</span><span class="p">(</span><span class="mi">8</span><span class="p">),</span> <span class="mi">4</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">11</span><span class="cl">    <span class="n">folds</span> <span class="o">=</span> <span class="n">two_folds</span><span class="p">(</span><span class="n">first</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">12</span><span class="cl">    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">unique</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="n">folds</span><span class="p">[</span><span class="mi">0</span><span class="p">][</span><span class="mi">1</span><span class="p">]]))</span> <span class="o">&lt;</span> <span class="mi">2</span><span class="p">:</span>
+</span></span><span class="line"><span class="ln">13</span><span class="cl">        <span class="n">counts</span><span class="p">[</span><span class="s2">&#34;one class&#34;</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">14</span><span class="cl">        <span class="k">continue</span>
+</span></span><span class="line"><span class="ln">15</span><span class="cl">    <span class="n">s</span> <span class="o">=</span> <span class="n">scores</span><span class="p">(</span><span class="n">folds</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">16</span><span class="cl">    <span class="n">local</span> <span class="o">=</span> <span class="p">[</span><span class="n">roc_auc_score</span><span class="p">(</span><span class="n">y</span><span class="p">[</span><span class="n">t</span><span class="p">],</span> <span class="n">s</span><span class="p">[</span><span class="n">t</span><span class="p">])</span> <span class="k">for</span> <span class="n">_</span><span class="p">,</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">folds</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">17</span><span class="cl">    <span class="k">assert</span> <span class="n">local</span> <span class="o">==</span> <span class="p">[</span><span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">18</span><span class="cl">    <span class="n">pooled</span> <span class="o">=</span> <span class="nb">float</span><span class="p">(</span><span class="n">roc_auc_score</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">s</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">19</span><span class="cl">    <span class="n">counts</span><span class="p">[</span><span class="n">pooled</span><span class="p">]</span> <span class="o">+=</span> <span class="mi">1</span>
+</span></span><span class="line"><span class="ln">20</span><span class="cl">    <span class="k">if</span> <span class="n">first</span> <span class="o">==</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="mi">5</span><span class="p">,</span> <span class="mi">6</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">21</span><span class="cl">        <span class="nb">print</span><span class="p">(</span><span class="n">s</span><span class="o">.</span><span class="n">tolist</span><span class="p">())</span>
+</span></span><span class="line"><span class="ln">22</span><span class="cl">        <span class="nb">print</span><span class="p">(</span><span class="n">local</span><span class="p">,</span> <span class="n">pairs</span><span class="p">(</span><span class="n">y</span><span class="p">,</span> <span class="n">s</span><span class="p">),</span> <span class="n">pooled</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">23</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="nb">dict</span><span class="p">(</span><span class="n">counts</span><span class="p">))</span>
+</span></span><span class="line"><span class="ln">24</span><span class="cl">
+</span></span><span class="line"><span class="ln">25</span><span class="cl"><span class="n">ties</span> <span class="o">=</span> <span class="mi">0</span>
+</span></span><span class="line"><span class="ln">26</span><span class="cl"><span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">y</span> <span class="o">==</span> <span class="mi">1</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">27</span><span class="cl">    <span class="k">for</span> <span class="n">j</span> <span class="ow">in</span> <span class="n">np</span><span class="o">.</span><span class="n">flatnonzero</span><span class="p">(</span><span class="n">y</span> <span class="o">==</span> <span class="mi">0</span><span class="p">):</span>
+</span></span><span class="line"><span class="ln">28</span><span class="cl">        <span class="n">train</span> <span class="o">=</span> <span class="n">np</span><span class="o">.</span><span class="n">setdiff1d</span><span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">arange</span><span class="p">(</span><span class="nb">len</span><span class="p">(</span><span class="n">y</span><span class="p">)),</span> <span class="p">[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">29</span><span class="cl">        <span class="n">model</span><span class="o">.</span><span class="n">fit</span><span class="p">(</span><span class="n">X</span><span class="p">[</span><span class="n">train</span><span class="p">],</span> <span class="n">y</span><span class="p">[</span><span class="n">train</span><span class="p">])</span>
+</span></span><span class="line"><span class="ln">30</span><span class="cl">        <span class="n">a</span><span class="p">,</span> <span class="n">b</span> <span class="o">=</span> <span class="n">model</span><span class="o">.</span><span class="n">predict_proba</span><span class="p">(</span><span class="n">X</span><span class="p">[[</span><span class="n">i</span><span class="p">,</span> <span class="n">j</span><span class="p">]])[:,</span> <span class="mi">1</span><span class="p">]</span>
+</span></span><span class="line"><span class="ln">31</span><span class="cl">        <span class="n">ties</span> <span class="o">+=</span> <span class="nb">int</span><span class="p">(</span><span class="n">a</span> <span class="o">==</span> <span class="n">b</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">32</span><span class="cl"><span class="nb">print</span><span class="p">(</span><span class="n">ties</span><span class="p">)</span>
+</span></span><span class="line"><span class="ln">33</span><span class="cl"><span class="k">assert</span> <span class="n">ties</span> <span class="o">==</span> <span class="mi">16</span>
+</span></span></code></pre></div><p>Kết quả mình nhận được là</p>
+<div class="highlight"><pre tabindex="0" class="chroma"><code class="language-text" data-lang="text"><span class="line"><span class="ln">1</span><span class="cl">[0.75, 0.25, 0.25, 0.25, 0.75, 0.75, 0.75, 0.25]
+</span></span><span class="line"><span class="ln">2</span><span class="cl">[0.5, 0.5] [1, 6, 9] 0.25
+</span></span><span class="line"><span class="ln">3</span><span class="cl">{&#39;one class&#39;: 2, 0.25: 32, 0.5: 36}
+</span></span><span class="line"><span class="ln">4</span><span class="cl">16
+</span></span></code></pre></div><p>Dòng đầu tiên giữ thứ tự ban đầu H1 đến H4 rồi X1 đến X4. Nếu bạn chép tám con số ấy vào lề trái và cạnh trên của bảng 16 ô, bạn sẽ tự dựng lại được toàn bộ màu trong hình.</p>
+<p>Bạn có thể kiểm tra con số 32 bằng cách chọn đúng một viên hồng cho A. Có bốn cách chọn viên hồng và bốn cách quyết định viên xanh nào sẽ ở lại B. Như vậy có 16 cách. Đảo màu, tức chọn ba hồng và một xanh cho A, thêm 16 cách nữa. Cả 32 lần đều cho hai AUC riêng bằng 0,5 và AUC gộp bằng 0,25.</p>
+<p>Để có hai viên hồng trong A, bạn có thể chọn một trong sáu cặp H1–H2, H1–H3, H1–H4, H2–H3, H2–H4, H3–H4. Chọn hai viên xanh cũng có sáu cách. Ghép lại thành 36 cách cân bằng, lần nào AUC gộp cũng bằng 0,5.</p>
+<p>Còn hai trường hợp cuối là gom hết một màu vào A. Trong một ngăn toàn hồng, bạn không tìm được viên xanh nào để ghép cặp. Mẫu số trong công thức bằng 0. Chương trình ghi riêng hai trường hợp ấy vào <code>one class</code> rồi bỏ qua bước tính AUC. Đây cũng là lý do mình không thể quay về tám lượt <code>LeaveOneOut</code> ban đầu rồi lấy trung bình tám AUC riêng. Từng lượt chỉ có một viên.</p>
+<h2 id="muốn-so-một-cặp-thử-giấu-luôn-cả-cặp">Muốn so một cặp, thử giấu luôn cả cặp<a class="anchor ms-1" href="#muốn-so-một-cặp-thử-giấu-luôn-cả-cặp"><i class="fas fa-link"></i></a></h2>
+<p>Số 16 ở dòng cuối của chương trình là số lần hòa khi mình giữ lại lần lượt từng cặp hồng và xanh. Thử lấy H2 cùng X3. Trong bát còn ba viên hồng và ba viên xanh. Mình huấn luyện một lần, đưa H2 và X3 vào cùng lượt dự đoán. Cả hai nhận 0,5. Xong việc mình mới trả cặp đó lại và lấy cặp khác ra.</p>
+<p>Cách này gọi là <em>leave-pair-out</em>. Ta cộng điểm thắng và hòa của từng cặp ngay lúc cả hai viên còn ở trên cùng một bàn chấm. Bạn đừng gom tất cả những lần H2 được chấm rồi lấy trung bình trước khi so với X3. Với một mô hình phức tạp, điểm của H2 khi giữ lại cùng X1 có thể khác điểm của H2 khi giữ lại cùng X3. Lấy trung bình trước sẽ đổi câu hỏi vừa đặt ra.</p>
+<p>Ở đây mình cần 16 lần huấn luyện để so hết các cặp. Nếu có 100 mẫu dương và 900 mẫu âm thì cách làm trực tiếp cần 90.000 lần. Mỗi lần mô hình cũng học trên ít hơn hai mẫu so với khi dùng toàn bộ dữ liệu. Đổi lại, bạn biết từng cặp được chấm bởi cùng một mô hình. Nghiên cứu của Montoya Perez và cộng sự ở cuối bài bàn thêm về cách xây dựng một bảng xếp hạng từ các cuộc so cặp. Ví dụ Python chỉ thực hiện phần so từng cặp khác lớp.</p>
+<h2 id="khi-nhận-một-tệp-dự-đoán-mình-sẽ-kiểm-tra-gì">Khi nhận một tệp dự đoán, mình sẽ kiểm tra gì?<a class="anchor ms-1" href="#khi-nhận-một-tệp-dự-đoán-mình-sẽ-kiểm-tra-gì"><i class="fas fa-link"></i></a></h2>
+<p>Mình sẽ xin thêm mã lượt chia và tỷ lệ nhãn dương trong phần học bên cạnh mã mẫu, nhãn thật và điểm. Sau đó mình chọn một cặp xếp sai, tra xem hai điểm đến từ đâu. Nếu chúng thuộc hai lượt khác nhau, mình xem tiếp phân bố điểm từng lượt. Một dấu hiệu đáng điều tra là cả nhóm điểm cùng lên hoặc cùng xuống với tỷ lệ nhãn trong tập học.</p>
+<p>Khi mỗi phần kiểm tra có đủ hai lớp, bạn có thể báo riêng AUC từng lượt cùng số mẫu mỗi lớp. Cách này cho thấy khả năng xếp hạng của từng mô hình trên những mẫu nó cùng chấm. Nếu muốn biết một mô hình cố định sẽ sắp thứ tự các yêu cầu mới ra sao, hãy giữ một tập đánh giá độc lập phù hợp với nơi sử dụng và chấm toàn bộ bằng mô hình đã chốt.</p>
+<p>Việc giữ gần bằng tỷ lệ hai màu giữa các lượt giúp ích cho thí nghiệm này. Với nhiều bản ghi của cùng một khách hàng, bạn còn phải quyết định có cho phép khách hàng ấy xuất hiện ở cả hai phía hay không. Mình đã thử <a href="/blog/2026-11-05-stratified-group-split-tranh-ro-ri-du-lieu/">chia theo tỷ lệ nhãn và chia theo nhóm trên cùng dữ liệu</a>. Dù tỷ lệ hai màu bằng nhau, hai mô hình khác nhau vẫn có thể dùng hai thang điểm khác nhau.</p>
+<p>Cuối cùng, nếu bạn cần biết một dự báo 75% đáng tin tới đâu, hãy dành chỗ cho một phép đo xác suất như <a href="/blog/2026-12-08-brier-score-kiem-tra-xac-suat-du-doan-bang-python/">Brier score trên từng dự báo</a>. Bạn tính được sai số bình phương cho riêng một mẫu. Với ROC AUC, chỉ một mẫu thì chưa có ai đứng cạnh để so.</p>
+<p>Quay lại câu đố đầu bài, bạn đoán được màu viên bi trong tay mình nhờ biết cái bát vừa mất gì. Với hai viên mới, cái bát chẳng mất gì cả. Lần tới thấy AUC nhảy từ 0 lên 1 sau khi đảo điểm, mình sẽ đặt hai viên mới ấy cạnh nhau và hỏi trước tiên <strong>ai đã chấm điểm cho từng viên?</strong></p>
+<h2 id="tham-khảo">Tham khảo<a class="anchor ms-1" href="#tham-khảo"><i class="fas fa-link"></i></a></h2>
+<ul>
+<li><a href="https://scikit-learn.org/stable/modules/generated/sklearn.dummy.DummyClassifier.html" target="_blank" rel="noopener noreferrer">scikit-learn, DummyClassifier</a> mô tả cách chiến lược <code>prior</code> trả về tỷ lệ lớp trong tập học.</li>
+<li><a href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.LeaveOneOut.html" target="_blank" rel="noopener noreferrer">scikit-learn, LeaveOneOut</a> giải thích cách để riêng từng mẫu.</li>
+<li><a href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.cross_val_predict.html" target="_blank" rel="noopener noreferrer">scikit-learn, cross_val_predict</a> nêu giới hạn khi dùng dự đoán gộp để đánh giá mô hình.</li>
+<li><a href="https://scikit-learn.org/stable/modules/generated/sklearn.metrics.roc_auc_score.html" target="_blank" rel="noopener noreferrer">scikit-learn, roc_auc_score</a> quy định cách chọn cột điểm cho bài toán hai lớp.</li>
+<li><a href="https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.StratifiedKFold.html" target="_blank" rel="noopener noreferrer">scikit-learn, StratifiedKFold</a> mô tả cách chia có xét tỷ lệ nhãn.</li>
+<li>Austin, Pe’er và Korem, <a href="https://arxiv.org/abs/2406.01652" target="_blank" rel="noopener noreferrer">Distributional bias compromises leave-one-out cross-validation</a>.</li>
+<li>Montoya Perez và cộng sự, <a href="https://arxiv.org/abs/1801.09386" target="_blank" rel="noopener noreferrer">Tournament Leave-pair-out Cross-validation for Receiver Operating Characteristic (ROC) Analysis</a>.</li>
+</ul>
+</div></div>
+  <div class="card-footer"><div class="post-navs d-flex justify-content-evenly"><div class="post-nav post-prev">
+    <i class="fas fa-fw fa-chevron-left"></i>
+    <a href="/blog/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/">Chọn gap trong TimeSeriesSplit thế nào để tránh rò rỉ nhãn khi dự báo?
+</a>
+  </div></div></div>
+</article><section class="related-posts row card component">
+    <div class="card-header">
+      <h2 class="card-title">Bài liên quan</h2>
+    </div>
+    <div class="card-body">
+      <ul class="post-list"><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/">Chọn gap trong TimeSeriesSplit thế nào để tránh rò rỉ nhãn khi dự báo?
+</a>
+          <span class="float-end post-date">28/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/">Đã bật shuffle, vì sao batch đầu vẫn chỉ có một nhãn? Thử buffer_size bằng Python
+</a>
+          <span class="float-end post-date">27/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/">Vì sao NOT IN trả về rỗng khi có NULL? Thử NOT EXISTS trong SQLite
+</a>
+          <span class="float-end post-date">26/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/">Cohen’s kappa âm dù trùng 90% nhãn? Đo độ đồng thuận bằng Python
+</a>
+          <span class="float-end post-date">25/12/2026
+</span>
+        </li><li>
+          <a href="https://www.phamduytung.com/blog/2026-12-24-tinh-co-mau-phat-hien-loi-hiem-bang-python/">Cần kiểm bao nhiêu ảnh để phát hiện lỗi gắn nhãn hiếm? Tính cỡ mẫu bằng Python
+</a>
+          <span class="float-end post-date">24/12/2026
+</span>
+        </li></ul>
+    </div>
+  </section><div class="card component row post-comments" id="post-comments">
+  <div class="card-header">
+    <h2 class="card-title">Bình luận</h2>
+  </div>
+  <div class="card-body"><script src="https://utteranc.es/client.js"
+  repo="AlexBlack2202/utterances"
+  issue-term="pathname"
+  label="comment"
+  theme="preferred-color-scheme"
+  crossorigin="anonymous"
+  async>
+</script></div>
+</div></div>
+</div><aside class="col-lg-3 col-md-4 sidebar d-flex">
+  <div class="container d-flex flex-column">
+
+    <a href="https://www.buymeacoffee.com/alexblack28" rel="noopener"><img src="https://img.buymeacoffee.com/button-api/?text=Buy me a coffee&emoji=🍎&slug=alexblack28&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff" alt="Buy me a coffee" width="235" height="50" loading="lazy" decoding="async" /></a>
+
+
+
+
+
+  <section class="recent-posts row card component">
+  <div class="card-header">
+    <h2 class="card-title">Bài gần đây</h2>
+  </div>
+  <div class="card-body">
+    <ul class="post-list"><li>
+        <a href="/blog/2026-12-30-roc-auc-bang-0-leave-one-out-scikit-learn/">Vì sao ROC AUC bằng 0 khi gộp dự đoán Leave-One-Out trong scikit-learn?
+</a>
+      </li><li>
+        <a href="/blog/2026-12-28-timeseriessplit-gap-tranh-ro-ri-nhan-khi-du-bao/">Chọn gap trong TimeSeriesSplit thế nào để tránh rò rỉ nhãn khi dự báo?
+</a>
+      </li><li>
+        <a href="/blog/2026-12-27-shuffle-buffer-size-batch-dau-mot-nhan-python/">Đã bật shuffle, vì sao batch đầu vẫn chỉ có một nhãn? Thử buffer_size bằng Python
+</a>
+      </li><li>
+        <a href="/blog/2026-12-26-sql-not-in-null-va-not-exists-trong-sqlite/">Vì sao NOT IN trả về rỗng khi có NULL? Thử NOT EXISTS trong SQLite
+</a>
+      </li><li>
+        <a href="/blog/2026-12-25-cohen-kappa-do-dong-thuan-gan-nhan-bang-python/">Cohen’s kappa âm dù trùng 90% nhãn? Đo độ đồng thuận bằng Python
+</a>
+      </li></ul>
+  </div>
+</section>
+
+<section class="categories-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/categories">categories</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/categories/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">5</span></a><a href="https://www.phamduytung.com/categories/c&#43;&#43;/" class="badge rounded post-taxonomy" title="C&#43;&#43;">
+            C&#43;&#43;<span class="badge badge-sm text-white bg-accent ms-1">3</span></a><a href="https://www.phamduytung.com/categories/dataset/" class="badge rounded post-taxonomy" title="Dataset">
+            Dataset<span class="badge badge-sm text-white bg-accent ms-1">2</span></a></div>
+      </div>
+    </section><section class="tags-taxonomies row card component">
+      <div class="card-header">
+        <h2 class="card-title">
+          <a href="https://www.phamduytung.com/tags">tags</a>
+        </h2>
+      </div>
+      <div class="card-body">
+        <div class="py-2"><a href="https://www.phamduytung.com/tags/m%C3%A1y-t%C3%ADnh-l%C6%B0%E1%BB%A3ng-t%E1%BB%AD/" class="badge rounded post-taxonomy" title="Máy Tính Lượng Tử">
+            Máy Tính Lượng Tử<span class="badge badge-sm text-white bg-accent ms-1">66</span></a><a href="https://www.phamduytung.com/tags/python/" class="badge rounded post-taxonomy" title="Python">
+            Python<span class="badge badge-sm text-white bg-accent ms-1">63</span></a><a href="https://www.phamduytung.com/tags/v%E1%BA%ADt-l%C3%BD-l%E1%BB%9Bp-12/" class="badge rounded post-taxonomy" title="Vật Lý Lớp 12">
+            Vật Lý Lớp 12<span class="badge badge-sm text-white bg-accent ms-1">48</span></a><a href="https://www.phamduytung.com/tags/game-theory/" class="badge rounded post-taxonomy" title="Game Theory">
+            Game Theory<span class="badge badge-sm text-white bg-accent ms-1">40</span></a><a href="https://www.phamduytung.com/tags/machine-learning/" class="badge rounded post-taxonomy" title="Machine-Learning">
+            Machine-Learning<span class="badge badge-sm text-white bg-accent ms-1">38</span></a><a href="https://www.phamduytung.com/tags/data-engineering/" class="badge rounded post-taxonomy" title="Data-Engineering">
+            Data-Engineering<span class="badge badge-sm text-white bg-accent ms-1">37</span></a><a href="https://www.phamduytung.com/tags/deep-learning/" class="badge rounded post-taxonomy" title="Deep Learning">
+            Deep Learning<span class="badge badge-sm text-white bg-accent ms-1">31</span></a><a href="https://www.phamduytung.com/tags/llm/" class="badge rounded post-taxonomy" title="Llm">
+            Llm<span class="badge badge-sm text-white bg-accent ms-1">20</span></a><a href="https://www.phamduytung.com/tags/computer-vision/" class="badge rounded post-taxonomy" title="Computer Vision">
+            Computer Vision<span class="badge badge-sm text-white bg-accent ms-1">19</span></a><a href="https://www.phamduytung.com/tags/l%C6%B0%E1%BB%A3ng-t%E1%BB%AD-n%C3%A2ng-cao/" class="badge rounded post-taxonomy" title="Lượng Tử Nâng Cao">
+            Lượng Tử Nâng Cao<span class="badge badge-sm text-white bg-accent ms-1">18</span></a></div>
+      </div>
+    </section>
+
+
+  </div>
+</aside>
+</div>
+    </main><footer class="footer mt-auto py-3 text-center container"><ul class="nav justify-content-between footer-memu mb-3"><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Community</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="https://www.facebook.com/groups/1354425091720104" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-facebook"></i>Facebook Group</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="https://github.com/AlexBlack2202/alexblack2202.github.io" target="_blank" rel="noopener noreferrer"><i class="fab fa-fw fa-github"></i>GitHub</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/contact/"><i class="fas fa-fw fa-info-circle" aria-hidden="true"></i>Contact Us</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/faq/"><i class="fas fa-fw fa-question-circle" aria-hidden="true"></i>Câu hỏi thường gặp</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/about/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-user"></i>Giới thiệu tác giả</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Docs</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/teamofservices/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-users"></i>Điều khoản sử dụng</a>
+        </li><li class="nav-item">
+            <a class="nav-link" href="/privacy/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-lock"></i>Chính sách bảo mật</a>
+        </li></ul></li><li class="nav-item"><ul class="nav flex-column align-items-start">
+      <li class="nav-item">
+        <a class="nav-link fw-bold" target="_blank" rel="noopener noreferrer">Features</a>
+      </li><li class="nav-item">
+            <a class="nav-link" href="/utils/gen_paswords/" target="_blank" rel="noopener noreferrer"><i class="fas fa-fw fa-key"></i>Tạo password ngẫu nhiên</a>
+        </li></ul></li></ul>
+<div class="copyright mb-2">
+  Copyright © 2016-2026 Phạm Duy Tùng. All Rights Reserved.
+</div>
+<div class="powered-by mb-2">
+  Website chia sẻ kiến thức của Phạm Duy Tùng và Đặng Thị Hằng. Vui lòng liên hệ email alexblack2202@gmail.com nếu bạn có thông tin cần trao đổi.
+</div></footer>
+<script src="https://www.phamduytung.com/js/main.b3f3632d494bdf00421a669939bd3441ae69170250e8638fdf9fd3e0191f3e3f.js" integrity="sha256-s/NjLUlL3wBCGmaZOb00Qa5pFwJQ6GOP35/T4BkfPj8=" crossorigin="anonymous" defer></script><script src="https://www.phamduytung.com/js/icons.min.cb4c9958dbc49e29ac644e168e82db2d0de9a741a15751cc5bf2b0af21eb2845.js" integrity="sha256-y0yZWNvEnimsZE4WjoLbLQ3pp0GhV1HMW/KwryHrKEU=" crossorigin="anonymous" defer></script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('https:\/\/www.phamduytung.com\/service-worker.js').then(function(reg) {
+      console.log('Successfully registered service worker', reg);
+    }).catch(function(err) {
+      console.warn('Error whilst registering service worker', err);
+    });
+  });
+}
+</script><script src="https://www.phamduytung.com/js/viewer.min.28bcf5233e406dae6715f46c8b9e8ca7c6cbf347e8678f5a2bebe5369c3270bb.js" integrity="sha256-KLz1Iz5Aba5nFfRsi56Mp8bL80foZ49aK&#43;vlNpwycLs=" crossorigin="anonymous" defer></script><script defer src="https://www.phamduytung.com/js/katex.min.8582b9feadf92a2a977ed303b97d7713cf2754ccf2b4eb60d8be7453a21042c2.js" integrity="sha256-hYK5/q35KiqXftMDuX13E88nVMzytOtg2L50U6IQQsI=" crossorigin="anonymous"></script>
+
+      <script async src="https://www.googletagmanager.com/gtag/js?id=G-2WWQ5G9DKL"></script>
+      <script>
+        var doNotTrack = false;
+        if ( true ) {
+          var dnt = (navigator.doNotTrack || window.doNotTrack || navigator.msDoNotTrack);
+          var doNotTrack = (dnt == "1" || dnt == "yes");
+        }
+        if (!doNotTrack) {
+          window.dataLayer = window.dataLayer || [];
+          function gtag(){dataLayer.push(arguments);}
+          gtag('js', new Date());
+          gtag('config', 'G-2WWQ5G9DKL');
+        }
+      </script>
+<script defer src="/js/manual-ads.min.c9f98ab666e06561bfd730b889b7885730cf2bdd695e41d42455edbab3eb8c91.js" integrity="sha256-yfmKtmbgZWG/1zC4ibeIVzDPK91pXkHUJFXturPrjJE="
+    data-ad-client="ca-pub-4644989745435991"
+    data-side-slot="2141904911"
+    data-article-slot="2141904911"></script></body>
+</html>
